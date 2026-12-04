@@ -20,14 +20,15 @@ const teamMembers = [
     }
   },
   {
-    name: "Alok Ranjan",
-    role: "CTO",
+    name: "PR Head",
+    role: "Public Relations",
     university: "IIT Patna",
-    image: "/our_team/AlokRanjan.jpg",
+    image: "/our_team/pr-head.jpg",
+    objectPosition: "object-top",
     socials: {
-      linkedin: "https://www.linkedin.com/in/alok-ranjan-193a84298",
-      instagram: "https://www.instagram.com/alokranjan5859/",
-      mail: "mailto:iitpatnaalokranjan@gmail.com"
+      linkedin: "https://lnkd.in/p/dNTQxbHb",
+      instagram: "https://www.instagram.com/vickyiitp/",
+      mail: "#"
     }
   },
   {
@@ -135,16 +136,18 @@ function TeamCard({ member, index }) {
         {member.role}
       </p>
 
-      <div className="flex items-center gap-2 mb-3">
-        <span className="h-[1px] w-3 bg-[#EAE3D6]" />
-        <span
-          className="text-[#0D140F]/65 text-[11px] tracking-wider uppercase font-medium"
-          style={{ fontFamily: sans }}
-        >
-          {member.university}
-        </span>
-        <span className="h-[1px] w-3 bg-[#EAE3D6]" />
-      </div>
+      {member.university && (
+        <div className="flex items-center gap-2 mb-3">
+          <span className="h-[1px] w-3 bg-[#EAE3D6]" />
+          <span
+            className="text-[#0D140F]/65 text-[11px] tracking-wider uppercase font-medium"
+            style={{ fontFamily: sans }}
+          >
+            {member.university}
+          </span>
+          <span className="h-[1px] w-3 bg-[#EAE3D6]" />
+        </div>
+      )}
 
       {member.badge && (
         <div className="mt-auto px-2.5 py-1 bg-[#C29B5D]/10 text-[#8C6D38] text-[9px] sm:text-[10px] font-medium tracking-wider uppercase border border-[#C29B5D]/30 rounded-[2px]">
@@ -198,8 +201,8 @@ export default function TeamSection() {
             <TeamCard member={teamMembers[0]} index={0} />
           </div>
 
-          {/* Bottom Row - Patil (Index 3), Rita Al-Badaur (Index 2) and CTO (Alok Ranjan - Index 1) */}
-          <div className="flex flex-col md:flex-row justify-center gap-6 lg:gap-8 w-full">
+          {/* Bottom Row - Patil (Index 3), Rita Al-Badaur (Index 2) and PR Head (Index 1) */}
+          <div className="flex flex-col md:flex-row justify-center items-center md:items-stretch gap-6 lg:gap-8 w-full">
             <TeamCard member={teamMembers[3]} index={1} />
             <TeamCard member={teamMembers[2]} index={2} />
             <TeamCard member={teamMembers[1]} index={3} />
