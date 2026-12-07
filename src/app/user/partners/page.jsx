@@ -27,7 +27,7 @@ const sans = "var(--font-montserrat), sans-serif";
 const COMPANY = {
   phone: "+91 97986 11931",
   whatsapp: "9798611931",
-  email: "krisluxeco@gmail.com",
+  email: "hello@krisluxeco.com",
 };
 
 function FadeUp({ children, delay = 0, className = "" }) {

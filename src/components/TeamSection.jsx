@@ -32,18 +32,6 @@ const teamMembers = [
     }
   },
   {
-    name: "Rita Al-Badaur",
-    role: "Project Manager",
-    university: "The Hashemite University - Amman, Jordan",
-    image: "/our_team/rita.jpeg",
-    objectPosition: "object-top",
-    socials: {
-      linkedin: "#",
-      instagram: "#",
-      mail: "#"
-    }
-  },
-  {
     name: "Shreyash Patil",
     role: "Marketing Head",
     university: "IIM Lucknow",
@@ -201,11 +189,10 @@ export default function TeamSection() {
             <TeamCard member={teamMembers[0]} index={0} />
           </div>
 
-          {/* Bottom Row - Patil (Index 3), Rita Al-Badaur (Index 2) and PR Head (Index 1) */}
+          {/* Bottom Row - Patil (Index 2) and PR Head (Index 1) */}
           <div className="flex flex-col md:flex-row justify-center items-center md:items-stretch gap-6 lg:gap-8 w-full">
-            <TeamCard member={teamMembers[3]} index={1} />
-            <TeamCard member={teamMembers[2]} index={2} />
-            <TeamCard member={teamMembers[1]} index={3} />
+            <TeamCard member={teamMembers[2]} index={1} />
+            <TeamCard member={teamMembers[1]} index={2} />
           </div>
         </div>
       </div>

@@ -12,7 +12,7 @@ export const BUSINESS = {
     "KrisluxECO is an Indian sustainable brand that makes handcrafted water hyacinth products — baskets, planters, storage, trays, hotel room décor and corporate gifts — woven by women artisans in Begusarai, Bihar. We supply homes, hotels, resorts, offices and retailers across India, with bulk and custom orders.",
   foundingDate: "2023",
   founder: "Krishna Singh",
-  email: "krisluxeco@gmail.com",
+  email: "hello@krisluxeco.com",
   phone: "+91-97986-11931",
   phoneE164: "+919798611931",
   whatsapp: "https://wa.me/919798611931",

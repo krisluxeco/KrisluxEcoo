@@ -777,7 +777,7 @@ export default function NavBar() {
                   Request B2B Quote
                 </Link>
                 <div className="flex items-center justify-center gap-3 mt-4 text-[11px] text-[#7A7369]">
-                  <a href="mailto:krisluxeco@gmail.com" className="hover:text-[#C29B5D] transition-colors">krisluxeco@gmail.com</a>
+                  <a href="mailto:hello@krisluxeco.com" className="hover:text-[#C29B5D] transition-colors">hello@krisluxeco.com</a>
                   <span className="text-[#EAE3D6]">|</span>
                   <a href="tel:+919798611931" className="hover:text-[#C29B5D] transition-colors">+91 97986 11931</a>
                 </div>
