@@ -204,8 +204,8 @@ export default function Footer() {
             </a>
             <ul className="flex flex-col gap-3 text-sm text-white/65">
               <li>
-                <a href="mailto:krisluxeco@gmail.com" className="hover:text-white transition-colors">
-                  krisluxeco@gmail.com
+                <a href="mailto:hello@krisluxeco.com" className="hover:text-white transition-colors">
+                  hello@krisluxeco.com
                 </a>
               </li>
               <li>
