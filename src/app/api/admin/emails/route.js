@@ -63,7 +63,7 @@ export async function POST(req) {
       return NextResponse.json({ success: false, error: "Missing required fields" }, { status: 400 });
     }
 
-    const adminEmail = process.env.ADMIN_EMAIL || "hello@krisluxeco.com";
+    const adminEmail = process.env.ADMIN_EMAIL || "infokrisluxeco@gmail.com";
     const adminName = "KrisluxECO Admin";
 
     // 1. Save to database as "sent"

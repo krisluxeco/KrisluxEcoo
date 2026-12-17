@@ -180,7 +180,7 @@ export async function POST(req) {
 
     const mailOptions = {
       from: process.env.SMTP_USER || '"KrisluxECO Orders" <noreply@krisluxeco.com>',
-      to: process.env.ADMIN_EMAIL || "admin@krisluxeco.com", 
+      to: process.env.ADMIN_EMAIL || "infokrisluxeco@gmail.com", 
       subject: `New Bulk Quote Request: ${productName} from ${companyName}`,
       html: htmlContent,
     };
@@ -198,7 +198,7 @@ export async function POST(req) {
     await Email.create({
       senderName: contactPerson || companyName || "Guest",
       senderEmail: email,
-      recipientEmail: process.env.ADMIN_EMAIL || "admin@krisluxeco.com",
+      recipientEmail: process.env.ADMIN_EMAIL || "infokrisluxeco@gmail.com",
       subject: mailOptions.subject,
       body: htmlContent,
       folder: "inbox",

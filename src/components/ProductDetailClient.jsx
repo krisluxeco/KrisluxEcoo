@@ -263,7 +263,7 @@ ${quoteForm.additionalInfo || '_No additional requirements specified._'}
 -----------------------------------
 _Sent via KrisluxECO B2B Portal_`;
 
-    const adminPhone = "6202585952";
+    const adminPhone = "918893460358";
     const waUrl = `https://wa.me/${adminPhone}?text=${encodeURIComponent(waMessage)}`;
 
     try {

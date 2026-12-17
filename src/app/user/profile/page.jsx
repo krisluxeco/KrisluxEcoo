@@ -989,7 +989,7 @@ export default function UserProfilePage() {
                       {/* Footer */}
                       <div className="text-center pt-8 border-t border-[#ECE6DF]">
                         <p className="font-serif text-[#1C1C1A] text-lg italic mb-1">Thank you for your business.</p>
-                        <p className="text-[10px] text-[#9E9088] uppercase tracking-widest">KrisluxECO • support@krisluxeco.com • +91 6202585952</p>
+                        <p className="text-[10px] text-[#9E9088] uppercase tracking-widest">KrisluxECO • infokrisluxeco@gmail.com • +91 8893460358</p>
                       </div>
 
                     </div>

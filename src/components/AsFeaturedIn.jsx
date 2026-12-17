@@ -252,10 +252,10 @@ export default function AsFeaturedIn() {
           </div>
 
           <a
-            href="mailto:press@krisluxeco.com"
+            href="mailto:infokrisluxeco@gmail.com"
             className="text-[#E4C590] hover:text-white font-mono uppercase tracking-wider font-semibold underline underline-offset-4 transition-colors whitespace-nowrap"
           >
-            press@krisluxeco.com →
+            infokrisluxeco@gmail.com →
           </a>
         </div>
 

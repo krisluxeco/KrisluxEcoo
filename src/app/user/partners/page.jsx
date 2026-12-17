@@ -25,9 +25,9 @@ const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
 
 const COMPANY = {
-  phone: "+91 97986 11931",
-  whatsapp: "9798611931",
-  email: "hello@krisluxeco.com",
+  phone: "+91 8893460358",
+  whatsapp: "918893460358",
+  email: "infokrisluxeco@gmail.com",
 };
 
 function FadeUp({ children, delay = 0, className = "" }) {
@@ -425,7 +425,7 @@ export default function PartnersPage() {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-white/20 text-[#FAF8F5] hover:border-[#C29B5D] text-xs uppercase tracking-[0.16em] px-7 py-4 rounded-[2px] transition-all"
               >
                 <Phone size={14} className="text-[#C29B5D]" />
-                WhatsApp Partner Desk (+91 97986 11931)
+                WhatsApp Partner Desk (+91 8893460358)
               </a>
             </div>
           </FadeUp>

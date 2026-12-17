@@ -12,7 +12,7 @@ import { Trash2, ShoppingCart, ArrowRight, Check } from "lucide-react";
 const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
 
-const COMPANY_WHATSAPP = "6202585952"; // Replace with your real business WhatsApp number
+const COMPANY_WHATSAPP = "918893460358";
 
 export default function QuoteCartPage() {
   const router = useRouter();
