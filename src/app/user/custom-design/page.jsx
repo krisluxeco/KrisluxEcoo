@@ -388,76 +388,6 @@ ${formData.description}`;
       </section>
 
       {/* ────────────────────────────────────────────────────────────────────── */}
-      {/* 2. THE BESPOKE WEAVING ATELIER PALETTE                                 */}
-      {/* ────────────────────────────────────────────────────────────────────── */}
-      <section className="py-20 px-6 bg-[#FAF8F5] border-b border-[#EAE3D6]">
-        <div className="max-w-6xl mx-auto">
-          <FadeUp className="text-center mb-14">
-            <span className="text-[10px] font-mono tracking-[0.22em] uppercase text-[#C29B5D] font-bold block mb-2">
-              Signature Craftsmanship
-            </span>
-            <h2 className="text-[clamp(2rem,4vw,3.2rem)] font-light leading-tight text-[#141E17]" style={{ fontFamily: serif }}>
-              Architectural Weave Structures &amp;
-              <span className="italic font-normal text-[#3E634A]"> Material Finishes</span>
-            </h2>
-            <p className="text-xs sm:text-sm text-[#6B6560] max-w-xl mx-auto mt-3 font-light">
-              Choose from our heritage weaving techniques, each engineered with distinct structural rigidity, tactile texture, and acoustic dampening.
-            </p>
-          </FadeUp>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              {
-                num: "01",
-                title: "Dense Herringbone Weave",
-                useCase: "Planters & Furniture",
-                desc: "High-rigidity interlocking pattern woven tightly over seasoned wooden or powder-coated metal internal skeletons. Clean, modern geometry.",
-              },
-              {
-                num: "02",
-                title: "Open Lattice Honeycomb",
-                useCase: "Pendants & Dividers",
-                desc: "Rhythmic hexagonal apertures that filter light into warm, organic shadows. Ideal for bespoke hospitality lampshades and spatial screens.",
-              },
-              {
-                num: "03",
-                title: "Twisted Cordage Upholstery",
-                useCase: "Benches & Stools",
-                desc: "Hand-spun multi-ply water hyacinth twine tension-woven across timber frames, offering natural elasticity and immense load-bearing durability.",
-              },
-              {
-                num: "04",
-                title: "Coiled Heritage Siki Grass",
-                useCase: "Lidded Vessels & Boxes",
-                desc: "Ancestral needle-and-awl coiling of natural golden grass. Can incorporate bespoke natural dye accents (indigo, madder, turmeric).",
-              },
-            ].map((technique, i) => (
-              <FadeUp key={technique.num} delay={i * 0.08}>
-                <div className="h-full bg-white border border-[#EAE3D6] p-6 rounded-[2px] shadow-sm hover:border-[#C29B5D]/60 hover:shadow-md transition-all flex flex-col justify-between">
-                  <div>
-                    <span className="text-[11px] font-mono tracking-widest text-[#C29B5D] font-bold block mb-3">
-                      TECHNIQUE SPEC // {technique.num}
-                    </span>
-                    <h3 className="text-base font-semibold text-[#141E17] mb-1.5" style={{ fontFamily: serif }}>
-                      {technique.title}
-                    </h3>
-                    <span className="inline-block text-[10px] font-mono tracking-wider text-[#3E634A] bg-[#F4EFE6] px-2 py-0.5 rounded-[2px] mb-3 font-semibold">
-                      Ideal For: {technique.useCase}
-                    </span>
-                    <p className="text-xs text-[#6B6560] leading-relaxed font-light">{technique.desc}</p>
-                  </div>
-                  <div className="mt-5 pt-4 border-t border-[#F4EFE6] flex items-center gap-1.5 text-[10px] text-[#7A7369] font-mono">
-                    <CheckCircle2 size={12} className="text-[#3E634A]" />
-                    Custom Spec Compatible
-                  </div>
-                </div>
-              </FadeUp>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ────────────────────────────────────────────────────────────────────── */}
       {/* 3. THE 4-STAGE CO-CREATION PROCESS                                     */}
       {/* ────────────────────────────────────────────────────────────────────── */}
       <section className="py-20 px-6 bg-[#F4EFE6] border-b border-[#EAE3D6]">
@@ -962,6 +892,76 @@ ${formData.description}`;
                 )}
               </div>
             </FadeUp>
+          </div>
+        </div>
+      </section>
+
+      {/* ────────────────────────────────────────────────────────────────────── */}
+      {/* 2. THE BESPOKE WEAVING ATELIER PALETTE                                 */}
+      {/* ────────────────────────────────────────────────────────────────────── */}
+      <section className="py-20 px-6 bg-[#FAF8F5] border-b border-[#EAE3D6]">
+        <div className="max-w-6xl mx-auto">
+          <FadeUp className="text-center mb-14">
+            <span className="text-[10px] font-mono tracking-[0.22em] uppercase text-[#C29B5D] font-bold block mb-2">
+              Signature Craftsmanship
+            </span>
+            <h2 className="text-[clamp(2rem,4vw,3.2rem)] font-light leading-tight text-[#141E17]" style={{ fontFamily: serif }}>
+              Architectural Weave Structures &amp;
+              <span className="italic font-normal text-[#3E634A]"> Material Finishes</span>
+            </h2>
+            <p className="text-xs sm:text-sm text-[#6B6560] max-w-xl mx-auto mt-3 font-light">
+              Choose from our heritage weaving techniques, each engineered with distinct structural rigidity, tactile texture, and acoustic dampening.
+            </p>
+          </FadeUp>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              {
+                num: "01",
+                title: "Dense Herringbone Weave",
+                useCase: "Planters & Furniture",
+                desc: "High-rigidity interlocking pattern woven tightly over seasoned wooden or powder-coated metal internal skeletons. Clean, modern geometry.",
+              },
+              {
+                num: "02",
+                title: "Open Lattice Honeycomb",
+                useCase: "Pendants & Dividers",
+                desc: "Rhythmic hexagonal apertures that filter light into warm, organic shadows. Ideal for bespoke hospitality lampshades and spatial screens.",
+              },
+              {
+                num: "03",
+                title: "Twisted Cordage Upholstery",
+                useCase: "Benches & Stools",
+                desc: "Hand-spun multi-ply water hyacinth twine tension-woven across timber frames, offering natural elasticity and immense load-bearing durability.",
+              },
+              {
+                num: "04",
+                title: "Coiled Heritage Siki Grass",
+                useCase: "Lidded Vessels & Boxes",
+                desc: "Ancestral needle-and-awl coiling of natural golden grass. Can incorporate bespoke natural dye accents (indigo, madder, turmeric).",
+              },
+            ].map((technique, i) => (
+              <FadeUp key={technique.num} delay={i * 0.08}>
+                <div className="h-full bg-white border border-[#EAE3D6] p-6 rounded-[2px] shadow-sm hover:border-[#C29B5D]/60 hover:shadow-md transition-all flex flex-col justify-between">
+                  <div>
+                    <span className="text-[11px] font-mono tracking-widest text-[#C29B5D] font-bold block mb-3">
+                      TECHNIQUE SPEC // {technique.num}
+                    </span>
+                    <h3 className="text-base font-semibold text-[#141E17] mb-1.5" style={{ fontFamily: serif }}>
+                      {technique.title}
+                    </h3>
+                    <span className="inline-block text-[10px] font-mono tracking-wider text-[#3E634A] bg-[#F4EFE6] px-2 py-0.5 rounded-[2px] mb-3 font-semibold">
+                      Ideal For: {technique.useCase}
+                    </span>
+                    <p className="text-xs text-[#6B6560] leading-relaxed font-light">{technique.desc}</p>
+                  </div>
+                  <div className="mt-5 pt-4 border-t border-[#F4EFE6] flex items-center gap-1.5 text-[10px] text-[#7A7369] font-mono">
+                    <CheckCircle2 size={12} className="text-[#3E634A]" />
+                    Custom Spec Compatible
+                  </div>
+                </div>
+              </FadeUp>
+            ))}
           </div>
         </div>
       </section>

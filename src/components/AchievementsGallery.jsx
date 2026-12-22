@@ -193,14 +193,14 @@ export const wallGalleryImages = [
   },
   {
     id: 20,
-    src: "/images/artisan_empowerment.png",
-    alt: "Women Artisan Empowerment Guild",
+    src: "/walloffame/WhatsApp Image 2026-11-09 at 6.21.15 PM.jpeg",
+    alt: "Artisan Community Showcase",
     aspect: "aspect-[16/10]",
   },
   {
     id: 21,
-    src: "/images/sustainable_fiber_curing.jpg",
-    alt: "Solar Fiber Curing Yard",
+    src: "/walloffame/WhatsApp Image 2026-11-09 at 6.21.17 PM.jpeg",
+    alt: "Artisan Cooperative Milestone",
     aspect: "aspect-[16/10]",
   },
 ];

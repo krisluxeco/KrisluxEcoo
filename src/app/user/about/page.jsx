@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import TeamSection from "@/components/TeamSection";
+import NaturalFibersShowcase from "@/components/NaturalFibersShowcase";
 
 const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
@@ -279,6 +280,8 @@ export default function AboutPage() {
 
         </div>
       </section>
+
+      <NaturalFibersShowcase />
 
       {/* 3. THE 3-PILLAR REGENERATION EQUATION */}
       <section className="py-24 bg-[#F4EFE6] border-y border-[#EAE3D6] px-6 lg:px-16">

@@ -28,6 +28,7 @@ import ArtisanReelCard from "./ArtisanReelCard";
 import TrustedMarketplaces from "./TrustedMarketplaces";
 import AsFeaturedIn from "./AsFeaturedIn";
 import AchievementsGallery from "./AchievementsGallery";
+import NaturalFibersShowcase from "./NaturalFibersShowcase";
 
 const LiveCarbonFootprint = dynamic(() => import("./LiveCarbonFootprint"), {
   ssr: true,
@@ -467,6 +468,9 @@ export default function Home({
           </div>
         </div>
       </section>
+
+      {/* ─── 6B. CORE HANDWOVEN & NATURAL FIBERS SHOWCASE ────────────────── */}
+      <NaturalFibersShowcase />
 
       {/* ─── 7. ACHIEVEMENTS & MILESTONES GALLERY ───────────────────────── */}
       <AchievementsGallery />

@@ -6,7 +6,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://krisluxeco
 
 export const BUSINESS = {
   name: "KrisluxECO",
-  legalName: "KrisluxECO",
+  legalName: "Krislux Eco Private Limited",
   tagline: "Handcrafted eco-luxury products from natural fibres in Bihar, India",
   description:
     "KrisluxECO is an Indian sustainable brand crafting bespoke eco-luxury products — baskets, planters, storage, trays, furniture, lighting, hotel room décor and corporate gifts — from water hyacinth, bamboo, cane, river siki grass, jute and other natural fibres, woven by women artisans in Begusarai, Bihar.",
@@ -35,6 +35,11 @@ export const BUSINESS = {
 // Core keyword set — product, material, buyer intent and location terms.
 export const CORE_KEYWORDS = [
   "water hyacinth products",
+  "kauna grass bags and mats",
+  "sitalpati cool mats",
+  "bamboo and cane rattan handicrafts",
+  "hemp and sabai grass decor",
+  "jute banana fiber and milkweed products",
   "water hyacinth baskets",
   "water hyacinth products India",
   "water hyacinth handicrafts",

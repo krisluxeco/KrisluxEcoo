@@ -165,6 +165,23 @@ export default function ContactSupportPage() {
                       <span className="font-bold text-sm text-[#141E17]">Chat on WhatsApp →</span>
                     </div>
                   </a>
+
+                  <a
+                    href="https://whatsapp.com/channel/0029Vb9dvrxAInPqWKbImU0Y"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3.5 p-3.5 bg-[#FAF8F5] border border-[#EAE3D6] hover:border-[#25D366] rounded-[2px] transition-colors"
+                  >
+                    <div className="w-9 h-9 rounded-full bg-[#141E17] text-[#25D366] flex items-center justify-center shrink-0">
+                      <MessageCircle size={15} />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-[#7A7369] block">
+                        Updates &amp; New Drops
+                      </span>
+                      <span className="font-bold text-sm text-[#141E17]">Follow WhatsApp Channel →</span>
+                    </div>
+                  </a>
                 </div>
               </div>
             )}

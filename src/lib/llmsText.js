@@ -33,7 +33,7 @@ const loadProducts = async () => {
 const factsBlock = () => `## Key facts
 - Brand: ${BUSINESS.name}
 - What we make: handcrafted eco-luxury products woven from natural fibres — storage baskets, laundry baskets, planter baskets, furniture, lighting, trays, hotel room décor and amenity holders, gift hampers and corporate gifts. Custom designs available for bulk orders.
-- Materials: water hyacinth (Eichhornia crassipes), river siki grass, bamboo, cane, organic jute, and other natural biodegradable fibres — sun-cured and handwoven.
+- Materials: 10 Core Handwoven & Natural Fibers — Water Hyacinth (Jalkumbhi), Kauna Grass (Kona Grass), Sitalpati (Cool Mat Reed), Bamboo, Cane (Rattan), Hemp, Sabai Grass, Jute, Banana Fiber, and Milkweed Fiber — sun-cured, biodegradable, and handwoven.
 - Made by: women artisans in rural Bihar, India.
 - Location: ${BUSINESS.address.streetAddress}, ${BUSINESS.address.addressLocality}, ${BUSINESS.address.addressRegion}, India.
 - Founded: ${BUSINESS.foundingDate}, idea started at IIT Patna by founder ${BUSINESS.founder}.

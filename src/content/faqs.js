@@ -9,7 +9,11 @@ export const FAQ_SECTIONS = [
     faqs: [
       {
         q: "What is KrisluxECO?",
-        a: "KrisluxECO is a sustainable Indian brand based in Teghra, Begusarai (Bihar). We make handcrafted products from water hyacinth — baskets, planters, storage, trays, hotel room décor and corporate gifts — woven by women artisans in rural Bihar. The idea started in 2023 at IIT Patna, and we sell to homes, hotels, offices and retailers across India.",
+        a: "KrisluxECO is a sustainable Indian brand based in Teghra, Begusarai (Bihar). We craft handcrafted eco-luxury products from 10 natural fibers — Water Hyacinth (Jalkumbhi), Kauna Grass, Sitalpati, Bamboo, Cane (Rattan), Hemp, Sabai Grass, Jute, Banana Fiber, and Milkweed Fiber — woven by women artisans in rural Bihar for homes, hotels, offices, and retailers across India.",
+      },
+      {
+        q: "Which natural fibers do you work with?",
+        a: "Alongside invasive Water Hyacinth (Jalkumbhi), we craft with Kauna Grass, Sitalpati (Cool Mat Reed), Bamboo, Cane (Rattan), Hemp, Sabai Grass, Jute, upcycled Banana Fiber, and cruelty-free Milkweed Fiber — enabling everything from structural furniture and lampshades to cooling mats, textiles, and soft furnishings.",
       },
       {
         q: "What is water hyacinth and why is it used for handicrafts?",

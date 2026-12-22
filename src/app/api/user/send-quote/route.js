@@ -1,5 +1,4 @@
 import { auth } from "@/auth";
-import nodemailer from "nodemailer";
 import { NextResponse } from "next/server";
 import connectDb from "@/lib/db";
 import Quote from "@/models/quote.model";
@@ -73,17 +72,6 @@ export async function POST(req) {
 
     await newQuote.save();
 
-
-    // We use environment variables for SMTP configuration. 
-    // If they aren't set, this will fail gracefully or we can log it.
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || "smtp.gmail.com",
-      port: process.env.SMTP_PORT || 587,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
 
     const htmlContent = `
       <div style="font-family: 'Georgia', serif; max-width: 600px; margin: 0 auto; background-color: #FAF7F2; padding: 40px; border-radius: 8px; color: #1C1C1A;">
@@ -178,28 +166,19 @@ export async function POST(req) {
       </div>
     `;
 
-    const mailOptions = {
-      from: process.env.SMTP_USER || '"KrisluxECO Orders" <noreply@krisluxeco.com>',
-      to: process.env.ADMIN_EMAIL || "infokrisluxeco@gmail.com", 
-      subject: `New Bulk Quote Request: ${productName} from ${companyName}`,
+    const adminSubject = `New Bulk Quote Request: ${productName} from ${companyName}`;
+    await sendMail({
+      to: process.env.ADMIN_EMAIL || "infokrisluxeco@gmail.com",
+      subject: adminSubject,
       html: htmlContent,
-    };
-
-    // Only attempt to send if SMTP_USER is configured, otherwise just log
-    // The quote is already saved — a mail failure must not make the customer
-    // think the request failed (they would resubmit and create duplicates).
-    if (process.env.SMTP_USER) {
-      await transporter.sendMail(mailOptions).catch((err) => console.error("Admin quote email failed:", err));
-    } else {
-      console.log("Email tracking (simulated - SMTP not configured):", mailOptions.subject);
-    }
+    });
 
     // Save to the new Admin Inbox so it appears in the Email Dashboard
     await Email.create({
       senderName: contactPerson || companyName || "Guest",
       senderEmail: email,
       recipientEmail: process.env.ADMIN_EMAIL || "infokrisluxeco@gmail.com",
-      subject: mailOptions.subject,
+      subject: adminSubject,
       body: htmlContent,
       folder: "inbox",
       isRead: false,

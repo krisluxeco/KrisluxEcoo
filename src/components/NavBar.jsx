@@ -50,9 +50,9 @@ const initialNavLinks = [
         desc: "Learn about our partnerships",
       },
       {
-        label: "Share Catalog",
+        label: "Manufacturer & Share Catalog",
         href: "/share-catalog",
-        desc: "Share our product catalog",
+        desc: "Share our product & manufacturer catalog",
       },
     ],
   },

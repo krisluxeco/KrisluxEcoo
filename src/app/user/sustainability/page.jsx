@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence, useInView } from "framer-motion";
 import dynamic from "next/dynamic";
+import NaturalFibersShowcase from "@/components/NaturalFibersShowcase";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -351,6 +352,8 @@ export default function SustainabilityPage() {
       <section className="bg-[#0D140F] border-y border-[#C29B5D]/20">
         <LiveCarbonFootprint />
       </section>
+
+      <NaturalFibersShowcase />
 
       {/* ────────────────────────────────────────────────────────────────────── */}
       {/* 4. THE 7 UN SUSTAINABLE DEVELOPMENT GOALS (SDGS)                       */}

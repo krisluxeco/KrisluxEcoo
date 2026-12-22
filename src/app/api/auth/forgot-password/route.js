@@ -1,19 +1,8 @@
 import { NextResponse } from "next/server";
 import connectDb from "@/lib/db";
 import User from "@/models/user.model";
-import nodemailer from "nodemailer";
+import { sendMail } from "@/lib/mailer";
 import bcrypt from "bcryptjs";
-
-// Setup Nodemailer transporter
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || "smtp.gmail.com",
-  port: process.env.SMTP_PORT || 587,
-  secure: false, // true for 465, false for other ports
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
 
 export async function POST(request) {
   try {
@@ -43,9 +32,8 @@ export async function POST(request) {
     user.resetOtpExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
     await user.save();
 
-    // Send the email
-    const mailOptions = {
-      from: process.env.SMTP_USER || '"KrisluxECO Security" <noreply@krisluxeco.com>',
+    // Send the email via Resend
+    await sendMail({
       to: user.email,
       subject: "KrisluxECO - Password Reset Verification Code",
       html: `
@@ -62,13 +50,7 @@ export async function POST(request) {
           <p>Warm regards,<br/>The KrisluxECO Team</p>
         </div>
       `,
-    };
-
-    if (process.env.SMTP_USER) {
-      await transporter.sendMail(mailOptions);
-    } else {
-      console.warn("SMTP credentials not configured. OTP generated but email not sent. OTP:", otp);
-    }
+    });
 
     return NextResponse.json(
       { success: true, message: "If that email exists, an OTP has been sent." },

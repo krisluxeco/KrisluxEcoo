@@ -44,13 +44,39 @@ export async function POST(req) {
       isRead: false,
     });
 
-    if (process.env.SMTP_USER) {
-      await sendMail({
+    await Promise.all([
+      sendMail({
         to: adminEmail,
         subject: `[KrisluxECO Support] ${subject} — ${name}`,
         html: htmlBody,
-      }).catch((err) => console.error("Support notification email failed:", err));
-    }
+      }),
+      sendMail({
+        to: email,
+        subject: `Thank you for contacting KrisluxECO — ${subject}`,
+        html: `
+          <div style="font-family: Georgia, 'Times New Roman', serif; max-width: 560px; margin: 0 auto; background: #FAF7F2; padding: 36px 32px; border-radius: 10px; color: #1C1C1A;">
+            <p style="font-size: 22px; font-weight: bold; margin: 0 0 20px;">
+              Krislux<span style="color: #C29B5D;">ECO</span>
+            </p>
+            <h2 style="color: #4A6741; font-size: 22px; margin: 0 0 14px;">
+              Thank you, ${name}
+            </h2>
+            <p style="font-size: 14px; line-height: 1.65;">
+              We have received your support request regarding <strong>${subject}</strong>. Our concierge team is reviewing your message and will get back to you within 24 business hours.
+            </p>
+            <div style="background: #ffffff; border: 1px solid #EAE3D6; border-radius: 8px; padding: 14px 16px; margin: 20px 0; font-family: Arial, sans-serif; font-size: 13px; color: #424843;">
+              <strong style="color: #1C1C1A;">Your Message:</strong><br/>
+              <span style="white-space: pre-wrap;">${message}</span>
+            </div>
+            <p style="font-size: 12px; color: #7A7369; margin-top: 24px;">
+              Need urgent assistance? Call us at <strong>+91 8893460358</strong> or email <strong>infokrisluxeco@gmail.com</strong>.<br/><br/>
+              Warm regards,<br/>
+              <strong>Krislux Eco Private Limited</strong>
+            </p>
+          </div>
+        `,
+      }),
+    ]);
 
     return NextResponse.json(
       { message: "Your support request has been received. We will respond shortly." },

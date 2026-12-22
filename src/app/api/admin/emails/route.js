@@ -2,7 +2,7 @@ import { requireAdmin } from "@/lib/adminAuth";
 import { NextResponse } from "next/server";
 import connectDb from "@/lib/db";
 import Email from "@/models/Email.model";
-import nodemailer from "nodemailer";
+import { sendMail } from "@/lib/mailer";
 
 export async function GET(req) {
   const denied = await requireAdmin();
@@ -77,28 +77,12 @@ export async function POST(req) {
       isRead: true, // Sent emails are implicitly read by the sender
     });
 
-    // 2. Send via Nodemailer (if SMTP credentials are provided)
-    if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: parseInt(process.env.SMTP_PORT || "587"),
-        secure: process.env.SMTP_PORT === "465",
-        auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS,
-        },
-      });
-
-      await transporter.sendMail({
-        from: `"${adminName}" <${adminEmail}>`,
-        to,
-        subject,
-        html: body,
-      });
-    } else {
-      console.log("⚠️ SMTP credentials not found in .env.local. Email saved to DB but NOT sent via SMTP.");
-      console.log(`Simulating send to: ${to} | Subject: ${subject}`);
-    }
+    // 2. Send via Resend (if RESEND_API_KEY is configured)
+    await sendMail({
+      to,
+      subject,
+      html: body,
+    });
 
     return NextResponse.json({ success: true, data: newEmail });
   } catch (error) {

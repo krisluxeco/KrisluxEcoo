@@ -1,21 +1,6 @@
-import nodemailer from "nodemailer";
 import { STAGE_INFO } from "./trackingStages";
 
-let transporter = null;
-
-const getTransporter = () => {
-  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
-  if (!transporter) {
-    const port = Number(process.env.SMTP_PORT) || 587;
-    transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || "smtp.gmail.com",
-      port,
-      secure: port === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    });
-  }
-  return transporter;
-};
+const RESEND_API_URL = "https://api.resend.com/emails";
 
 const escapeHtml = (value = "") =>
   String(value)
@@ -37,23 +22,35 @@ export const getSiteUrl = (req) => {
 };
 
 /**
- * Sends an email. Never throws — returns { sent: boolean, error? } so a mail
- * outage can't break the business action that triggered it.
+ * Sends an email via Resend REST API. Never throws — returns { sent: boolean, error? }
+ * so a mail outage can't break the business action that triggered it.
  */
-export const sendMail = async ({ to, subject, html }) => {
-  const t = getTransporter();
-  if (!t) {
-    console.warn(`[mailer] SMTP not configured — skipped email "${subject}" to ${to}`);
-    return { sent: false, error: "SMTP not configured" };
+export const sendMail = async ({ to, subject, html, from }) => {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.warn(`[mailer] RESEND_API_KEY not configured — skipped email "${subject}" to ${to}`);
+    return { sent: false, error: "RESEND_API_KEY not configured" };
   }
+  const sender = from || process.env.RESEND_FROM || "KrisluxECO <onboarding@resend.dev>";
   try {
-    await t.sendMail({
-      from: `"KrisluxECO" <${process.env.SMTP_USER}>`,
-      to,
-      subject,
-      html,
+    const res = await fetch(RESEND_API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: sender,
+        to: Array.isArray(to) ? to : [to],
+        subject,
+        html,
+      }),
     });
-    return { sent: true };
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.message || `Resend error (${res.status})`);
+    }
+    return { sent: true, id: data?.id };
   } catch (error) {
     console.error(`[mailer] Failed to send "${subject}" to ${to}:`, error);
     return { sent: false, error: error.message };

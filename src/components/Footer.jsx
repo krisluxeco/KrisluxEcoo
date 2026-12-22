@@ -29,7 +29,7 @@ const footerColumns = [
   {
     title: "Support",
     links: [
-      { label: "Contact Us", href: "/user/bulk-order" },
+      { label: "Contact & Support", href: "/user/contact-support" },
       { label: "Track Order", href: "/track" },
       { label: "Share Catalog", href: "/share-catalog" },
       { label: "FAQs", href: "/faq" },
@@ -140,8 +140,8 @@ export default function Footer() {
             </Link>
 
             <p className="text-sm leading-relaxed text-white/55 max-w-xs mb-6">
-              Water-hyacinth craft, woven by rural artisans in Bihar — restoring rivers and
-              building livelihoods, one product at a time.
+              Handcrafted eco-luxury across water hyacinth, kauna grass, sitalpati, bamboo,
+              cane, hemp, sabai, jute, banana &amp; milkweed fibers — woven by rural artisans in Bihar.
             </p>
 
 
@@ -191,17 +191,27 @@ export default function Footer() {
             <h3 className="text-[11px] tracking-[0.18em] uppercase text-[#C8A97A] mb-4">
               Talk to us
             </h3>
-            <a
-              href="https://wa.me/918893460358"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 bg-[#25D366]/10 border border-[#25D366]/30 text-[#25D366] text-sm px-4 py-2.5 rounded-full w-fit mb-4 hover:bg-[#25D366]/20 transition-colors"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.27-1.38a9.9 9.9 0 0 0 4.77 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2z" />
-              </svg>
-              WhatsApp
-            </a>
+            <div className="flex flex-col gap-2 mb-4">
+              <a
+                href="https://wa.me/918893460358"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 bg-[#25D366]/10 border border-[#25D366]/30 text-[#25D366] text-sm px-4 py-2 rounded-full w-fit hover:bg-[#25D366]/20 transition-colors"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.27-1.38a9.9 9.9 0 0 0 4.77 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2z" />
+                </svg>
+                WhatsApp
+              </a>
+              <a
+                href="https://whatsapp.com/channel/0029Vb9dvrxAInPqWKbImU0Y"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-[#25D366]/90 hover:text-[#25D366] underline underline-offset-2 w-fit"
+              >
+                Follow WhatsApp Channel →
+              </a>
+            </div>
             <ul className="flex flex-col gap-3 text-sm text-white/65">
               <li>
                 <a href="mailto:infokrisluxeco@gmail.com" className="hover:text-white transition-colors">
@@ -223,7 +233,7 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="mt-14 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs text-white/40 text-center sm:text-left">
-            © {new Date().getFullYear()} KrisluxECO · Gramin Hyacinth Craft. All rights reserved.
+            © {new Date().getFullYear()} Krislux Eco Private Limited. All rights reserved.
           </p>
           <div className="flex items-center gap-5 text-xs text-white/40">
             <Link href="/privacy-policy" className="hover:text-white/70 transition-colors">

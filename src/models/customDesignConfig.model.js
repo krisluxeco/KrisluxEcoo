@@ -2,23 +2,53 @@ import mongoose from "mongoose";
 
 export const DEFAULT_MATERIAL_TYPES = [
   {
-    name: "Water Hyacinth Stem Fibre (Pliable Honey Weave)",
-    description: "Sun-cured pliable stems ideal for baskets, planters, and trays",
+    name: "Water Hyacinth (Jalkumbhi)",
+    description: "Invasive aquatic fiber harvested from riverways, sun-dried & handwoven",
     active: true,
   },
   {
-    name: "River Siki Golden Grass (Aromatic Straw)",
-    description: "Fine golden grass for intricate detailing and lampshades",
+    name: "Kauna Grass (Kona Grass)",
+    description: "Water-resistant wetland reed with spongy, shock-absorbing texture",
     active: true,
   },
   {
-    name: "Seasoned Bamboo & Cane (Rigid Structural)",
-    description: "High-strength structural frames for furniture and large urns",
+    name: "Sitalpati (Shitalpati / Cool Mat Reed)",
+    description: "Finely split murta cane stems for cooling mats, runners & wraps",
     active: true,
   },
   {
-    name: "Natural Organic Jute & Cotton Canvas Blend",
-    description: "Soft-touch woven textile accents and interior linings",
+    name: "Bamboo",
+    description: "Fast-growing zero-waste grass for structural frames & lampshades",
+    active: true,
+  },
+  {
+    name: "Cane (Rattan)",
+    description: "Flexible high-tensile climbing palm for furniture & handles",
+    active: true,
+  },
+  {
+    name: "Hemp",
+    description: "High-strength bast fiber for textiles, yarns, heavy totes & coiled boxes",
+    active: true,
+  },
+  {
+    name: "Sabai Grass",
+    description: "Tough perennial grass twisted into ropes for rugs, planters & wall decor",
+    active: true,
+  },
+  {
+    name: "Jute",
+    description: "Biodegradable golden fiber for sturdy linings, packaging & utility bags",
+    active: true,
+  },
+  {
+    name: "Banana Fiber",
+    description: "Upcycled pseudostem agricultural waste spun into silky vegan yarns & paper",
+    active: true,
+  },
+  {
+    name: "Milkweed Fiber",
+    description: "Lightweight hollow plant floss for cruelty-free, insulating cushion fill",
     active: true,
   },
   {
