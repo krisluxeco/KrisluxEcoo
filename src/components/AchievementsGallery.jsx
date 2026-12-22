@@ -183,18 +183,36 @@ export const wallGalleryImages = [
     id: 18,
     src: "/walloffame/fame-17.jpeg",
     alt: "Wall of Fame Milestone 18",
-    aspect: "aspect-[16/9]",
+    aspect: "aspect-[16/10]",
+  },
+  {
+    id: 19,
+    src: "/images/artisan_craft_workshop.jpg",
+    alt: "Artisan Craft Workshop Circle",
+    aspect: "aspect-[16/10]",
+  },
+  {
+    id: 20,
+    src: "/images/artisan_empowerment.png",
+    alt: "Women Artisan Empowerment Guild",
+    aspect: "aspect-[16/10]",
+  },
+  {
+    id: 21,
+    src: "/images/sustainable_fiber_curing.jpg",
+    alt: "Solar Fiber Curing Yard",
+    aspect: "aspect-[16/10]",
   },
 ];
 
-// Combined list of all 25 photos for seamless lightbox navigation
+// Combined list of all photos for seamless lightbox navigation
 const allLightboxImages = [
   ...sideAchievementsLeft,
   ...sideAchievementsRight,
   ...wallGalleryImages,
 ];
 
-const INITIAL_GRID_COUNT = 9;
+const INITIAL_GRID_COUNT = 6;
 
 function FramedPhoto({ item, onClick, sizes }) {
   return (
@@ -203,7 +221,7 @@ function FramedPhoto({ item, onClick, sizes }) {
       className="group cursor-pointer transition-all duration-300 hover:-translate-y-1.5"
     >
       <div className="relative p-2 bg-gradient-to-b from-[#18241B] to-[#0F1711] border border-[#C29B5D]/45 group-hover:border-[#C29B5D] rounded-[2px] shadow-[0_24px_50px_rgba(0,0,0,0.85),0_8px_18px_rgba(0,0,0,0.6),0_0_0_1px_rgba(0,0,0,0.9)] group-hover:shadow-[0_32px_65px_rgba(0,0,0,0.95),0_12px_28px_rgba(194,155,93,0.3)] transition-all duration-300">
-        <div className={`relative w-full ${item.aspect} overflow-hidden bg-black/80 ring-1 ring-black/90`}>
+        <div className={`relative w-full aspect-[16/10] overflow-hidden bg-black/80 ring-1 ring-black/90`}>
           <Image
             src={item.src}
             alt={item.alt || "Wall of Fame piece"}
@@ -371,7 +389,7 @@ export default function AchievementsGallery() {
       {/* ─── 4. MAIN CONTENT ─── */}
       <div className="relative z-10 max-w-[1560px] mx-auto">
         {/* ─── WALL OF FAME HEADING ─── */}
-        <div className="text-center mb-14 sm:mb-16">
+        <div className="text-center mb-10 sm:mb-12">
           <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-[2px] bg-[#142018]/90 border border-[#C29B5D]/40 text-[10px] uppercase font-mono font-bold tracking-[0.28em] text-[#C29B5D] mb-4 shadow-[0_4px_16px_rgba(0,0,0,0.4)] backdrop-blur-xs">
             <Award className="w-3.5 h-3.5 text-[#C29B5D]" />
             <span>HONORS &amp; MILESTONES</span>
@@ -470,66 +488,16 @@ export default function AchievementsGallery() {
           </div>
         </div>
 
-        {/* ─── GALLERY WALL IMAGES: 3 BALANCED COLUMNS (FILLS ALL AREAS) ─── */}
-        <div className="hidden lg:grid lg:grid-cols-3 gap-6 sm:gap-7 items-start">
-          <div className="flex flex-col gap-6 sm:gap-7">
-            {col1.map((item) => (
-              <FramedPhoto
-                key={item.id}
-                item={item}
-                onClick={() => openImageLightbox(item.src)}
-                sizes="33vw"
-              />
-            ))}
-          </div>
-          <div className="flex flex-col gap-6 sm:gap-7">
-            {col2.map((item) => (
-              <FramedPhoto
-                key={item.id}
-                item={item}
-                onClick={() => openImageLightbox(item.src)}
-                sizes="33vw"
-              />
-            ))}
-          </div>
-          <div className="flex flex-col gap-6 sm:gap-7">
-            {col3.map((item) => (
-              <FramedPhoto
-                key={item.id}
-                item={item}
-                onClick={() => openImageLightbox(item.src)}
-                sizes="33vw"
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* Medium & Mobile 2-column / 1-column layout */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-6 sm:gap-7 items-start">
-          <div className="flex flex-col gap-6 sm:gap-7">
-            {displayedGridImages
-              .filter((_, idx) => idx % 2 === 0)
-              .map((item) => (
-                <FramedPhoto
-                  key={item.id}
-                  item={item}
-                  onClick={() => openImageLightbox(item.src)}
-                  sizes="(max-width: 640px) 100vw, 50vw"
-                />
-              ))}
-          </div>
-          <div className="flex flex-col gap-6 sm:gap-7">
-            {displayedGridImages
-              .filter((_, idx) => idx % 2 === 1)
-              .map((item) => (
-                <FramedPhoto
-                  key={item.id}
-                  item={item}
-                  onClick={() => openImageLightbox(item.src)}
-                  sizes="50vw"
-                />
-              ))}
-          </div>
+        {/* ─── GALLERY WALL IMAGES: UNIFORM 3-COLUMN GRID (ZERO BLANK GAPS) ─── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          {displayedGridImages.map((item) => (
+            <FramedPhoto
+              key={item.id}
+              item={item}
+              onClick={() => openImageLightbox(item.src)}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            />
+          ))}
         </div>
 
         {/* ─── "VIEW ALL" BUTTON ─── */}

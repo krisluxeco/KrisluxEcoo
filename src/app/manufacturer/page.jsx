@@ -25,6 +25,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { STAGE_ORDER, STAGE_INFO, MANUFACTURER_LAST_STAGE, nextStage, stageIndex } from "@/lib/trackingStages";
+import MasterClockBadge from "@/components/MasterClockBadge";
+import LiveCameraCapture from "@/components/LiveCameraCapture";
 
 const STAGE_ICONS = {
   order_received: Clock,
@@ -74,6 +76,10 @@ export default function ManufacturerDashboardPage() {
   const [submitting, setSubmitting] = useState(false);
   const [panelError, setPanelError] = useState("");
   const [expandedHistory, setExpandedHistory] = useState({});
+  const [liveQcOrderId, setLiveQcOrderId] = useState(null);
+  const [driverLinkModal, setDriverLinkModal] = useState(null);
+  const [driverForm, setDriverForm] = useState({ driverName: "", driverPhone: "", vehicleNumber: "" });
+  const [generatedDriverUrl, setGeneratedDriverUrl] = useState("");
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
@@ -217,6 +223,9 @@ export default function ManufacturerDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <div className="hidden md:block">
+              <MasterClockBadge dark />
+            </div>
             <div className="text-right hidden sm:block">
               <p className="text-xs font-medium">{supervisor || "Workshop Supervisor"}</p>
               <p className="text-[10px] text-[#C29B5D] font-mono">{workshop?.artisanCluster || ""}</p>
@@ -351,31 +360,136 @@ export default function ManufacturerDashboardPage() {
                 >
                   {/* Top bar */}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-                    <div className="flex items-center gap-3 flex-wrap">
+                    <div className="flex items-center gap-2.5 flex-wrap">
                       <span className="text-xs font-mono font-bold bg-[#C29B5D]/15 text-[#C29B5D] px-3 py-1 rounded-md border border-[#C29B5D]/30">
-                        {order.trackingCode}
+                        {order.manufacturerPoCode || order.trackingCode}
                       </span>
+                      {order.sealCode && (
+                        <span className="text-[11px] font-mono bg-white/5 text-white/75 px-2.5 py-1 rounded-md border border-white/10">
+                          Seal: {order.sealCode}
+                        </span>
+                      )}
                       <span className="text-xs text-white/50">{STAGE_INFO[current]?.label}</span>
                     </div>
-                    {order.targetCompletionDate && (
-                      <span
-                        className={`inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1 rounded-md border ${
-                          isHandedOver(order)
-                            ? "text-white/50 bg-white/5 border-white/10"
-                            : days < 0
-                            ? "text-rose-300 bg-rose-500/10 border-rose-500/30"
-                            : days <= 3
-                            ? "text-amber-300 bg-amber-500/10 border-amber-500/30"
-                            : "text-white/70 bg-white/5 border-white/10"
-                        }`}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!order.poAcceptedAt && (
+                        <button
+                          onClick={async () => {
+                            const res = await fetch("/api/manufacturer/po-accept", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ orderId: order._id }),
+                            });
+                            if (res.ok) {
+                              showToast("PO Accepted — Tranche 1 (50%) Unlocked");
+                              load();
+                            }
+                          }}
+                          className="text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-md bg-[#C29B5D] text-[#0D140F] hover:bg-[#d4ad6f]"
+                        >
+                          Accept PO (50% Tranche)
+                        </button>
+                      )}
+                      <a
+                        href={`/api/orders/${order._id}/documents?type=vendor_po`}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/15 text-white inline-flex items-center gap-1"
                       >
-                        {!isHandedOver(order) && days < 0 ? <AlertTriangle size={13} /> : <Calendar size={13} />}
-                        Target {fmtDate(order.targetCompletionDate)}
-                        {!isHandedOver(order) &&
-                          (days < 0 ? ` · ${-days}d overdue` : days === 0 ? " · today" : ` · ${days}d left`)}
-                      </span>
-                    )}
+                        <FileText size={13} /> Vendor PO
+                      </a>
+                      <button
+                        onClick={() =>
+                          setLiveQcOrderId((prev) => (prev === order._id ? null : order._id))
+                        }
+                        className="text-xs font-semibold px-3 py-1.5 rounded-md bg-[#3E634A] hover:bg-[#4d785b] text-white inline-flex items-center gap-1"
+                      >
+                        <Camera size={13} /> Live QC
+                      </button>
+                      <button
+                        onClick={() => {
+                          setDriverLinkModal(order._id);
+                          setGeneratedDriverUrl("");
+                        }}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/15 text-white inline-flex items-center gap-1"
+                      >
+                        <Truck size={13} /> Driver OTP
+                      </button>
+                    </div>
                   </div>
+
+                  {liveQcOrderId === order._id && (
+                    <div className="text-[#1C1C1A]">
+                      <LiveCameraCapture
+                        orderId={order._id}
+                        checkpointStage="PRE_DISPATCH_QC"
+                        requireWeight
+                        onSuccess={() => {
+                          showToast("Origin Live QC vaulted with SHA-256");
+                          load();
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {driverLinkModal === order._id && (
+                    <div className="p-4 bg-black/30 border border-[#C29B5D]/30 rounded-xl space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#C29B5D]">
+                          Generate Single-Shipment Expiring Driver OTP Link
+                        </span>
+                        <button
+                          onClick={() => setDriverLinkModal(null)}
+                          className="text-xs text-white/60 hover:text-white"
+                        >
+                          Close
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          placeholder="Driver Name *"
+                          value={driverForm.driverName}
+                          onChange={(e) => setDriverForm({ ...driverForm, driverName: e.target.value })}
+                          className="text-xs px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-white"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Driver Phone *"
+                          value={driverForm.driverPhone}
+                          onChange={(e) => setDriverForm({ ...driverForm, driverPhone: e.target.value })}
+                          className="text-xs px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-white"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Vehicle No."
+                          value={driverForm.vehicleNumber}
+                          onChange={(e) => setDriverForm({ ...driverForm, vehicleNumber: e.target.value })}
+                          className="text-xs px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-white"
+                        />
+                      </div>
+                      <button
+                        onClick={async () => {
+                          const res = await fetch("/api/driver/create", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ orderId: order._id, ...driverForm }),
+                          });
+                          const d = await res.json();
+                          if (res.ok && d.driverUrl) {
+                            setGeneratedDriverUrl(`${window.location.origin}${d.driverUrl}`);
+                            showToast("Expiring Driver OTP Link generated");
+                          }
+                        }}
+                        className="px-4 py-2 bg-[#C29B5D] text-[#0D140F] text-xs font-bold uppercase rounded-lg"
+                      >
+                        Create OTP Link
+                      </button>
+                      {generatedDriverUrl && (
+                        <p className="text-xs font-mono text-emerald-300 break-all">
+                          Share with driver: {generatedDriverUrl}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Specs */}

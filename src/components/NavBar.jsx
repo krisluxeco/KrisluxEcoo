@@ -41,7 +41,7 @@ const initialNavLinks = [
   },
   { label: "Sustainability", href: "/user/sustainability" },
   {
-    label: "Partner Manufacturers Catalog",
+    label: "Partners & Manufacturer",
     href: "/user/partners",
     children: [
       {
@@ -58,6 +58,7 @@ const initialNavLinks = [
   },
   { label: "Blog", href: "/blog" },
   { label: "Custom Design", href: "/user/custom-design" },
+  { label: "Contact & Support", href: "/user/contact-support" },
 ];
 
 /* Signature mark — using the provided logo image with refined editorial frame. */

@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { STAGE_ORDER, STAGE_INFO, stageIndex } from "@/lib/trackingStages";
 import { COURIERS, findCourier, buildTrackingUrl } from "@/lib/couriers";
+import MasterClockBadge from "@/components/MasterClockBadge";
 
 /* ----------------------------- constants ----------------------------- */
 
@@ -468,15 +469,18 @@ function ProductionBoard() {
         </div>
       </div>
 
-      <div className="flex items-start gap-2.5 text-sm text-[#6B6560] bg-white border border-[#E8DDD0] rounded-xl px-4 py-3">
-        <Info size={16} className="text-[#4A6741] shrink-0 mt-0.5" />
-        <p>
-          Only <strong className="text-[#1C1C1A]">confirmed orders</strong> appear here. New quotes stay in{" "}
-          <Link href="/admin/orders" className="text-[#4A6741] font-medium underline underline-offset-2">
-            Orders &amp; Quotes
-          </Link>{" "}
-          — change a quote to <strong className="text-[#1C1C1A]">Approved</strong> there and it moves to this board.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm text-[#6B6560] bg-white border border-[#E8DDD0] rounded-xl px-4 py-3">
+        <div className="flex items-start gap-2.5">
+          <Info size={16} className="text-[#4A6741] shrink-0 mt-0.5" />
+          <p>
+            Only <strong className="text-[#1C1C1A]">confirmed orders</strong> appear here. New quotes stay in{" "}
+            <Link href="/admin/orders" className="text-[#4A6741] font-medium underline underline-offset-2">
+              Orders &amp; Quotes
+            </Link>{" "}
+            — change a quote to <strong className="text-[#1C1C1A]">Approved</strong> there and it moves to this board.
+          </p>
+        </div>
+        <MasterClockBadge />
       </div>
 
       {/* Tabs */}
@@ -1133,6 +1137,44 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
             </div>
 
             <div className="space-y-7">
+              <Section title="Blind-Shipping Docs, Escrow & DPP">
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <a
+                    href={`/api/orders/${order._id}/documents?type=vendor_po`}
+                    className="px-3 py-1.5 rounded-lg border border-[#E8DDD0] bg-[#FAF7F2] font-semibold hover:border-[#4A6741]"
+                  >
+                    Vendor PO PDF
+                  </a>
+                  <a
+                    href={`/api/orders/${order._id}/documents?type=buyer_invoice`}
+                    className="px-3 py-1.5 rounded-lg border border-[#E8DDD0] bg-[#FAF7F2] font-semibold hover:border-[#4A6741]"
+                  >
+                    Buyer Invoice PDF
+                  </a>
+                  <a
+                    href={`/api/orders/${order._id}/documents?type=eway_bill`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg border border-[#E8DDD0] bg-[#FAF7F2] font-semibold hover:border-[#4A6741]"
+                  >
+                    E-Way Bill JSON
+                  </a>
+                  <a
+                    href={`/api/orders/${order._id}/documents?type=dispute_pdf`}
+                    className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-semibold hover:bg-rose-100"
+                  >
+                    1-Click Dispute PDF
+                  </a>
+                  <Link
+                    href={`/dpp/${order.trackingCode}`}
+                    target="_blank"
+                    className="px-3 py-1.5 rounded-lg border border-[#C29B5D]/40 bg-[#F4EFE6] text-[#8C6D3B] font-semibold hover:bg-[#EAE3D6]"
+                  >
+                    Public QR DPP
+                  </Link>
+                </div>
+              </Section>
+
               <Section title="Shipping">
                 {c.trackingNumber ? (
                   <div className="rounded-lg border border-[#E8DDD0] p-3 text-sm space-y-1">

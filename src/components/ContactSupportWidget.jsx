@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Phone, Mail, LifeBuoy, Send, CheckCircle2, Loader2, ChevronDown } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Phone, Mail, LifeBuoy, Send, CheckCircle2, Loader2, X } from "lucide-react";
 
 const DEFAULT_SETTINGS = {
   showContact: true,
@@ -95,18 +96,14 @@ export default function ContactSupportWidget({ variant = "auth", settings: exter
           <button
             type="button"
             onClick={() => {
-              setSupportOpen((v) => !v);
+              setSupportOpen(true);
               setSubmitted(false);
               setError("");
             }}
             className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4A6741] hover:text-[#1C1C1A] transition-colors cursor-pointer"
           >
             <LifeBuoy size={14} className="text-[#C29B5D]" />
-            <span>{supportOpen ? "Hide Support Form" : "Support Form"}</span>
-            <ChevronDown
-              size={13}
-              className={`transition-transform duration-200 ${supportOpen ? "rotate-180" : ""}`}
-            />
+            <span>Support Form</span>
           </button>
         )}
       </div>
@@ -136,89 +133,125 @@ export default function ContactSupportWidget({ variant = "auth", settings: exter
         </div>
       )}
 
-      {showSupport && supportOpen && (
-        <div className={showContact ? "mt-4 pt-4 border-t border-[#EAE3D6]" : "mt-1"}>
-          {submitted ? (
-            <div className="flex items-start gap-2.5 p-3 rounded-lg bg-[#4A6741]/10 border border-[#4A6741]/25 text-xs text-[#1C1C1A]">
-              <CheckCircle2 size={16} className="text-[#4A6741] shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-[#4A6741]">Support request sent</p>
-                <p className="text-[#6B6560] mt-0.5">
-                  Our team has received your message and will reply shortly.
-                </p>
+      {showSupport &&
+        supportOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm"
+            onClick={() => setSupportOpen(false)}
+          >
+            <div
+              className="bg-white border border-[#E8DDD0] border-t-2 border-t-[#C29B5D] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-6 py-4 border-b border-[#EAE3D6] bg-[#FAF7F2] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <LifeBuoy size={16} className="text-[#C29B5D]" />
+                  <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#1C1C1A]">
+                    KrisluxECO Support
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSupportOpen(false)}
+                  className="text-[#9E9088] hover:text-[#1C1C1A] p-1 cursor-pointer"
+                  aria-label="Close support popup"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="p-6">
+                {submitted ? (
+                  <div className="flex flex-col items-center text-center gap-2.5 py-4 text-xs text-[#1C1C1A]">
+                    <CheckCircle2 size={30} className="text-[#4A6741]" />
+                    <p className="font-semibold text-sm text-[#4A6741]">Support request sent</p>
+                    <p className="text-[#6B6560]">
+                      Our team has received your message and will reply shortly.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSupportOpen(false)}
+                      className="mt-2 px-5 py-2 bg-[#1C1C1A] text-white text-[11px] font-semibold uppercase tracking-wider rounded-lg cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        required
+                        value={form.name}
+                        onChange={(e) => setForm({ ...form, name: e.target.value })}
+                        placeholder="Your Name *"
+                        className="w-full text-xs px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg text-[#1C1C1A] placeholder:text-[#9E9088] focus:outline-none focus:border-[#C29B5D]"
+                      />
+                      <input
+                        type="email"
+                        required
+                        value={form.email}
+                        onChange={(e) => setForm({ ...form, email: e.target.value })}
+                        placeholder="Email Address *"
+                        className="w-full text-xs px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg text-[#1C1C1A] placeholder:text-[#9E9088] focus:outline-none focus:border-[#C29B5D]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="tel"
+                        value={form.phone}
+                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                        placeholder="Phone / WhatsApp (Optional)"
+                        className="w-full text-xs px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg text-[#1C1C1A] placeholder:text-[#9E9088] focus:outline-none focus:border-[#C29B5D]"
+                      />
+                      <input
+                        type="text"
+                        required
+                        value={form.subject}
+                        onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                        placeholder="Subject *"
+                        className="w-full text-xs px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg text-[#1C1C1A] placeholder:text-[#9E9088] focus:outline-none focus:border-[#C29B5D]"
+                      />
+                    </div>
+
+                    <textarea
+                      required
+                      rows={4}
+                      value={form.message}
+                      onChange={(e) => setForm({ ...form, message: e.target.value })}
+                      placeholder="How can we help you? *"
+                      className="w-full text-xs px-3.5 py-2.5 bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg text-[#1C1C1A] placeholder:text-[#9E9088] focus:outline-none focus:border-[#C29B5D] resize-none"
+                    />
+
+                    {error && <p className="text-[11px] text-rose-600">{error}</p>}
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full inline-flex items-center justify-center gap-2 bg-[#1C1C1A] hover:bg-[#333] text-white text-[11px] font-semibold uppercase tracking-wider py-3 rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 size={13} className="animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <Send size={13} className="text-[#C8A97A]" />
+                          Submit Support Request
+                        </>
+                      )}
+                    </button>
+                  </form>
+                )}
               </div>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-2.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Your Name *"
-                  className="w-full text-xs px-3 py-2 bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg text-[#1C1C1A] placeholder:text-[#9E9088] focus:outline-none focus:border-[#C29B5D]"
-                />
-                <input
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="Email Address *"
-                  className="w-full text-xs px-3 py-2 bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg text-[#1C1C1A] placeholder:text-[#9E9088] focus:outline-none focus:border-[#C29B5D]"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
-                  type="tel"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="Phone / WhatsApp (Optional)"
-                  className="w-full text-xs px-3 py-2 bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg text-[#1C1C1A] placeholder:text-[#9E9088] focus:outline-none focus:border-[#C29B5D]"
-                />
-                <input
-                  type="text"
-                  required
-                  value={form.subject}
-                  onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                  placeholder="Subject *"
-                  className="w-full text-xs px-3 py-2 bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg text-[#1C1C1A] placeholder:text-[#9E9088] focus:outline-none focus:border-[#C29B5D]"
-                />
-              </div>
-
-              <textarea
-                required
-                rows={3}
-                value={form.message}
-                onChange={(e) => setForm({ ...form, message: e.target.value })}
-                placeholder="How can we help you? *"
-                className="w-full text-xs px-3 py-2 bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg text-[#1C1C1A] placeholder:text-[#9E9088] focus:outline-none focus:border-[#C29B5D] resize-none"
-              />
-
-              {error && <p className="text-[11px] text-rose-600">{error}</p>}
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full inline-flex items-center justify-center gap-2 bg-[#1C1C1A] hover:bg-[#333] text-white text-[11px] font-semibold uppercase tracking-wider py-2.5 rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 size={13} className="animate-spin" />
-                    Sending...
-                  </>
-                ) : (
-                  <>
-                    <Send size={13} className="text-[#C8A97A]" />
-                    Submit Support Request
-                  </>
-                )}
-              </button>
-            </form>
-          )}
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

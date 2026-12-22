@@ -408,29 +408,8 @@ export default function RegisterPage() {
             }}
           />
 
-          {/* Logo */}
-          <motion.div
-            initial={{ opacity: 0, y: -14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-            className="relative z-10 flex items-center gap-3"
-          >
-            <div className="relative w-14 h-11 flex-shrink-0">
-              <Image
-                src="/logotrans.png"
-                alt="KrisluxECO Logo"
-                width={120}
-                height={90}
-                className="w-full h-full object-contain drop-shadow-[0_2px_10px_rgba(218,165,32,0.35)]"
-              />
-            </div>
-            <span
-              className="font-semibold text-white"
-              style={{ fontFamily: serif, fontSize: "1.15rem" }}
-            >
-              Krislux<span className="text-[#8FBD84]">ECO</span>
-            </span>
-          </motion.div>
+          {/* Spacer where logo used to be so bottom/middle content stays balanced */}
+          <div className="relative z-10" />
 
           {/* Editorial copy block */}
           <div className="relative z-10 max-w-md">
@@ -537,8 +516,8 @@ export default function RegisterPage() {
             transition={{ duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="relative z-10 w-full max-w-[440px]"
           >
-            {/* Mobile-only logo */}
-            <div className="flex lg:hidden items-center justify-center gap-3 mb-8">
+            {/* Brand logo on top, KrisluxECO below (replaces Create Account eyebrow) */}
+            <div className="flex flex-col items-center justify-center gap-1.5 mb-3">
               <div className="relative w-14 h-11 flex-shrink-0">
                 <Image
                   src="/logotrans.png"
@@ -549,15 +528,14 @@ export default function RegisterPage() {
                 />
               </div>
               <span
-                className="font-semibold text-[#1C1C1A]"
-                style={{ fontFamily: serif, fontSize: "1.1rem" }}
+                className="font-semibold text-[#1C1C1A] tracking-wide"
+                style={{ fontFamily: serif, fontSize: "1.2rem" }}
               >
                 Krislux<span className="text-[#4A6741]">ECO</span>
               </span>
             </div>
 
             {/* Heading */}
-            <Eyebrow>Create Account</Eyebrow>
             <h2
               className="text-center text-[clamp(1.9rem,4vw,2.5rem)] leading-tight font-light mb-2"
               style={{ fontFamily: serif }}

@@ -34,8 +34,46 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["user", "admin", "manufacturer"],
+      enum: ["user", "admin", "manufacturer", "exporter", "trader", "3pl", "buyer"],
       default: "user",
+    },
+
+    // Zero-Trust KYC & Governance Gate
+    maskedCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+      uppercase: true,
+    },
+    kycStatus: {
+      type: String,
+      enum: ["PENDING_APPROVAL", "APPROVED", "REJECTED", "SUSPENDED"],
+      default: "PENDING_APPROVAL",
+    },
+    kycDocs: {
+      gstin: { type: String, trim: true, default: "" },
+      iecCode: { type: String, trim: true, default: "" },
+      pan: { type: String, trim: true, default: "" },
+      address: { type: String, trim: true, default: "" },
+      docUrls: { type: [String], default: [] },
+      submittedAt: { type: Date, default: null },
+      rejectionReason: { type: String, trim: true, default: "" },
+    },
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    approvedAt: {
+      type: Date,
+      default: null,
+    },
+    trustScore: {
+      type: Number,
+      default: 100,
+      min: 0,
+      max: 100,
     },
 
     // Workshop / Manufacturer details (only used when role === "manufacturer")
@@ -134,8 +172,11 @@ const userSchema = new mongoose.Schema(
 );
 
 if (mongoose.models.User) {
-  // If User model is cached but doesn't have the new savedProducts schema path, delete the cached version
-  if (!mongoose.models.User.schema.paths.savedProducts || !mongoose.models.User.schema.paths.inviteTokenHash) {
+  if (
+    !mongoose.models.User.schema.paths.savedProducts ||
+    !mongoose.models.User.schema.paths.inviteTokenHash ||
+    !mongoose.models.User.schema.paths.kycStatus
+  ) {
     delete mongoose.models.User;
   }
 }

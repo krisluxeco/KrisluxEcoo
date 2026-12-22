@@ -72,6 +72,97 @@ const quoteSchema = new mongoose.Schema(
       trim: true,
       uppercase: true,
     },
+    // Dual-Masked Order & PO Codes (Blind-Shipping Isolation)
+    buyerOrderCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+      uppercase: true,
+    },
+    manufacturerPoCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+      uppercase: true,
+    },
+    totalOrderValue: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    escrowTier: {
+      type: String,
+      enum: ["SMALL_50_50", "BIG_50_25_25", "CUSTOM"],
+      default: "SMALL_50_50",
+    },
+    poAcceptedAt: {
+      type: Date,
+      default: null,
+    },
+    slaDispatchDeadline: {
+      type: Date,
+      default: null,
+    },
+    declaredWeightKg: {
+      type: Number,
+      default: null,
+    },
+    verifiedWeightKg: {
+      type: Number,
+      default: null,
+    },
+    sealCode: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    sealQrHash: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+    },
+    originQcApproved: {
+      type: Boolean,
+      default: false,
+    },
+    disputeFrozen: {
+      type: Boolean,
+      default: false,
+    },
+    disputeReason: {
+      type: String,
+      default: "",
+    },
+    dppActivated: {
+      type: Boolean,
+      default: false,
+    },
+    manufacturerInvoiceUrl: {
+      type: String,
+      default: "",
+    },
+    buyerInvoiceUrl: {
+      type: String,
+      default: "",
+    },
+    logisticsOrgId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    geoEvents: [
+      {
+        lat: { type: Number },
+        lng: { type: Number },
+        hubName: { type: String, default: "" },
+        status: { type: String, default: "" },
+        source: { type: String, default: "3pl" },
+        timestamp: { type: Date, default: Date.now },
+      },
+    ],
     assignedManufacturer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -140,6 +231,23 @@ quoteSchema.pre("save", async function () {
       }
     }
     if (!this.trackingCode) throw new Error("Could not allocate a unique tracking code");
+  }
+  const yr = new Date().getFullYear();
+  const suffix = this.trackingCode.replace(/^KLX-/, "").slice(0, 6);
+  if (!this.buyerOrderCode) {
+    this.buyerOrderCode = `KLX-ORD-${yr}-${suffix}`;
+  }
+  if (!this.manufacturerPoCode) {
+    this.manufacturerPoCode = `MFR-PO-${yr}-${suffix}`;
+  }
+  if (!this.sealCode) {
+    this.sealCode = `SEAL-${suffix}`;
+  }
+  if (!this.sealQrHash) {
+    this.sealQrHash = crypto
+      .createHash("sha256")
+      .update(`${this.trackingCode}:${this.sealCode}:${yr}`)
+      .digest("hex");
   }
   if (!this.stageHistory || this.stageHistory.length === 0) {
     this.stageHistory = initialHistory();

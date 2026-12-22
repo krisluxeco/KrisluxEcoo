@@ -389,29 +389,26 @@ export default function LoginPage() {
             transition={{ duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="relative z-10 w-full max-w-[440px]"
           >
-            {/* Mobile-only logo */}
-            <div className="flex lg:hidden items-center justify-center gap-3 mb-8">
-              <div className="relative w-14 h-11 flex-shrink-0">
-                <Image
-                  src="/logotrans.png"
-                  alt="KrisluxECO Logo"
-                  width={120}
-                  height={90}
-                  className="w-full h-full object-contain drop-shadow-[0_2px_10px_rgba(218,165,32,0.35)]"
-                />
-              </div>
-              <span
-                className="font-semibold text-[#1C1C1A]"
-                style={{ fontFamily: serif, fontSize: "1.1rem" }}
-              >
-                Krislux<span className="text-[#4A6741]">ECO</span>
-              </span>
-            </div>
-
-            {/* Heading */}
+            {/* Brand logo on top, KrisluxECO below (replaces Welcome Back eyebrow) */}
             <div className="relative">
               <OrbitAccent />
-              <Eyebrow>Welcome Back</Eyebrow>
+              <div className="flex flex-col items-center justify-center gap-1.5 mb-3">
+                <div className="relative w-14 h-11 flex-shrink-0">
+                  <Image
+                    src="/logotrans.png"
+                    alt="KrisluxECO Logo"
+                    width={120}
+                    height={90}
+                    className="w-full h-full object-contain drop-shadow-[0_2px_10px_rgba(218,165,32,0.35)]"
+                  />
+                </div>
+                <span
+                  className="font-semibold text-[#1C1C1A] tracking-wide"
+                  style={{ fontFamily: serif, fontSize: "1.2rem" }}
+                >
+                  Krislux<span className="text-[#4A6741]">ECO</span>
+                </span>
+              </div>
               <h2
                 className="text-center text-[clamp(1.9rem,4vw,2.5rem)] leading-tight font-light mb-2"
                 style={{ fontFamily: serif }}
@@ -587,29 +584,8 @@ export default function LoginPage() {
             }}
           />
 
-          {/* Logo */}
-          <motion.div
-            initial={{ opacity: 0, y: -14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-            className="relative z-10 flex items-center gap-3"
-          >
-            <div className="relative w-14 h-11 flex-shrink-0">
-              <Image
-                src="/logotrans.png"
-                alt="KrisluxECO Logo"
-                width={120}
-                height={90}
-                className="w-full h-full object-contain drop-shadow-[0_2px_10px_rgba(218,165,32,0.35)]"
-              />
-            </div>
-            <span
-              className="font-semibold text-white"
-              style={{ fontFamily: serif, fontSize: "1.15rem" }}
-            >
-              Krislux<span className="text-[#8FBD84]">ECO</span>
-            </span>
-          </motion.div>
+          {/* Spacer where logo used to be */}
+          <div className="relative z-10" />
 
           {/* Editorial copy block */}
           <div className="relative z-10 max-w-md">

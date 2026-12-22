@@ -22,11 +22,13 @@ import {
   Mail,
   Briefcase,
   Factory,
+  ShieldCheck,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 
 export const navItems = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { label: "KYC Gate", href: "/admin/kyc", icon: ShieldCheck },
   { label: "Production", href: "/admin/production", icon: Factory },
   { label: "B2B Leads", href: "/admin/leads", icon: Briefcase },
   { label: "Emails", href: "/admin/emails", icon: Mail },
