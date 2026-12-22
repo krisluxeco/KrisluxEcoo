@@ -19,7 +19,8 @@ import {
   CheckCircle2,
   FileText,
   SlidersHorizontal,
-  Compass
+  Compass,
+  Clock
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import imageCompression from "browser-image-compression";
@@ -66,17 +67,93 @@ const hospitalityPartners = [
 export default function CustomDesignPage() {
   const { data: session } = useSession();
 
+  // Dynamic Options from Admin Panel & Admin Products
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [materialTypes, setMaterialTypes] = useState([]);
+  const [quantityTiers, setQuantityTiers] = useState([]);
+  const [categoryOverrides, setCategoryOverrides] = useState([]);
+
   // Form State
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
-    category: "Architectural Planters & Floor Urns",
+    category: "",
+    productName: "__custom__",
+    customProductName: "",
     dimensions: "",
-    material: "Water Hyacinth Stem Fibre",
-    quantity: "1 – 5 Units (Bespoke Commission)",
+    material: "",
+    customMaterial: "",
+    quantity: "",
     description: "",
   });
+
+  useEffect(() => {
+    let ignore = false;
+    fetch("/api/custom-design/options", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (ignore || !data) return;
+        if (Array.isArray(data.categories) && data.categories.length > 0) {
+          setCategories(data.categories);
+          setFormData((prev) => ({
+            ...prev,
+            category: data.categories.includes(prev.category) ? prev.category : data.categories[0],
+          }));
+        }
+        if (Array.isArray(data.products)) {
+          setProducts(data.products);
+        }
+        if (Array.isArray(data.materialTypes) && data.materialTypes.length > 0) {
+          setMaterialTypes(data.materialTypes);
+          setFormData((prev) => ({
+            ...prev,
+            material: data.materialTypes.some((m) => m.name === prev.material)
+              ? prev.material
+              : data.materialTypes[0].name,
+          }));
+        }
+        if (Array.isArray(data.quantityTiers) && data.quantityTiers.length > 0) {
+          setQuantityTiers(data.quantityTiers);
+          setFormData((prev) => ({
+            ...prev,
+            quantity: data.quantityTiers.some((q) => q.label === prev.quantity)
+              ? prev.quantity
+              : data.quantityTiers[0].label,
+          }));
+        }
+        if (Array.isArray(data.categoryOverrides)) {
+          setCategoryOverrides(data.categoryOverrides);
+        }
+      })
+      .catch((err) => console.error("Failed to load custom design options:", err));
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const activeOverride = categoryOverrides.find(
+    (ov) => ov.category?.toLowerCase() === formData.category?.toLowerCase()
+  );
+  const activeQuantityTiers =
+    activeOverride?.quantityTiers?.length > 0 ? activeOverride.quantityTiers : quantityTiers;
+  const filteredMaterials =
+    activeOverride?.materialTypes?.length > 0
+      ? materialTypes.filter((m) => activeOverride.materialTypes.includes(m.name))
+      : materialTypes;
+  const activeMaterialTypes = filteredMaterials.length > 0 ? filteredMaterials : materialTypes;
+
+  const selectedTier =
+    activeQuantityTiers.find((q) => q.label === formData.quantity) || activeQuantityTiers[0] || null;
+  const prepDayRange = selectedTier
+    ? `${selectedTier.minDays} – ${selectedTier.maxDays} Days`
+    : "";
+
+  const categoryProducts = products.filter(
+    (p) => !formData.category || p.category?.toLowerCase() === formData.category.toLowerCase()
+  );
+  const displayProducts = categoryProducts.length > 0 ? categoryProducts : products;
 
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -119,17 +196,38 @@ export default function CustomDesignPage() {
     setError("");
 
     try {
+      const resolvedProductName =
+        formData.productName === "__custom__"
+          ? formData.customProductName.trim()
+          : formData.productName;
+      const resolvedMaterial =
+        formData.material === "__custom_material__"
+          ? formData.customMaterial.trim()
+          : formData.material;
+
       const dataToSend = new FormData();
       dataToSend.append("name", formData.name);
       dataToSend.append("email", formData.email);
       dataToSend.append("phone", formData.phone);
+      dataToSend.append("category", formData.category);
+      dataToSend.append("productName", resolvedProductName);
+      dataToSend.append("material", resolvedMaterial);
+      dataToSend.append("dimensions", formData.dimensions);
+      dataToSend.append("quantity", formData.quantity);
+      dataToSend.append("prepDayRange", prepDayRange);
+      if (selectedTier) {
+        dataToSend.append("minPrepDays", String(selectedTier.minDays));
+        dataToSend.append("maxPrepDays", String(selectedTier.maxDays));
+      }
 
       // Package full architectural brief into description for the model
       const fullDescription = `[BESPOKE ARCHITECTURAL COMMISSION]
 Classification: ${formData.category}
+Product Name / Variant: ${resolvedProductName || "New Bespoke Piece"}
 Target Dimensions: ${formData.dimensions || "To be discussed"}
-Preferred Natural Fibre: ${formData.material}
+Material Type: ${resolvedMaterial || "To be discussed"}
 Target Quantity: ${formData.quantity}
+Estimated Preparation Time: ${prepDayRange || "To be confirmed"}
 
 Client Design Brief:
 ${formData.description}`;
@@ -418,11 +516,11 @@ ${formData.description}`;
       {/* ────────────────────────────────────────────────────────────────────── */}
       {/* 4. THE BESPOKE COMMISSION INQUIRY FORM (#commission-form)              */}
       {/* ────────────────────────────────────────────────────────────────────── */}
-      <section id="commission-form" className="py-24 px-6 bg-[#FAF8F5] scroll-mt-24 border-b border-[#EAE3D6]">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <section id="commission-form" className="py-16 lg:py-20 px-4 sm:px-8 lg:px-12 xl:px-16 bg-[#FAF8F5] scroll-mt-24 border-b border-[#EAE3D6]">
+        <div className="w-full max-w-[1680px] mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-12 items-start">
             {/* Left Column: Guarantees & Atelier Channels */}
-            <FadeUp className="lg:col-span-5 space-y-8">
+            <FadeUp className="lg:col-span-4 space-y-6">
               <div>
                 <span className="text-[10px] font-mono tracking-[0.24em] uppercase text-[#C29B5D] font-bold block mb-2">
                   Artisanal Atelier Guarantee
@@ -498,8 +596,8 @@ ${formData.description}`;
             </FadeUp>
 
             {/* Right Column: The Bespoke Form */}
-            <FadeUp delay={0.1} className="lg:col-span-7">
-              <div className="bg-white border border-[#EAE3D6] rounded-[2px] p-8 sm:p-10 shadow-[0_20px_50px_rgba(20,30,23,0.06)]">
+            <FadeUp delay={0.1} className="lg:col-span-8">
+              <div className="bg-white border border-[#EAE3D6] border-t-2 border-t-[#C29B5D] rounded-[2px] p-6 sm:p-10 xl:p-12 shadow-[0_24px_60px_rgba(20,30,23,0.07)]">
                 {isSuccess ? (
                   <div className="py-16 text-center flex flex-col items-center justify-center space-y-4">
                     <div className="w-16 h-16 bg-[#F4EFE6] rounded-full flex items-center justify-center border border-[#3E634A]/30">
@@ -552,8 +650,8 @@ ${formData.description}`;
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-5">
-                      {/* Name & Phone */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* Name, Phone & Email */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                         <div>
                           <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
                             Your Name *
@@ -583,43 +681,62 @@ ${formData.description}`;
                             className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
                           />
                         </div>
-                      </div>
 
-                      {/* Email Address */}
-                      <div>
-                        <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                          Email Address *
-                        </label>
-                        <input
-                          type="email"
-                          name="email"
-                          required
-                          value={formData.email}
-                          onChange={handleChange}
-                          placeholder="ananya@designstudio.com"
-                          className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
-                        />
+                        <div className="sm:col-span-2 xl:col-span-1">
+                          <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                            Email Address *
+                          </label>
+                          <input
+                            type="email"
+                            name="email"
+                            required
+                            value={formData.email}
+                            onChange={handleChange}
+                            placeholder="ananya@designstudio.com"
+                            className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                          />
+                        </div>
                       </div>
 
                       {/* Object Category & Target Dimensions */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                            Object Classification
+                            Object Classification (Category)
                           </label>
                           <select
                             name="category"
                             value={formData.category}
-                            onChange={handleChange}
+                            onChange={(e) => {
+                              const nextCat = e.target.value;
+                              const nextOv = categoryOverrides.find(
+                                (ov) => ov.category?.toLowerCase() === nextCat.toLowerCase()
+                              );
+                              const nextTiers =
+                                nextOv?.quantityTiers?.length > 0 ? nextOv.quantityTiers : quantityTiers;
+                              const nextMats =
+                                nextOv?.materialTypes?.length > 0
+                                  ? materialTypes.filter((m) => nextOv.materialTypes.includes(m.name))
+                                  : materialTypes;
+                              setFormData((prev) => ({
+                                ...prev,
+                                category: nextCat,
+                                productName: "__custom__",
+                                quantity: nextTiers.some((q) => q.label === prev.quantity)
+                                  ? prev.quantity
+                                  : nextTiers[0]?.label || prev.quantity,
+                                material: nextMats.some((m) => m.name === prev.material)
+                                  ? prev.material
+                                  : nextMats[0]?.name || prev.material,
+                              }));
+                            }}
                             className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] focus:outline-none focus:border-[#C29B5D] transition-colors cursor-pointer"
                           >
-                            <option>Architectural Planters &amp; Floor Urns</option>
-                            <option>Custom Furniture, Seating &amp; Benches</option>
-                            <option>Lighting Pendants &amp; Shade Structures</option>
-                            <option>Bespoke Storage Trunks &amp; Hamper Baskets</option>
-                            <option>Hospitality Room Amenities &amp; Trays</option>
-                            <option>Custom Heritage Gift Hampers</option>
-                            <option>Other / Bespoke Architectural Installation</option>
+                            {categories.map((cat) => (
+                              <option key={cat} value={cat}>
+                                {cat}
+                              </option>
+                            ))}
                           </select>
                         </div>
 
@@ -638,11 +755,52 @@ ${formData.description}`;
                         </div>
                       </div>
 
-                      {/* Preferred Fibre & Quantity */}
+                      {/* Product Name / Color Variant */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                            Preferred Natural Fibre
+                            Product Name / Color Variant
+                          </label>
+                          <select
+                            name="productName"
+                            value={formData.productName}
+                            onChange={handleChange}
+                            className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] focus:outline-none focus:border-[#C29B5D] transition-colors cursor-pointer"
+                          >
+                            {displayProducts.map((p) => {
+                              const label = p.color ? `${p.name} (${p.color})` : p.name;
+                              return (
+                                <option key={p._id} value={label}>
+                                  {label}
+                                </option>
+                              );
+                            })}
+                            <option value="__custom__">Other / Specify Product &amp; Color Name</option>
+                          </select>
+                        </div>
+
+                        {formData.productName === "__custom__" && (
+                          <div>
+                            <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                              Specify Product &amp; Color Name
+                            </label>
+                            <input
+                              type="text"
+                              name="customProductName"
+                              value={formData.customProductName}
+                              onChange={handleChange}
+                              placeholder="e.g. Terracotta Urn – Natural Honey"
+                              className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Material Type & Quantity */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                            Material Type
                           </label>
                           <select
                             name="material"
@@ -650,12 +808,23 @@ ${formData.description}`;
                             onChange={handleChange}
                             className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] focus:outline-none focus:border-[#C29B5D] transition-colors cursor-pointer"
                           >
-                            <option>Water Hyacinth Stem Fibre (Pliable Honey Weave)</option>
-                            <option>River Siki Golden Grass (Aromatic Straw)</option>
-                            <option>Seasoned Bamboo &amp; Cane (Rigid Structural)</option>
-                            <option>Natural Organic Jute &amp; Cotton Canvas Blend</option>
-                            <option>Artisan Guild Recommended Fibre</option>
+                            {activeMaterialTypes.map((mat) => (
+                              <option key={mat.name} value={mat.name}>
+                                {mat.name}
+                              </option>
+                            ))}
+                            <option value="__custom_material__">Other / Specify Custom Material</option>
                           </select>
+                          {formData.material === "__custom_material__" && (
+                            <input
+                              type="text"
+                              name="customMaterial"
+                              value={formData.customMaterial}
+                              onChange={handleChange}
+                              placeholder="e.g. Rattan, Sabai Grass, Banana Fibre, Terracotta..."
+                              className="mt-2 w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-2.5 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                            />
+                          )}
                         </div>
 
                         <div>
@@ -668,13 +837,29 @@ ${formData.description}`;
                             onChange={handleChange}
                             className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] focus:outline-none focus:border-[#C29B5D] transition-colors cursor-pointer"
                           >
-                            <option>1 – 5 Units (Bespoke Commission)</option>
-                            <option>6 – 25 Units (Limited Edition Series)</option>
-                            <option>25 – 100 Units (Project Batch)</option>
-                            <option>100+ Units (Hospitality Contract)</option>
+                            {activeQuantityTiers.map((tier) => (
+                              <option key={tier.label} value={tier.label}>
+                                {tier.label}
+                              </option>
+                            ))}
                           </select>
                         </div>
                       </div>
+
+                      {/* Dynamic Preparation Day Range Indicator */}
+                      {prepDayRange && (
+                        <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[#F4EFE6] border border-[#C29B5D]/35 rounded-[2px]">
+                          <div className="flex items-center gap-2.5 text-xs text-[#141E17]">
+                            <Clock size={15} className="text-[#C29B5D] flex-shrink-0" />
+                            <span>
+                              Estimated Preparation Time for <strong>{formData.quantity}</strong>:
+                            </span>
+                          </div>
+                          <span className="text-xs font-mono font-bold text-[#3E634A] bg-white px-2.5 py-1 rounded-[2px] border border-[#EAE3D6] whitespace-nowrap">
+                            {prepDayRange}
+                          </span>
+                        </div>
+                      )}
 
                       {/* Detailed Description */}
                       <div>

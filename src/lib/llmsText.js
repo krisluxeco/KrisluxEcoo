@@ -32,8 +32,8 @@ const loadProducts = async () => {
 
 const factsBlock = () => `## Key facts
 - Brand: ${BUSINESS.name}
-- What we make: handcrafted products woven from water hyacinth fibre — storage baskets, laundry baskets, planter baskets and hanging planters, trays, hotel room décor and amenity holders, gift hampers and corporate gifts. Custom designs available for bulk orders.
-- Material: water hyacinth (Eichhornia crassipes), an invasive aquatic weed harvested from rivers and wetlands in Bihar, sun-cured and handwoven. Natural and biodegradable.
+- What we make: handcrafted eco-luxury products woven from natural fibres — storage baskets, laundry baskets, planter baskets, furniture, lighting, trays, hotel room décor and amenity holders, gift hampers and corporate gifts. Custom designs available for bulk orders.
+- Materials: water hyacinth (Eichhornia crassipes), river siki grass, bamboo, cane, organic jute, and other natural biodegradable fibres — sun-cured and handwoven.
 - Made by: women artisans in rural Bihar, India.
 - Location: ${BUSINESS.address.streetAddress}, ${BUSINESS.address.addressLocality}, ${BUSINESS.address.addressRegion}, India.
 - Founded: ${BUSINESS.foundingDate}, idea started at IIT Patna by founder ${BUSINESS.founder}.

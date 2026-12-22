@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import ContactSupportWidget from "@/components/ContactSupportWidget";
 
 // ─── Shared Typography Helpers ─────────────────────────────────────────────────
 const serif = "var(--font-playfair), Georgia, serif";
@@ -369,7 +370,7 @@ export default function LoginPage() {
         {/* ─────────────────────────────────────────────────────────────────────
             LEFT — Form panel (swapped side vs. register, for visual rhythm)
         ───────────────────────────────────────────────────────────────────── */}
-        <section className="relative flex items-center justify-center px-6 sm:px-10 py-14 lg:py-12 order-2 lg:order-1">
+        <section className="relative flex items-center justify-center px-6 sm:px-10 py-8 lg:py-5 order-2 lg:order-1">
           {/* Faint ambient leaves for mobile/full-width too */}
           <div className="absolute inset-0 z-0 lg:hidden opacity-60">
             {leaves.slice(0, 6).map((l) => (
@@ -523,7 +524,7 @@ export default function LoginPage() {
 
               <motion.button
                 type="submit"
-                className="group relative w-full flex items-center justify-center gap-4 bg-gradient-to-r from-[#1C1C1A] to-[#2A2A28] text-[#E8DDD0] border border-[#333] px-8 py-4 rounded-xl overflow-hidden transition-all hover:shadow-[0_8px_30px_rgba(28,28,26,0.15)] mt-8"
+                className="group relative w-full flex items-center justify-center gap-4 bg-gradient-to-r from-[#1C1C1A] to-[#2A2A28] text-[#E8DDD0] border border-[#333] px-8 py-3.5 rounded-xl overflow-hidden transition-all hover:shadow-[0_8px_30px_rgba(28,28,26,0.15)] mt-5"
               >
                 <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/5 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out" />
                 <span className="relative z-10 text-[11px] uppercase tracking-[0.3em] font-medium text-[#E8DDD0]" style={{ fontFamily: sans }}>
@@ -536,13 +537,15 @@ export default function LoginPage() {
             </form>
 
             {/* Bottom gold rule, mirrors home section underlines */}
-            <div className="flex items-center justify-center gap-3 mt-10">
+            <div className="flex items-center justify-center gap-3 mt-5">
               <span className="h-px w-8 bg-[#C8A97A]/50" />
               <span className="text-[10px] tracking-[0.25em] uppercase text-[#C8A97A]">
                 Handcrafted · Sustainable
               </span>
               <span className="h-px w-8 bg-[#C8A97A]/50" />
             </div>
+
+            <ContactSupportWidget variant="auth" />
           </motion.div>
         </section>
 
@@ -559,7 +562,7 @@ export default function LoginPage() {
               className="absolute inset-0 bg-cover bg-center"
               style={{
                 backgroundImage:
-                  "url(/images/loginimg.png)",
+                  "url(/images/sustainable_harvest.jpg)",
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1A] via-[#1C1C1A]/60 to-transparent" />

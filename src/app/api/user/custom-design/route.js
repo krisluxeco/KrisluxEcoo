@@ -33,6 +33,16 @@ export async function POST(req) {
     const name = formData.get("name");
     const email = formData.get("email");
     const phone = formData.get("phone") || "";
+    const category = formData.get("category") || "";
+    const productName = formData.get("productName") || "";
+    const material = formData.get("material") || "";
+    const dimensions = formData.get("dimensions") || "";
+    const quantity = formData.get("quantity") || "";
+    const prepDayRange = formData.get("prepDayRange") || "";
+    const minPrepDaysRaw = formData.get("minPrepDays");
+    const maxPrepDaysRaw = formData.get("maxPrepDays");
+    const minPrepDays = minPrepDaysRaw ? parseInt(minPrepDaysRaw, 10) : null;
+    const maxPrepDays = maxPrepDaysRaw ? parseInt(maxPrepDaysRaw, 10) : null;
     const description = formData.get("description");
     const imageFile = formData.get("image");
 
@@ -60,6 +70,14 @@ export async function POST(req) {
       name,
       email,
       phone,
+      category,
+      productName,
+      material,
+      dimensions,
+      quantity,
+      prepDayRange,
+      minPrepDays: Number.isFinite(minPrepDays) ? minPrepDays : null,
+      maxPrepDays: Number.isFinite(maxPrepDays) ? maxPrepDays : null,
       description,
       imageUrl: imageUrl || "",
     });

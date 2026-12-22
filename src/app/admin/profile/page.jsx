@@ -6,7 +6,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { User, Mail, Phone, Upload, Check, Loader2, Camera } from "lucide-react";
+import { User, Mail, Phone, Upload, Check, Loader2, Camera, SlidersHorizontal } from "lucide-react";
 
 const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
@@ -32,6 +32,16 @@ export default function AdminProfilePage() {
   // Status feedback states
   const [message, setMessage] = useState({ type: "", text: "" });
 
+  // Contact & Support Visibility Settings
+  const [siteSettings, setSiteSettings] = useState({
+    showContact: true,
+    showSupport: true,
+    contactPhone: "+91 8893460358",
+    contactEmail: "infokrisluxeco@gmail.com",
+  });
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsMsg, setSettingsMsg] = useState("");
+
   useEffect(() => {
     if (status === "unauthenticated") {
       router.replace("/login");
@@ -40,8 +50,41 @@ export default function AdminProfilePage() {
 
     if (status === "authenticated") {
       fetchProfile();
+      fetch("/api/admin/site-settings", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.settings) {
+            setSiteSettings({
+              showContact: data.settings.showContact !== false,
+              showSupport: data.settings.showSupport !== false,
+              contactPhone: data.settings.contactPhone || "+91 8893460358",
+              contactEmail: data.settings.contactEmail || "infokrisluxeco@gmail.com",
+            });
+          }
+        })
+        .catch(() => {});
     }
   }, [status, router]);
+
+  const handleSaveSiteSettings = async (e) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    setSettingsMsg("");
+    try {
+      const res = await fetch("/api/admin/site-settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(siteSettings),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save visibility settings");
+      setSettingsMsg("Visibility settings saved!");
+    } catch (err) {
+      setSettingsMsg(err.message || "Error saving settings");
+    } finally {
+      setSavingSettings(false);
+    }
+  };
 
   const fetchProfile = async () => {
     try {
@@ -317,6 +360,114 @@ export default function AdminProfilePage() {
                 </>
               ) : (
                 "Save Changes"
+              )}
+            </button>
+          </div>
+        </form>
+      </motion.div>
+
+      {/* Contact & Support Visibility Card */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.08 }}
+        className="mt-8 bg-white rounded-2xl border border-[#ECE6DF] p-6 sm:p-8 shadow-sm"
+      >
+        <div className="flex items-center gap-2.5 mb-2">
+          <SlidersHorizontal size={18} className="text-[#4A6741]" />
+          <h2 className="text-lg font-semibold text-[#1C1C1A]" style={{ fontFamily: serif }}>
+            Contact &amp; Support Visibility
+          </h2>
+        </div>
+        <p className="text-xs text-[#6B6560] mb-6">
+          Choose whether Contact details and the Support Form are visible on the Login page, Sign Up page, Mobile Sidebar, and Header Helpline.
+        </p>
+
+        <form onSubmit={handleSaveSiteSettings} className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="flex items-center justify-between p-4 rounded-xl border border-[#ECE6DF] bg-[#FAF7F2] cursor-pointer">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#1C1C1A]">
+                  Show Contact Info
+                </p>
+                <p className="text-[11px] text-[#6B6560] mt-0.5">
+                  Phone &amp; email links in Auth pages, Mobile Menu &amp; Helpline
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={siteSettings.showContact}
+                onChange={(e) =>
+                  setSiteSettings((prev) => ({ ...prev, showContact: e.target.checked }))
+                }
+                className="w-4 h-4 accent-[#4A6741]"
+              />
+            </label>
+
+            <label className="flex items-center justify-between p-4 rounded-xl border border-[#ECE6DF] bg-[#FAF7F2] cursor-pointer">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#1C1C1A]">
+                  Show Support Form
+                </p>
+                <p className="text-[11px] text-[#6B6560] mt-0.5">
+                  Expandable Support Form on Login, Sign Up &amp; Mobile Menu
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={siteSettings.showSupport}
+                onChange={(e) =>
+                  setSiteSettings((prev) => ({ ...prev, showSupport: e.target.checked }))
+                }
+                className="w-4 h-4 accent-[#4A6741]"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#1C1C1A] mb-1.5 uppercase tracking-wider">
+                Public Contact Phone
+              </label>
+              <input
+                type="text"
+                value={siteSettings.contactPhone}
+                onChange={(e) =>
+                  setSiteSettings((prev) => ({ ...prev, contactPhone: e.target.value }))
+                }
+                className="w-full rounded-xl border border-[#E8DDD0] bg-[#FAF7F2] px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#4A6741]/30 text-[#1C1C1A]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#1C1C1A] mb-1.5 uppercase tracking-wider">
+                Public Support Email
+              </label>
+              <input
+                type="email"
+                value={siteSettings.contactEmail}
+                onChange={(e) =>
+                  setSiteSettings((prev) => ({ ...prev, contactEmail: e.target.value }))
+                }
+                className="w-full rounded-xl border border-[#E8DDD0] bg-[#FAF7F2] px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#4A6741]/30 text-[#1C1C1A]"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-4 border-t border-[#ECE6DF]">
+            <span className="text-xs font-medium text-[#4A6741]">{settingsMsg}</span>
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#4A6741] hover:bg-[#3a5233] text-white py-2.5 px-6 text-xs font-semibold uppercase tracking-wider transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
+            >
+              {savingSettings ? (
+                <>
+                  <Loader2 className="animate-spin h-3.5 w-3.5" />
+                  Saving...
+                </>
+              ) : (
+                "Save Visibility Settings"
               )}
             </button>
           </div>

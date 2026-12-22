@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { signIn } from "next-auth/react";
+import ContactSupportWidget from "@/components/ContactSupportWidget";
 
 // ─── Shared Typography Helpers ─────────────────────────────────────────────────
 const serif = "var(--font-playfair), Georgia, serif";
@@ -382,7 +383,7 @@ export default function RegisterPage() {
               className="absolute inset-0 bg-cover bg-center"
               style={{
                 backgroundImage:
-                  "url(/images/signup.png)",
+                  "url(/images/artisan_empowerment.png)",
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1A] via-[#1C1C1A]/60 to-transparent" />
@@ -517,7 +518,7 @@ export default function RegisterPage() {
         {/* ─────────────────────────────────────────────────────────────────────
             RIGHT — Form panel
         ───────────────────────────────────────────────────────────────────── */}
-        <section className="relative flex items-center justify-center px-6 sm:px-10 py-14 lg:py-12">
+        <section className="relative flex items-center justify-center px-6 sm:px-10 py-8 lg:py-5">
           {/* Faint ambient leaves for mobile/full-width too */}
           <div className="absolute inset-0 z-0 lg:hidden opacity-60">
             {leaves.slice(0, 6).map((l) => (
@@ -564,7 +565,7 @@ export default function RegisterPage() {
               <span className="text-[#1C1C1A]">Join the </span>
               <span className="italic text-[#4A6741]">community</span>
             </h2>
-            <p className="text-center text-[13.5px] text-[#9E9088] mb-9">
+            <p className="text-center text-[13.5px] text-[#9E9088] mb-5">
               Already have an account?{" "}
               <Link
                 href="/login"
@@ -578,7 +579,7 @@ export default function RegisterPage() {
             <GoogleButton />
 
             {/* Divider */}
-            <div className="flex items-center gap-4 my-7">
+            <div className="flex items-center gap-4 my-4">
               <span className="h-px flex-1 bg-[#E8DDD0]" />
               <span
                 className="text-[11px] tracking-[0.2em] uppercase text-[#B7AFA4]"
@@ -711,7 +712,7 @@ export default function RegisterPage() {
               <motion.button
                 type="submit"
                 disabled={loading}
-                className="group relative w-full flex items-center justify-center gap-4 bg-[#1C1C1A] text-white px-8 py-5 overflow-hidden transition-all hover:bg-[#333] mt-8 disabled:cursor-not-allowed disabled:opacity-60"
+                className="group relative w-full flex items-center justify-center gap-4 bg-[#1C1C1A] text-white px-8 py-3.5 overflow-hidden transition-all hover:bg-[#333] mt-5 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span className="relative z-10 text-[11px] uppercase tracking-[0.3em] font-medium" style={{ fontFamily: sans }}>
                   {loading ? "Creating account..." : "Create Account"}
@@ -723,13 +724,15 @@ export default function RegisterPage() {
             </form>
 
             {/* Bottom gold rule, mirrors home section underlines */}
-            <div className="flex items-center justify-center gap-3 mt-10">
+            <div className="flex items-center justify-center gap-3 mt-5">
               <span className="h-px w-8 bg-[#C8A97A]/50" />
               <span className="text-[10px] tracking-[0.25em] uppercase text-[#C8A97A]">
                 Handcrafted · Sustainable
               </span>
               <span className="h-px w-8 bg-[#C8A97A]/50" />
             </div>
+
+            <ContactSupportWidget variant="auth" />
           </motion.div>
         </section>
       </div>

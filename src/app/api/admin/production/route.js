@@ -59,6 +59,8 @@ const filterForView = (view) => {
       return { targetCompletionDate: { $lt: startOfToday() }, currentStage: { $in: beforePacked } };
     case "open":
       return { currentStage: { $ne: "delivered" } };
+    case "custom_designs":
+      return { source: "custom_design" };
     default:
       return {};
   }
@@ -111,7 +113,7 @@ export async function GET(req) {
         .limit(limit)
     ).lean();
 
-    const views = ["open", "all", "unassigned", "in_production", "ready", "shipped", "delivered", "overdue"];
+    const views = ["open", "custom_designs", "all", "unassigned", "in_production", "ready", "shipped", "delivered", "overdue"];
     const countsArr = await Promise.all(
       views.map((v) => Quote.countDocuments({ $and: [PRODUCTION_SCOPE, filterForView(v)] }))
     );

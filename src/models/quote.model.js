@@ -10,6 +10,9 @@ const quoteItemSchema = new mongoose.Schema(
       required: false, // Could be generic request
     },
     productName: { type: String, required: true },
+    category: { type: String, trim: true, default: "" },
+    material: { type: String, trim: true, default: "" },
+    prepDayRange: { type: String, trim: true, default: "" },
     quantity: { type: Number, required: true, min: 1 },
     targetBudget: { type: Number },
   },
@@ -46,6 +49,16 @@ const quoteSchema = new mongoose.Schema(
       type: String,
       enum: ["Pending", "Quoted", "Sample Sent", "Approved", "In Production", "Shipped", "Delivered", "Rejected"],
       default: "Pending",
+    },
+    source: {
+      type: String,
+      enum: ["quote", "custom_design"],
+      default: "quote",
+    },
+    customDesignId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "CustomDesign",
+      default: null,
     },
     // The admin's response to the user
     adminNotes: { type: String, trim: true },

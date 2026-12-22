@@ -37,6 +37,7 @@ import { COURIERS, findCourier, buildTrackingUrl } from "@/lib/couriers";
 
 const VIEWS = [
   { key: "open", label: "Open" },
+  { key: "custom_designs", label: "Custom designs" },
   { key: "unassigned", label: "Unassigned" },
   { key: "in_production", label: "In production" },
   { key: "ready", label: "Ready to dispatch" },
@@ -590,13 +591,26 @@ function ProductionBoard() {
                             </p>
                           </td>
                           <td className="px-4 py-3.5">
-                            <p className="truncate max-w-[200px]" title={o.items?.map((i) => `${i.quantity}× ${i.productName}`).join("\n")}>
-                              {o.items?.[0]?.productName}
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="truncate max-w-[200px]" title={o.items?.map((i) => `${i.quantity}× ${i.productName}`).join("\n")}>
+                                {o.items?.[0]?.productName}
+                              </p>
+                              {o.source === "custom_design" && (
+                                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#F4EFE6] text-[#8C6D3B] border border-[#C29B5D]/30">
+                                  Custom
+                                </span>
+                              )}
+                            </div>
                             <p className="text-xs text-[#9E9088]">
                               {o.items?.length > 1 ? `+${o.items.length - 1} more · ` : ""}
                               {totalQty} pcs
+                              {o.items?.[0]?.prepDayRange ? ` · ${o.items[0].prepDayRange}` : ""}
                             </p>
+                            {o.items?.[0]?.material && (
+                              <p className="text-[11px] text-[#6B6560] truncate max-w-[210px]" title={o.items[0].material}>
+                                {o.items[0].material}
+                              </p>
+                            )}
                           </td>
                           <td className="px-4 py-3.5">
                             <select
@@ -1066,9 +1080,18 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
               <Section title="Items">
                 <ul className="divide-y divide-[#F0E9DF] border border-[#F0E9DF] rounded-lg">
                   {order.items?.map((i, idx) => (
-                    <li key={idx} className="flex justify-between gap-3 px-3 py-2 text-sm">
-                      <span>{i.productName}</span>
-                      <span className="font-semibold shrink-0">{i.quantity} pcs</span>
+                    <li key={idx} className="px-3 py-2 text-sm space-y-1">
+                      <div className="flex justify-between gap-3">
+                        <span className="font-medium">{i.productName}</span>
+                        <span className="font-semibold shrink-0">{i.quantity} pcs</span>
+                      </div>
+                      {(i.category || i.material || i.prepDayRange) && (
+                        <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6B6560]">
+                          {i.category && <span className="bg-[#FAF7F2] px-2 py-0.5 rounded border border-[#E8DDD0]">{i.category}</span>}
+                          {i.material && <span className="bg-[#FAF7F2] px-2 py-0.5 rounded border border-[#E8DDD0]">{i.material}</span>}
+                          {i.prepDayRange && <span className="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200 font-medium">{i.prepDayRange}</span>}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

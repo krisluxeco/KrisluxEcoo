@@ -7,9 +7,9 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://krisluxeco
 export const BUSINESS = {
   name: "KrisluxECO",
   legalName: "KrisluxECO",
-  tagline: "Handcrafted water hyacinth products from Bihar, India",
+  tagline: "Handcrafted eco-luxury products from natural fibres in Bihar, India",
   description:
-    "KrisluxECO is an Indian sustainable brand that makes handcrafted water hyacinth products — baskets, planters, storage, trays, hotel room décor and corporate gifts — woven by women artisans in Begusarai, Bihar. We supply homes, hotels, resorts, offices and retailers across India, with bulk and custom orders.",
+    "KrisluxECO is an Indian sustainable brand crafting bespoke eco-luxury products — baskets, planters, storage, trays, furniture, lighting, hotel room décor and corporate gifts — from water hyacinth, bamboo, cane, river siki grass, jute and other natural fibres, woven by women artisans in Begusarai, Bihar.",
   foundingDate: "2023",
   founder: "Krishna Singh",
   email: "infokrisluxeco@gmail.com",

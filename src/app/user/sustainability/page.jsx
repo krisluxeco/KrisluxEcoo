@@ -226,21 +226,13 @@ export default function SustainabilityPage() {
                 Explore Sustainable Collection
                 <ArrowRight size={14} />
               </Link>
-
-              <Link
-                href="/share-catalog"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-[#FAF8F5] border border-white/20 hover:border-[#C29B5D]/60 text-xs uppercase font-medium tracking-[0.16em] px-7 py-4 rounded-[2px] transition-all duration-300"
-              >
-                <FileText size={14} className="text-[#C29B5D]" />
-                Download ESG Whitepaper
-              </Link>
             </div>
           </FadeUp>
         </div>
 
-        {/* ─── 4-Column Real-Time Metric Ribbon ──────────────────────────────── */}
+        {/* ─── 3-Column Real-Time Metric Ribbon ──────────────────────────────── */}
         <div className="max-w-6xl mx-auto px-6 mt-16 pt-10 border-t border-white/10 relative z-10">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
             <FadeUp delay={0.05}>
               <p className="text-3xl sm:text-4xl font-semibold text-[#FAF8F5] font-serif">
                 <Counter value={12} suffix=".2 Tons" />
@@ -269,14 +261,6 @@ export default function SustainabilityPage() {
                 Fair-Wage Rural Artisans
               </p>
               <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">80% Female Leadership</p>
-            </FadeUp>
-
-            <FadeUp delay={0.2}>
-              <p className="text-3xl sm:text-4xl font-semibold text-[#FAF8F5] font-serif">0%</p>
-              <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#C29B5D] font-mono mt-1.5">
-                Synthetic Resins or Plastics
-              </p>
-              <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">100% Biodegradable Lifecycles</p>
             </FadeUp>
           </div>
         </div>

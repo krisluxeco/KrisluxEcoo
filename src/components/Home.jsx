@@ -380,7 +380,18 @@ export default function Home({
         </div>
       </section>
 
-      {/* ─── 5. "RIVER-TO-RESORT" PROVENANCE & TECHNICAL PROTOCOL ─────────── */}
+      {/* ─── 5. WHOLESALE FEATURED ARCHITECTURAL COLLECTION ──────────────── */}
+      <div className="border-b spec-hairline" id="collections">
+        <FeaturedProducts
+          products={featuredProducts}
+          savedProductIds={savedProductIds}
+          pretitle="Contract Procurement"
+          title="Wholesale Architectural"
+          subtitle="Collection"
+        />
+      </div>
+
+      {/* ─── 6. "RIVER-TO-RESORT" PROVENANCE & TECHNICAL PROTOCOL ─────────── */}
       <section className="max-w-[1520px] mx-auto px-6 sm:px-10 lg:px-16 py-20 lg:py-28 border-b spec-hairline" id="provenance">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
           {/* Left Column: Sticky Narrative & Guarantee (4 cols) */}
@@ -456,17 +467,6 @@ export default function Home({
           </div>
         </div>
       </section>
-
-      {/* ─── 6. WHOLESALE FEATURED ARCHITECTURAL COLLECTION ──────────────── */}
-      <div className="border-b spec-hairline" id="collections">
-        <FeaturedProducts
-          products={featuredProducts}
-          savedProductIds={savedProductIds}
-          pretitle="Contract Procurement"
-          title="Wholesale Architectural"
-          subtitle="Collection"
-        />
-      </div>
 
       {/* ─── 7. ACHIEVEMENTS & MILESTONES GALLERY ───────────────────────── */}
       <AchievementsGallery />
