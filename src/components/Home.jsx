@@ -238,10 +238,6 @@ export default function Home({
       {/* ─── 1. FULL-SCREEN EDITORIAL THREE-IMAGE HERO SECTION (No Gap, Single Hairline Divider, Zero Border Radius) ─── */}
       <ThreeImageEditorialHero />
 
-      <section className="bg-white px-4 sm:px-6 py-4 border-b border-[#EAE3D6]">
-        <TrackOrderBox />
-      </section>
-
       {/* Clean Provenance & Contract Procurement Strip below Hero */}
       <section className="bg-white py-3.5 border-b border-[#EAE3D6] shadow-xs">
         <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -274,6 +270,11 @@ export default function Home({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* ─── TRACK YOUR ORDER ─────────────────────────────────────────────── */}
+      <section className="bg-white px-4 sm:px-6 py-4 border-b border-[#EAE3D6]">
+        <TrackOrderBox />
       </section>
 
       {/* ─── 3. MEASURABLE ECOLOGICAL & SOCIAL FOOTPRINT RIBBON ─────────────────── */}
