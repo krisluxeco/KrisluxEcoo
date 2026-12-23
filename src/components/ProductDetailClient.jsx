@@ -1,5 +1,7 @@
 "use client";
 import Image from "next/image";
+import { sendQuote } from "@/lib/sendQuote";
+import OrderSuccessLinks from "@/components/OrderSuccessLinks";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -108,6 +110,8 @@ export default function ProductDetailClient({ product, similarProducts = [], isL
     additionalInfo: "",
   });
   const [submittingQuote, setSubmittingQuote] = useState(false);
+  const [quoteError, setQuoteError] = useState("");
+  const [trackingCode, setTrackingCode] = useState("");
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
 
   // Reviews states
@@ -238,6 +242,7 @@ export default function ProductDetailClient({ product, similarProducts = [], isL
   const handleQuoteSubmit = async (e) => {
     e.preventDefault();
     setSubmittingQuote(true);
+    setQuoteError("");
 
     if (status === "authenticated") {
       fetch("/api/user/track-quote", { method: "POST" }).catch(() => { });
@@ -267,13 +272,12 @@ _Sent via KrisluxECO B2B Portal_`;
     const waUrl = `https://wa.me/${adminPhone}?text=${encodeURIComponent(waMessage)}`;
 
     try {
-      await fetch("/api/user/send-quote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...quoteForm, productName: product.name }),
-      });
+      const saved = await sendQuote({ ...quoteForm, productName: product.name });
+      setTrackingCode(saved.trackingCode);
     } catch (err) {
-      console.error("Failed to send email", err);
+      setQuoteError(err.message);
+      setSubmittingQuote(false);
+      return;
     }
 
     setSubmittingQuote(false);
@@ -841,6 +845,7 @@ _Sent via KrisluxECO B2B Portal_`;
                       ? "You can add more items to your list or proceed to checkout to request a quote for all items at once."
                       : "Thank you for your bulk order inquiry. An artisan partnerships manager will review your target budget and email your custom quote within 24 hours."}
                   </p>
+                  {modalMode !== "cart" && <OrderSuccessLinks trackingCode={trackingCode} />}
                   <div className="flex items-center justify-center gap-3 mt-4">
                     {modalMode === "cart" ? (
                       <>
@@ -922,6 +927,7 @@ _Sent via KrisluxECO B2B Portal_`;
                     </div>
                   )}
 
+                  {quoteError && <p role="alert" className="p-3 text-xs bg-rose-50 border border-rose-200 text-rose-800 rounded-lg">{quoteError}</p>}
                   <button
                     required
                     type="submit"

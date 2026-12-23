@@ -1,48 +1,31 @@
 export const dynamic = "force-dynamic";
 
+// Sends the server's time every 15 seconds. Browsers tick locally in between
+// using the measured offset, so the clock ignores the device's own setting.
+const INTERVAL_MS = 15000;
+
 export async function GET(req) {
   const encoder = new TextEncoder();
-
+  let timer;
   const stream = new ReadableStream({
     start(controller) {
-      const sendTick = () => {
-        const now = new Date();
-        const payload = {
-          epochMs: now.getTime(),
-          isoUtc: now.toISOString(),
-          ist: now.toLocaleString("en-IN", {
-            timeZone: "Asia/Kolkata",
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-            hour12: true,
-          }),
-        };
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
-      };
-
-      sendTick();
-      const interval = setInterval(sendTick, 1000);
-
+      const send = () => controller.enqueue(encoder.encode(`data: ${JSON.stringify({ epochMs: Date.now() })}\n\n`));
+      send();
+      timer = setInterval(send, INTERVAL_MS);
       req.signal.addEventListener("abort", () => {
-        clearInterval(interval);
+        clearInterval(timer);
         try {
           controller.close();
         } catch {
-          // ignore already closed
+          // already closed
         }
       });
     },
-  });
-
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache, no-transform",
-      Connection: "keep-alive",
+    cancel() {
+      clearInterval(timer);
     },
+  });
+  return new Response(stream, {
+    headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive" },
   });
 }

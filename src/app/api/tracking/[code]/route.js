@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import connectDb from "@/lib/db";
 import Quote from "@/models/quote.model";
+import { publicHistory } from "@/lib/supplyChain";
 
 // Light per-instance rate limit to slow down code guessing.
 const WINDOW_MS = 60 * 1000;
@@ -56,13 +57,7 @@ export async function GET(req, { params }) {
       targetCompletionDate: order.targetCompletionDate,
       items: order.items,
       carrierDetails: order.carrierDetails,
-      stageHistory: (order.stageHistory || []).map((h) => ({
-        stage: h.stage,
-        title: h.title,
-        note: h.note,
-        photoUrl: h.photoUrl,
-        updatedAt: h.updatedAt,
-      })),
+      stageHistory: publicHistory(order.stageHistory),
     };
 
     return NextResponse.json({ success: true, tracking }, { status: 200 });

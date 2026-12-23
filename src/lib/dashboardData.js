@@ -189,7 +189,7 @@ export async function getDashboardData(params) {
       Quote.find({ createdAt: { $gte: windowStart, $lt: end } })
         .select("createdAt status items customerDetails userId currentStage stageHistory assignedManufacturer targetCompletionDate trackingCode")
         .populate("items.productId", "price discountPrice category name")
-        .populate("assignedManufacturer", "workshopDetails firstName lastName")
+        .populate("assignedManufacturer", "workshopDetails companyName firstName lastName")
         .lean(),
       User.countDocuments({ role: "user", createdAt: { $gte: start, $lt: end } }),
       prevStart ? User.countDocuments({ role: "user", createdAt: { $gte: prevStart, $lt: prevEnd } }) : null,
@@ -382,7 +382,7 @@ export async function getDashboardData(params) {
     currentStage: { $nin: ["delivered"] },
   })
     .select("currentStage targetCompletionDate assignedManufacturer")
-    .populate("assignedManufacturer", "workshopDetails firstName lastName")
+    .populate("assignedManufacturer", "workshopDetails companyName firstName lastName")
     .lean();
   const todayStart = istMidnight(new Date());
   const pipeline = STAGE_ORDER.filter((s) => s !== "delivered").map((s) => ({
@@ -419,7 +419,7 @@ export async function getDashboardData(params) {
   for (const o of openOrders) {
     if (!o.assignedManufacturer) continue;
     const m = o.assignedManufacturer;
-    const name = m.workshopDetails?.workshopName || `${m.firstName} ${m.lastName}`;
+    const name = m.companyName || m.workshopDetails?.workshopName || `${m.firstName} ${m.lastName}`;
     wsMap.set(name, (wsMap.get(name) || 0) + 1);
   }
   const workshopLoad = [...wsMap.entries()].map(([name, active]) => ({ name, active })).sort((a, b) => b.active - a.active).slice(0, 6);

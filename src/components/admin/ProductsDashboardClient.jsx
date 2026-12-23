@@ -141,26 +141,26 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
   }, [products, search, categoryFilter, stockFilter, sortKey]);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="space-y-3">
       {/* Header and Toggle Button */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1
-            className="text-3xl font-semibold text-[#1C1C1A]"
+            className="text-2xl font-bold text-[#1C1C1A]"
             style={{ fontFamily: serif }}
           >
             {editingProduct
               ? "Edit Product"
               : activeTab === "add"
               ? "Add Product"
-              : "Products Inventory"}
+              : "Products"}
           </h1>
           <p className="text-sm text-[#9E9088]">
             {editingProduct
               ? `Modify details for ${editingProduct.name}`
               : activeTab === "add"
-              ? "Create and publish a new product collection"
-              : "Manage and update your active sustainable catalog"}
+              ? "Fill in the details, then publish"
+              : "Everything you sell on the website"}
           </p>
         </div>
 
@@ -177,7 +177,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
               onClick={() => {
                 setActiveTab(activeTab === "list" ? "add" : "list");
               }}
-              className="inline-flex items-center gap-2 rounded-full bg-[#4A6741] text-white px-5 py-2.5 text-sm font-medium hover:bg-[#3a5233] transition shadow-sm"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#4A6741] text-white px-4 py-2 text-sm font-medium hover:bg-[#3a5233] transition shadow-sm"
             >
               {activeTab === "list" ? (
                 <>
@@ -246,7 +246,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
           /* Product Catalog View */
           <div className="space-y-4">
             {/* Search and Filter Panel */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-white p-4 rounded-2xl border border-[#ECE6DF] shadow-sm">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-2 bg-white p-2.5 rounded-xl border border-[#ECE6DF] shadow-sm">
               {/* Search */}
               <div className="relative md:col-span-2">
                 <Search
@@ -258,7 +258,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
                   placeholder="Search by product name, brand or SKU..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E8DDD0] bg-[#FAF7F2] text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6741]/30 transition text-[#1C1C1A]"
+                  className="w-full pl-10 pr-4 py-2 rounded-lg border border-[#E8DDD0] bg-[#FAF7F2] text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6741]/30 transition text-[#1C1C1A]"
                 />
               </div>
 
@@ -267,7 +267,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E8DDD0] bg-[#FAF7F2] text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6741]/30 transition text-[#1C1C1A] font-medium"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8DDD0] bg-[#FAF7F2] text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6741]/30 transition text-[#1C1C1A] font-medium"
                 >
                   {filterCategories.map((cat) => (
                     <option key={cat} value={cat}>
@@ -282,7 +282,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
                 <select
                   value={sortKey}
                   onChange={(e) => setSortKey(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E8DDD0] bg-[#FAF7F2] text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6741]/30 transition text-[#1C1C1A] font-medium"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E8DDD0] bg-[#FAF7F2] text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6741]/30 transition text-[#1C1C1A] font-medium"
                 >
                   <option value="newest">Newest Listed</option>
                   <option value="price_asc">Price: Low to High</option>
@@ -296,10 +296,10 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
             {/* Quick Stock Filters */}
             <div className="flex flex-wrap gap-2">
               {[
-                { label: "All Stock Statuses", value: "all" },
-                { label: "Healthy Stock (> 10)", value: "in_stock" },
-                { label: "Low Stock (1 - 10)", value: "low_stock" },
-                { label: "Out of Stock (0)", value: "out_of_stock" },
+                { label: "All stock", value: "all" },
+                { label: "In stock (over 10)", value: "in_stock" },
+                { label: "Low stock (1 to 10)", value: "low_stock" },
+                { label: "Out of stock", value: "out_of_stock" },
               ].map((pill) => {
                 const active = stockFilter === pill.value;
                 return (
@@ -320,7 +320,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
 
             {/* Products Table/Grid */}
             {filteredProducts.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-[#ECE6DF] p-12 text-center shadow-sm">
+              <div className="bg-white rounded-xl border border-[#ECE6DF] p-8 text-center shadow-sm">
                 <Package size={48} className="mx-auto text-[#9E9088] mb-3" />
                 <h3
                   className="text-lg font-medium text-[#1C1C1A]"
@@ -351,17 +351,17 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-[#ECE6DF] bg-[#FAF7F2]/60 text-xs font-semibold uppercase tracking-wider text-[#6B6560]">
-                        <th className="py-4 px-6 w-[80px]">Image</th>
-                        <th className="py-4 px-6">Product Details</th>
-                        <th className="py-4 px-6">Category</th>
-                        <th className="py-4 px-6">Price</th>
-                        <th className="py-4 px-6">Stock Status</th>
-                        <th className="py-4 px-6 text-right">Actions</th>
+                        <th className="py-2 px-3 w-[80px]">Image</th>
+                        <th className="py-2 px-3">Product Details</th>
+                        <th className="py-2 px-3">Category</th>
+                        <th className="py-2 px-3">Price</th>
+                        <th className="py-2 px-3">Stock Status</th>
+                        <th className="py-2 px-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#ECE6DF] text-sm text-[#1C1C1A]">
                       {filteredProducts.map((product) => {
-                        const hasDiscount = product.discountPrice !== null;
+                        const hasDiscount = product.discountPrice != null;
                         const coverImg = product.images?.[0]?.url || "";
                         const isLowStock = product.stock > 0 && product.stock <= 10;
                         const isOutOfStock = product.stock === 0;
@@ -372,7 +372,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
                             className="hover:bg-[#FAF7F2]/30 transition-colors"
                           >
                             {/* Image */}
-                            <td className="py-4 px-6">
+                            <td className="py-2 px-3">
                               <div className="w-12 h-12 rounded-lg overflow-hidden border border-[#ECE6DF] bg-[#FAF7F2]">
                                 {coverImg ? (
                                   <Image width={800} height={800}
@@ -389,7 +389,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
                             </td>
 
                             {/* Details */}
-                            <td className="py-4 px-6">
+                            <td className="py-2 px-3">
                               <div>
                                 <h4
                                   className="font-medium text-[#1C1C1A] text-base"
@@ -411,14 +411,14 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
                             </td>
 
                             {/* Category */}
-                            <td className="py-4 px-6">
+                            <td className="py-2 px-3">
                               <span className="inline-flex items-center rounded-full bg-[#4A6741]/8 text-[#4A6741] text-xs px-2.5 py-1 font-medium">
                                 {product.category}
                               </span>
                             </td>
 
                             {/* Price */}
-                            <td className="py-4 px-6">
+                            <td className="py-2 px-3">
                               {hasDiscount ? (
                                 <div className="flex flex-col">
                                   <span className="font-semibold text-[#1C1C1A]">
@@ -436,7 +436,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
                             </td>
 
                             {/* Stock */}
-                            <td className="py-4 px-6">
+                            <td className="py-2 px-3">
                               {isOutOfStock ? (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-red-50 text-red-700 text-xs px-2.5 py-1 font-medium border border-red-200">
                                   <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
@@ -456,7 +456,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
                             </td>
 
                             {/* Actions */}
-                            <td className="py-4 px-6 text-right">
+                            <td className="py-2 px-3 text-right">
                               <div className="flex justify-end gap-2">
                                 <button
                                   onClick={() => setEditingProduct(product)}
@@ -489,7 +489,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
                 {/* Mobile Catalog Cards Grid */}
                 <div className="grid grid-cols-1 gap-4 p-4 md:hidden">
                   {filteredProducts.map((product) => {
-                    const hasDiscount = product.discountPrice !== null;
+                    const hasDiscount = product.discountPrice != null;
                     const coverImg = product.images?.[0]?.url || "";
                     const isLowStock = product.stock > 0 && product.stock <= 10;
                     const isOutOfStock = product.stock === 0;

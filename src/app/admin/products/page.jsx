@@ -1,8 +1,10 @@
 import connectDb from "@/lib/db";
+import { requireAdminPage } from "@/lib/requireAdminPage";
 import Product from "@/models/product.model";
 import ProductsDashboardClient from "@/components/admin/ProductsDashboardClient";
 
 export default async function AdminProductsPage() {
+  await requireAdminPage();
   await connectDb();
 
   // Fetch initial list of products
@@ -12,7 +14,7 @@ export default async function AdminProductsPage() {
   const serializedProducts = JSON.parse(JSON.stringify(products));
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] px-4 py-8">
+    <div>
       <ProductsDashboardClient initialProducts={serializedProducts} />
     </div>
   );

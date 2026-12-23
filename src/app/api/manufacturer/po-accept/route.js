@@ -1,48 +1,47 @@
 import { NextResponse } from "next/server";
-import connectDb from "@/lib/db";
+import mongoose from "mongoose";
 import Quote from "@/models/quote.model";
 import { requireManufacturerOrAdmin } from "@/lib/manufacturerAuth";
-import { ensureOrderEscrow, unlockTranche } from "@/lib/escrowEngine";
+import { syncEscrow, writeSchedule } from "@/lib/escrowEngine";
+import { fail, handleError } from "@/lib/apiError";
+import { notifyAdmin, vendorView } from "@/lib/supplyChain";
 
 export async function POST(req) {
   try {
-    const { user, error, status } = await requireManufacturerOrAdmin();
-    if (error) return NextResponse.json({ message: error }, { status });
+    const { user, error, status, code } = await requireManufacturerOrAdmin();
+    if (error) return fail(error, status, { code });
+    if (user.role === "admin") return fail("Only the assigned workshop can accept a purchase order.", 403);
 
     const { orderId } = await req.json();
-    if (!orderId) return NextResponse.json({ message: "orderId required" }, { status: 400 });
+    if (!mongoose.isValidObjectId(orderId)) return fail("Valid order required.");
 
-    await connectDb();
-    const scope = user.role === "admin" ? { _id: orderId } : { _id: orderId, assignedManufacturer: user._id };
-    const order = await Quote.findOne(scope);
-    if (!order) return NextResponse.json({ message: "Work order not found" }, { status: 404 });
+    const order = await Quote.findOne({ _id: orderId, assignedManufacturer: user._id, status: { $ne: "Rejected" } });
+    if (!order) return fail("Work order not found.", 404);
+    if (order.poAcceptedAt) return fail("You already accepted this order.", 409);
+    if (!(order.vendorOrderValue > 0)) return fail("KrisluxECO has not finalised the payment terms yet.", 409);
+    if (["dispatched", "delivered"].includes(order.currentStage)) return fail("This order has already been dispatched.", 409);
 
     const now = new Date();
-    if (!order.poAcceptedAt) {
-      order.poAcceptedAt = now;
-      if (!order.slaDispatchDeadline) {
-        order.slaDispatchDeadline = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
-      }
-      order.stageHistory.push({
-        stage: order.currentStage || "order_received",
-        title: `PO ${order.manufacturerPoCode || order.trackingCode} Accepted`,
-        note: "Tranche 1 (50% Upfront) unlocked for raw materials; SLA countdown active.",
-        actor: "manufacturer",
-        updatedAt: now,
-      });
-      await order.save();
-    }
+    const accepted = await Quote.findOneAndUpdate(
+      // Matching the value guards against terms changing between view and accept.
+      { _id: orderId, assignedManufacturer: user._id, poAcceptedAt: null, vendorOrderValue: order.vendorOrderValue },
+      {
+        $set: { poAcceptedAt: now, slaDispatchDeadline: new Date(now.getTime() + (order.slaDays || 14) * 86400000) },
+        $push: {
+          stageHistory: {
+            stage: order.currentStage || "order_received", title: "Purchase order accepted", note: "", actor: "manufacturer", internal: true, updatedAt: now,
+          },
+        },
+      },
+      { returnDocument: "after" }
+    );
+    if (!accepted) return fail("This order just changed. Please refresh and check the terms.", 409);
 
-    await ensureOrderEscrow(order);
-    const tranche1 = await unlockTranche(order._id, 1, false);
-
-    return NextResponse.json({
-      message: "PO accepted and Tranche 1 (50%) unlocked",
-      order,
-      tranche1,
-    });
+    await writeSchedule(accepted);
+    const tranches = await syncEscrow(accepted);
+    await notifyAdmin(`PO accepted: ${accepted.manufacturerPoCode}`, "The first payment to the workshop is now due.", `/admin/production?view=payout_due&order=${accepted._id}`, req);
+    return NextResponse.json({ success: true, message: "Order accepted. Your first payment is now due.", order: vendorView(accepted.toObject(), tranches) });
   } catch (err) {
-    console.error("PO accept error:", err);
-    return NextResponse.json({ message: "Failed to accept PO" }, { status: 500 });
+    return handleError(err, "PO accept");
   }
 }

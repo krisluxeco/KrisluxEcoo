@@ -27,10 +27,10 @@ export default function OrderTrackingStrip({ quote }) {
   };
 
   return (
-    <div className="mb-8 bg-[#FAF7F2] border border-[#ECE6DF] p-5 sm:p-6 space-y-5">
+    <div className="bg-[#FAF7F2] border border-[#ECE6DF] rounded-lg p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-[9px] text-[#9E9088] uppercase tracking-widest font-bold">Tracking ID</span>
+          <span className="text-sm text-[#6B6560]">Tracking ID</span>
           <span className="font-mono font-bold text-sm text-[#1C1C1A] tracking-wider">{quote.trackingCode}</span>
           <button onClick={copy} className="p-1 text-[#9E9088] hover:text-[#1C1C1A]" aria-label="Copy tracking ID">
             {copied ? <Check size={13} className="text-[#4A6741]" /> : <Copy size={13} />}
@@ -38,7 +38,7 @@ export default function OrderTrackingStrip({ quote }) {
         </div>
         <Link
           href={`/track?code=${encodeURIComponent(quote.trackingCode)}`}
-          className="text-[9px] font-bold text-[#4A6741] uppercase tracking-[0.2em] inline-flex items-center gap-1.5 hover:underline"
+          className="text-sm font-semibold text-[#4A6741] inline-flex items-center gap-1.5 hover:underline"
         >
           Live tracking <ArrowRight size={12} />
         </Link>
@@ -66,7 +66,7 @@ export default function OrderTrackingStrip({ quote }) {
               {STAGE_ORDER.map((s, i) => (
                 <span
                   key={s}
-                  className={`text-[9px] uppercase tracking-wider flex-1 text-center ${i <= idx ? "text-[#4A6741] font-bold" : "text-[#B5ABA0]"}`}
+                  className={`text-xs flex-1 text-center ${i <= idx ? "text-[#4A6741] font-semibold" : "text-[#6B6560]"}`}
                 >
                   {STAGE_INFO[s].label}
                 </span>
@@ -77,7 +77,7 @@ export default function OrderTrackingStrip({ quote }) {
           {latest && (
             <p className="text-xs text-[#6B6560]">
               Last update {new Date(latest.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-              {latest.note ? ` — ${latest.note}` : ""}
+              {latest.note ? `: ${latest.note}` : ""}
             </p>
           )}
 
@@ -93,7 +93,7 @@ export default function OrderTrackingStrip({ quote }) {
                   href={carrier.trackingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#1C1C1A] inline-flex items-center gap-1 hover:text-[#4A6741]"
+                  className="text-sm font-semibold text-[#1C1C1A] inline-flex items-center gap-1 hover:text-[#4A6741]"
                 >
                   Courier site <ExternalLink size={11} />
                 </a>

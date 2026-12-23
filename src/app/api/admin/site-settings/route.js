@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import connectDb from "@/lib/db";
 import SiteSettings from "@/models/siteSettings.model";
 import { auth } from "@/auth";
+import { isValidGstin } from "@/lib/kycValidation";
 
 export const dynamic = "force-dynamic";
 
@@ -40,10 +41,22 @@ export async function PUT(req) {
       update.contactEmail = body.contactEmail.trim();
     }
 
+    if (body.company && typeof body.company === "object") {
+      const max = { legalName: 150, address: 300, gstin: 15, hsn: 8, lut: 40, accountName: 150, bankName: 100, accountNumber: 34, ifsc: 11, upi: 80 };
+      for (const [key, length] of Object.entries(max)) {
+        if (typeof body.company[key] === "string") update[`company.${key}`] = body.company[key].trim().slice(0, length);
+      }
+      const { "company.gstin": gstin, "company.hsn": hsn, "company.ifsc": ifsc } = update;
+      const bad = gstin && !isValidGstin(gstin) ? "This GSTIN is not valid. Check all 15 characters."
+        : hsn && !/^\d{4,8}$/.test(hsn) ? "HSN code has 4 to 8 digits."
+        : ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(ifsc) ? "IFSC looks like SBIN0001234." : "";
+      if (bad) return NextResponse.json({ error: bad }, { status: 400 });
+    }
+
     const settings = await SiteSettings.findOneAndUpdate(
       { key: "default" },
       { $set: update },
-      { new: true, upsert: true }
+      { returnDocument: "after", upsert: true }
     );
 
     return NextResponse.json({ settings, message: "Visibility settings updated" });

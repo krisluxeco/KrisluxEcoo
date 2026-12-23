@@ -56,9 +56,31 @@ const userSchema = new mongoose.Schema(
       iecCode: { type: String, trim: true, default: "" },
       pan: { type: String, trim: true, default: "" },
       address: { type: String, trim: true, default: "" },
-      docUrls: { type: [String], default: [] },
+      country: { type: String, trim: true, default: "India" },
+      docUrls: { type: [String], default: [] }, // legacy
+      // Private files: only a storage reference is kept, never a public URL.
+      files: {
+        type: [
+          {
+            _id: false,
+            kind: { type: String, required: true },
+            publicId: { type: String, required: true },
+            resourceType: { type: String, default: "image" },
+            format: { type: String, default: "" },
+            name: { type: String, default: "" },
+            size: { type: Number, default: 0 },
+            uploadedAt: { type: Date, default: Date.now },
+          },
+        ],
+        default: [],
+      },
       submittedAt: { type: Date, default: null },
       rejectionReason: { type: String, trim: true, default: "" },
+    },
+    // Every KYC step, newest last. Entries are only ever added.
+    kycLog: {
+      type: [{ _id: false, action: String, role: String, reason: String, by: String, byId: mongoose.Schema.Types.ObjectId, at: { type: Date, default: Date.now } }],
+      default: [],
     },
     approvedBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -175,7 +197,7 @@ if (mongoose.models.User) {
   if (
     !mongoose.models.User.schema.paths.savedProducts ||
     !mongoose.models.User.schema.paths.inviteTokenHash ||
-    !mongoose.models.User.schema.paths.kycStatus
+    !mongoose.models.User.schema.paths.kycLog
   ) {
     delete mongoose.models.User;
   }

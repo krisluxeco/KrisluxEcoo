@@ -19,33 +19,44 @@ import {
   MessageSquare,
   Star,
   Activity,
-  Mail,
   Briefcase,
   Factory,
   ShieldCheck,
+  Layers,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 
-export const navItems = [
-  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-  { label: "KYC Gate", href: "/admin/kyc", icon: ShieldCheck },
-  { label: "Production", href: "/admin/production", icon: Factory },
-  { label: "Products", href: "/admin/products", icon: Package },
-  { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
-  { label: "Customers", href: "/admin/customers", icon: Users },
-  { label: "Blog", href: "/admin/blog", icon: FileText },
-  { label: "Reviews", href: "/admin/reviews", icon: Star },
-  { label: "Promos", href: "/admin/promos", icon: Tags },
-  { label: "Custom Designs", href: "/admin/custom-designs", icon: MessageSquare },
-  { label: "Catalogs", href: "/admin/catalogs", icon: Briefcase },
-  { label: "Profile", href: "/admin/profile", icon: User },
+// Grouped the way the work runs. The last value lists the counts shown as a badge.
+const NAV = [
+  ["", [["Dashboard", "/admin", LayoutDashboard]]],
+  ["Orders", [
+    ["Orders & Quotes", "/admin/orders", ShoppingCart, ["pending"]],
+    ["Custom Designs", "/admin/custom-designs", MessageSquare, ["designs"]],
+    ["Running Orders", "/admin/production", Factory, ["disputes", "unassigned", "qc_review", "payout_due"]],
+  ]],
+  ["People", [
+    ["KYC Approvals", "/admin/kyc", ShieldCheck, ["kyc_review"]],
+    ["Customers", "/admin/customers", Users],
+    ["B2B Leads", "/admin/leads", Activity, ["leads"]],
+    ["Catalogs", "/admin/catalogs", Briefcase, ["catalogs"]],
+  ]],
+  ["Website", [
+    ["Products", "/admin/products", Package],
+    ["Home Layers", "/admin/home-layers", Layers],
+    ["Blog", "/admin/blog", FileText],
+    ["Reviews", "/admin/reviews", Star],
+    ["Promos", "/admin/promos", Tags],
+  ]],
+  ["Settings", [["Profile & Company", "/admin/profile", User]]],
 ];
+export const navItems = NAV.flatMap(([group, items]) => items.map(([label, href, icon, badge = []], i) => ({ label, href, icon, badge, group: i === 0 ? group : "" })));
 
 export default function AdminSidebar({
   collapsed,
   setCollapsed,
   mobileOpen,
   setMobileOpen,
+  counts = {},
 }) {
   const pathname = usePathname();
   const scrollContainerRef = useRef(null);
@@ -63,7 +74,7 @@ export default function AdminSidebar({
       className="flex h-full flex-col bg-[#1C1C1A] text-white select-none relative"
     >
       {/* Sidebar Header / Brand Logo (Sticky at top) */}
-      <div className="flex-shrink-0 flex items-center justify-between gap-3 px-5 py-5 border-b border-white/10 bg-[#1C1C1A] z-10">
+      <div className="flex-shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10 bg-[#1C1C1A] z-10">
         <Link
           href="/admin"
           className={`flex items-center gap-3 transition-opacity hover:opacity-90 ${
@@ -125,7 +136,7 @@ export default function AdminSidebar({
       {/* Main Scrollable Navigation Area (with mouse-wheel scrolling) */}
       <div
         ref={scrollContainerRef}
-        className="custom-sidebar-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain py-3 px-3 space-y-1"
+        className="custom-sidebar-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain py-2 px-3 space-y-0.5"
         style={{ scrollBehavior: "smooth" }}
       >
         {navItems.map((item) => {
@@ -133,17 +144,19 @@ export default function AdminSidebar({
             pathname === item.href ||
             (item.href !== "/admin" && pathname?.startsWith(item.href));
           const Icon = item.icon;
+          const waiting = item.badge.reduce((n, k) => n + (counts[k] || 0), 0);
 
           return (
+            <div key={item.href}>
+            {item.group && (collapsed ? <hr className="border-white/10 my-2" /> : <p className="px-3 pt-3 pb-1 text-xs font-medium text-[#C8A97A]">{item.group}</p>)}
             <Link
-              key={item.href}
               href={item.href}
               prefetch={true}
               onClick={() => setMobileOpen(false)}
               title={collapsed ? item.label : undefined}
               className={`group relative flex items-center ${
                 collapsed ? "justify-center px-2" : "gap-3 px-3.5"
-              } py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+              } py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
                 active
                   ? "bg-[#4A6741] text-white shadow-sm shadow-[#4A6741]/30"
                   : "text-white/65 hover:text-white hover:bg-white/[0.08]"
@@ -158,7 +171,10 @@ export default function AdminSidebar({
                 }`}
               />
               {!collapsed && (
-                <span className="whitespace-nowrap truncate">{item.label}</span>
+                <span className="whitespace-nowrap truncate flex-1">{item.label}</span>
+              )}
+              {waiting > 0 && (
+                <span className={`min-w-5 h-5 px-1.5 rounded-full bg-[#C29B5D] text-[#1C1C1A] text-xs font-bold tabular-nums inline-flex items-center justify-center ${collapsed ? "absolute -top-0.5 right-0.5" : ""}`} aria-label={`${waiting} waiting`}>{waiting}</span>
               )}
 
               {/* Collapsed floating badge */}
@@ -172,6 +188,7 @@ export default function AdminSidebar({
                 <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#D4AF37]" />
               )}
             </Link>
+            </div>
           );
         })}
       </div>

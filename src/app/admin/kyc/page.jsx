@@ -1,144 +1,228 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ShieldCheck, CheckCircle2, Ban, Loader2 } from "lucide-react";
-import MasterClockBadge from "@/components/MasterClockBadge";
+import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MessageCircle, RefreshCw, X } from "lucide-react";
+import { Chips, DataTable, FilterBar, PageHead, Pager, btn, hasText, inPeriod, pageOf, td, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
+import { DOC_KINDS } from "@/lib/kycValidation";
+import { PARTNER_ROLES, ROLE_LABELS } from "@/lib/roles";
+
+const TABS = [
+  ["review", "To review"],
+  ["approved", "Approved"],
+  ["rejected", "Sent back"],
+  ["suspended", "Suspended"],
+  ["not_submitted", "Not submitted"],
+];
+const FILTERS = { state: "review", q: "", role: "", period: "", from: "", to: "", sort: "newest", page: "1" };
+const TONE = {
+  review: "bg-amber-50 text-amber-800 border-amber-200",
+  approved: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  rejected: "bg-rose-50 text-rose-800 border-rose-200",
+  suspended: "bg-rose-50 text-rose-800 border-rose-200",
+  not_submitted: "bg-gray-50 text-gray-700 border-gray-200",
+};
+const nameOf = (u) => u.companyName || u.workshopDetails?.workshopName || `${u.firstName} ${u.lastName}`;
+const fmt = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "-");
 
 export default function AdminKycPage() {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState(null);
+  const [users, setUsers] = useState(null);
+  const [error, setError] = useState("");
+  const [f, set] = useUrlFilters(FILTERS);
+  const [openId, setOpenId] = useState(null);
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/kyc", { cache: "no-store" });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || d.message);
+      setUsers(d.users);
+      setError("");
+    } catch (err) {
+      setError(err.message || "Could not load accounts.");
+    }
+  }, []);
+  useEffect(() => {
+    Promise.resolve().then(load);
+  }, [load]);
+
+  const found = (users || []).filter(
+    (u) => hasText(f.q, nameOf(u), u.firstName, u.lastName, u.email, u.mobile, u.maskedCode, u.kycDocs?.gstin) && (!f.role || u.role === f.role) && inPeriod(u.kycDocs?.submittedAt || u.createdAt, f)
+  );
+  const counts = {};
+  found.forEach((u) => (counts[u.state] = (counts[u.state] || 0) + 1));
+  const rows = found.filter((u) => f.state === "all" || u.state === f.state);
+  if (f.sort === "oldest") rows.reverse();
+  if (f.sort === "name") rows.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const p = pageOf(rows, f);
+  const open = users?.find((u) => u._id === openId);
+
+  return (
+    <div className="w-full space-y-3 text-[#1C1C1A]">
+      <PageHead title="KYC Approvals" text="Partners cannot see orders, payments or shipments until you approve them.">
+        <button onClick={load} className={btn.ghost} aria-label="Refresh"><RefreshCw size={16} /></button>
+      </PageHead>
+
+      {notice && <p role="status" className="text-sm p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800">{notice} {notice.includes("approved as") && <a href="/admin/production" className="font-semibold underline">Give them an order</a>}</p>}
+      {error && <p role="alert" className="text-sm p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">{error}</p>}
+
+      <Chips value={f.state} onChange={(state) => set({ state })} items={[["all", "All", found.length], ...TABS.map(([key, label]) => [key, label, counts[key] || 0, key === "review"])]} />
+      <FilterBar f={f} set={set} dates total={rows.length} search="Name, email, phone, GSTIN or partner code"
+        selects={[["role", "Partner type", [["", "All partner types"], ...PARTNER_ROLES.map((r) => [r, ROLE_LABELS[r]])]]]}
+        sort={[["newest", "Newest first"], ["oldest", "Waiting longest"], ["name", "Name A to Z"]]} />
+
+      <DataTable cols={[["Partner"], ["Type"], ["Partner code"], ["Submitted"], ["Status"], ["Actions", "right"]]} loading={!users && !error} minWidth={860} empty={f.state === "review" ? "Nothing to review." : "No partners match these filters."} footer={<Pager {...p} onPage={(page) => set({ page })} />}>
+        {p.rows.map((u) => (
+          <tr key={u._id} className="hover:bg-[#FCFAF7]">
+            <td className={td}><p className="font-medium">{nameOf(u)}</p><p className="text-xs text-[#6B6560]">{[u.email, u.mobile].filter(Boolean).join(" · ")}</p></td>
+            <td className={td}>{ROLE_LABELS[u.role]}</td>
+            <td className={`${td} font-mono`}>{u.maskedCode || "-"}</td>
+            <td className={`${td} whitespace-nowrap`}>{u.kycDocs?.submittedAt ? fmt(u.kycDocs.submittedAt) : "-"}</td>
+            <td className={td}><span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${TONE[u.state]}`}>{TABS.find((t) => t[0] === u.state)?.[1]}</span>{u.missing?.length > 0 && <span className="block text-xs text-amber-800 mt-0.5">{u.missing.length} document{u.missing.length > 1 ? "s" : ""} missing</span>}</td>
+            <td className={td}>
+              <div className="flex justify-end gap-1.5">
+                {u.mobile && <a href={whatsappUrl(u.mobile, u.state === "approved" ? `Hello ${u.firstName}, this is KrisluxECO.` : `Hello ${u.firstName}, please complete your KrisluxECO business KYC here: ${window.location.origin}/onboarding/kyc`)} target="_blank" rel="noopener noreferrer" className={btn.small}><MessageCircle size={14} className="text-[#1f7a43]" /> {["rejected", "not_submitted"].includes(u.state) ? "Remind" : "WhatsApp"}</a>}
+                <button onClick={() => { setOpenId(u._id); setNotice(""); }} className={u.state === "review" ? btn.act : btn.small}>{u.state === "review" ? "Review and approve" : "View"}</button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </DataTable>
+
+      {open && (
+        <ReviewPanel key={open._id} user={open} onClose={() => setOpenId(null)}
+          onDone={(updated, msg) => { setUsers((prev) => prev.map((u) => (u._id === updated._id ? updated : u))); setOpenId(null); setNotice(msg); }} />
+      )}
+    </div>
+  );
+}
+
+function ReviewPanel({ user, onClose, onDone }) {
+  const [role, setRole] = useState(user.role === "user" ? "buyer" : user.role);
+  const [asking, setAsking] = useState(""); // REJECTED | SUSPENDED
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const k = user.kycDocs || {};
 
   useEffect(() => {
-    let ignore = false;
-    fetch("/api/admin/kyc", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!ignore && data?.users) setUsers(data.users);
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
-      });
-    return () => {
-      ignore = true;
-    };
-  }, []);
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
-  const updateKyc = async (userId, kycStatus) => {
-    setBusyId(userId);
+  const decide = async (kycStatus) => {
+    setBusy(true);
+    setError("");
     try {
       const res = await fetch("/api/admin/kyc", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, kycStatus }),
+        body: JSON.stringify({ userId: user._id, kycStatus, rejectionReason: reason, ...(kycStatus === "APPROVED" ? { role } : {}) }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Update failed");
-      setUsers((prev) => prev.map((u) => (u._id === userId ? { ...u, ...data.user } : u)));
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || d.message);
+      const what = { APPROVED: `approved as ${d.user.maskedCode}`, REJECTED: "sent back for changes", SUSPENDED: "suspended" }[kycStatus];
+      onDone(d.user, `${nameOf(d.user)} ${what}. ${d.emailed ? "They have been emailed." : "The email could not be sent, so please tell them directly."}`);
     } catch (err) {
-      alert(err.message);
-    } finally {
-      setBusyId(null);
+      setError(err.message || "Could not save. Please try again.");
+      setBusy(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="w-7 h-7 animate-spin text-[#4A6741]" />
-      </div>
-    );
-  }
+  const facts = [
+    ["Contact", `${user.firstName} ${user.lastName}`], ["Mobile", user.mobile], ["Country", k.country], ["GSTIN / tax ID", k.gstin], ["PAN", k.pan], ["IEC", k.iecCode],
+    ["Partner code", user.maskedCode], ["Trust score", user.state === "approved" ? `${user.trustScore ?? 100} of 100` : ""], ["Address", k.address],
+  ].filter(([, v]) => v);
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-[#1C1C1A]" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
-            KYC &amp; Zero-Trust Approval Gate
-          </h1>
-          <p className="text-xs text-[#6B6560] mt-1">
-            Approve Manufacturers, Exporters, Traders, 3PL partners, and Buyers and assign masked codes.
-          </p>
-        </div>
-        <MasterClockBadge />
-      </div>
+    <div className="fixed inset-0 z-[70] bg-black/40 flex justify-end" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={`KYC for ${nameOf(user)}`} onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-lg bg-white h-full overflow-y-auto flex flex-col" data-lenis-prevent>
+        <header className="sticky top-0 bg-white border-b border-[#F0E9DF] px-5 py-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-lg">{nameOf(user)}</h2>
+            <span className={`inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded-full border ${TONE[user.state]}`}>{TABS.find((t) => t[0] === user.state)[1]}</span>
+          </div>
+          <button onClick={onClose} className="p-1.5" aria-label="Close"><X size={18} /></button>
+        </header>
 
-      <div className="bg-white border border-[#ECE6DF] rounded-2xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="bg-[#FAF7F2] text-[#9E9088] text-xs uppercase tracking-wider border-b border-[#ECE6DF]">
-                <th className="px-5 py-3.5">Organization / User</th>
-                <th className="px-5 py-3.5">Role &amp; Masked Code</th>
-                <th className="px-5 py-3.5">GSTIN / IEC / PAN</th>
-                <th className="px-5 py-3.5">Trust Score</th>
-                <th className="px-5 py-3.5">KYC Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u._id} className="border-b border-[#ECE6DF] hover:bg-[#FAF7F2]/50">
-                  <td className="px-5 py-4">
-                    <p className="font-semibold text-[#1C1C1A]">
-                      {u.companyName || `${u.firstName} ${u.lastName}`}
-                    </p>
-                    <p className="text-xs text-[#6B6560]">{u.email}</p>
-                  </td>
-                  <td className="px-5 py-4">
-                    <span className="text-xs uppercase font-bold text-[#4A6741]">{u.role}</span>
-                    <p className="text-xs font-mono text-[#9E9088]">{u.maskedCode || "Unassigned"}</p>
-                  </td>
-                  <td className="px-5 py-4 text-xs font-mono text-[#6B6560]">
-                    <div>GST: {u.kycDocs?.gstin || u.taxId || "—"}</div>
-                    <div>IEC: {u.kycDocs?.iecCode || "—"} | PAN: {u.kycDocs?.pan || "—"}</div>
-                  </td>
-                  <td className="px-5 py-4 font-mono font-bold text-xs text-[#1C1C1A]">
-                    {u.trustScore ?? 100}%
-                  </td>
-                  <td className="px-5 py-4">
-                    <span
-                      className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
-                        u.kycStatus === "APPROVED"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : u.kycStatus === "SUSPENDED" || u.kycStatus === "REJECTED"
-                          ? "bg-rose-50 text-rose-700 border-rose-200"
-                          : "bg-amber-50 text-amber-700 border-amber-200"
-                      }`}
-                    >
-                      {u.kycStatus || "PENDING_APPROVAL"}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 text-right space-x-2 whitespace-nowrap">
-                    <button
-                      onClick={() => updateKyc(u._id, "APPROVED")}
-                      disabled={busyId === u._id}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#4A6741] text-white text-xs font-semibold rounded-lg hover:bg-[#3d5636] disabled:opacity-50"
-                    >
-                      <CheckCircle2 size={13} /> Approve
-                    </button>
-                    <button
-                      onClick={() => updateKyc(u._id, "SUSPENDED")}
-                      disabled={busyId === u._id}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold rounded-lg hover:bg-rose-100 disabled:opacity-50"
-                    >
-                      <Ban size={13} /> Suspend
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {users.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-[#9E9088]">
-                    <ShieldCheck className="mx-auto mb-2 text-[#C29B5D]" size={24} />
-                    No external accounts found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="p-5 space-y-6 flex-1">
+          {k.rejectionReason && user.state !== "approved" && <p className="text-sm p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">Reason sent: {k.rejectionReason}</p>}
+          <dl className="grid grid-cols-[130px_1fr] gap-y-2.5 text-sm">
+            {facts.map(([label, value]) => (
+              <div key={label} className="contents"><dt className="text-[#6B6560]">{label}</dt><dd className="font-medium break-words">{value}</dd></div>
+            ))}
+          </dl>
+
+          <section className="space-y-2">
+            <h3 className="font-semibold text-sm">Documents</h3>
+            {(k.files || []).length === 0 && <p className="text-sm text-[#6B6560]">Nothing uploaded yet.</p>}
+            {(k.files || []).map((f) => (
+              <a key={f.kind} href={`/api/admin/kyc/documents?userId=${user._id}&kind=${f.kind}`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 p-3 border border-[#E8DDD0] rounded-lg text-sm hover:bg-[#FAF7F2]">
+                <span className="min-w-0"><span className="block font-medium">{DOC_KINDS[f.kind] || f.kind}</span><span className="block text-xs text-[#6B6560] truncate">{f.name}</span></span>
+                <ExternalLink size={15} className="text-[#4A6741] shrink-0" />
+              </a>
+            ))}
+            {user.missing?.length > 0 && <p className="text-sm text-amber-800 flex gap-2"><AlertTriangle size={16} className="shrink-0 mt-0.5" /> Missing: {user.missing.join(", ")}</p>}
+          </section>
+
+          {user.kycLog?.length > 0 && (
+            <section className="space-y-2">
+              <h3 className="font-semibold text-sm">Record</h3>
+              <ol className="text-sm divide-y divide-[#F0E9DF] border-y border-[#F0E9DF]">
+                {[...user.kycLog].reverse().map((e, i) => (
+                  <li key={i} className="py-2">
+                    <p><strong>{{ SUBMITTED: "Submitted", APPROVED: "Approved", REJECTED: "Sent back", SUSPENDED: "Suspended" }[e.action]}</strong> by {e.by}</p>
+                    <p className="text-[#6B6560]">{new Date(e.at).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}{e.reason && `. ${e.reason}`}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {user.state === "review" && (
+            <p className="text-sm text-[#6B6560] bg-[#FAF7F2] rounded-lg p-3">
+              GSTIN format, check digit and PAN match are checked automatically. Confirm the business is active on the{" "}
+              <a href="https://services.gst.gov.in/services/searchtp" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#4A6741] underline">GST portal</a> before approving.
+            </p>
+          )}
         </div>
+
+        <footer className="sticky bottom-0 bg-white border-t border-[#F0E9DF] p-5 space-y-3">
+          {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+          {asking ? (
+            <>
+              <label className="block text-sm font-medium space-y-1.5">
+                <span>{asking === "REJECTED" ? "What should they fix?" : "Why are you suspending this account?"}</span>
+                <textarea autoFocus rows={3} value={reason} onChange={(e) => setReason(e.target.value)} className="w-full border border-[#E8DDD0] rounded-lg p-2.5 text-sm font-normal" placeholder="This is emailed to the partner" />
+              </label>
+              <div className="flex gap-2">
+                <button onClick={() => setAsking("")} className="px-4 py-2.5 text-sm font-medium border border-[#E8DDD0] rounded-lg">Cancel</button>
+                <button disabled={busy || !reason.trim()} onClick={() => decide(asking)} className="flex-1 px-4 py-2.5 text-sm font-semibold bg-rose-700 text-white rounded-lg disabled:opacity-50">{asking === "REJECTED" ? "Send back" : "Suspend account"}</button>
+              </div>
+            </>
+          ) : (
+            <>
+              {["review", "suspended", "rejected"].includes(user.state) && k.submittedAt && (
+                <label className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-[#6B6560]">Approve as</span>
+                  <select value={role} onChange={(e) => setRole(e.target.value)} className="border border-[#E8DDD0] rounded-lg px-3 py-2">
+                    {PARTNER_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                  </select>
+                </label>
+              )}
+              <div className="flex gap-2">
+                {user.state !== "suspended" && <button onClick={() => setAsking("SUSPENDED")} className="px-4 py-2.5 text-sm font-medium text-rose-700 border border-rose-200 rounded-lg">Suspend</button>}
+                {user.state === "review" && <button onClick={() => setAsking("REJECTED")} className="px-4 py-2.5 text-sm font-medium border border-[#E8DDD0] rounded-lg">Send back</button>}
+                {["review", "suspended", "rejected"].includes(user.state) && k.submittedAt && (
+                  <button disabled={busy || user.missing?.length > 0} onClick={() => decide("APPROVED")} className="flex-1 px-4 py-2.5 text-sm font-semibold bg-[#4A6741] text-white rounded-lg disabled:opacity-50 inline-flex justify-center items-center gap-2">
+                    {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} {user.state === "suspended" ? "Restore access" : "Approve"}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </footer>
       </div>
     </div>
   );

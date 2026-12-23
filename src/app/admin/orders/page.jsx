@@ -1,389 +1,222 @@
 "use client";
-import Image from "next/image";
 
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { Check, X, FileText, Search, Filter, Printer, Download, Factory } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { SALES_STATUSES, PRODUCTION_STATUSES } from "@/lib/trackingStages";
+import { Check, Download, ExternalLink, Eye, Factory, IndianRupee, Loader2, MessageCircle, Printer, RotateCcw, X } from "lucide-react";
+import { Chips, DataTable, FilterBar, Modal, PageHead, Pager, api, btn, downloadCsv, fmtDay, hasText, inPeriod, input, pageOf, td, useToast, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
+import { printSummary } from "@/lib/printSummary";
+import { PRODUCTION_STATUSES, SALES_STATUSES } from "@/lib/trackingStages";
+
+const STATUS = {
+  Pending: ["New request", "bg-amber-100 text-amber-900"],
+  Quoted: ["Price sent", "bg-blue-100 text-blue-900"],
+  "Sample Sent": ["Sample sent", "bg-purple-100 text-purple-900"],
+  Approved: ["Approved", "bg-emerald-100 text-emerald-900"],
+  "In Production": ["Being made", "bg-indigo-100 text-indigo-900"],
+  Shipped: ["On the way", "bg-sky-100 text-sky-900"],
+  Delivered: ["Delivered", "bg-green-100 text-green-900"],
+  Rejected: ["Rejected", "bg-rose-100 text-rose-900"],
+};
+const FILTERS = { status: "", q: "", type: "", price: "", period: "", from: "", to: "", sort: "newest", page: "1", customer: "" };
+const inr = (n) => `₹${(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const estimateOf = (q) => q.items.reduce((sum, i) => sum + (i.targetBudget || i.productId?.discountPrice || i.productId?.price || 0) * i.quantity, 0);
+const valueOf = (q) => q.totalOrderValue || estimateOf(q);
+const buyerOf = (q) => q.customerDetails?.companyName || q.customerDetails?.contactPerson || "-";
+const itemsText = (q) => q.items.map((i) => `${i.quantity} × ${i.productName}`).join(", ");
+const started = (q) => !!q.poAcceptedAt || (q.currentStage && q.currentStage !== "order_received") || ["In Production", "Shipped", "Delivered"].includes(q.status);
+const runningHref = (q) => `/admin/production?view=all&order=${q._id}`;
+const Badge = ({ status }) => <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${STATUS[status]?.[1] || ""}`}>{STATUS[status]?.[0] || status}</span>;
+
+const chat = (q) => {
+  const hello = `Hello ${q.customerDetails?.contactPerson || ""}, this is KrisluxECO about your request for ${itemsText(q)}`;
+  const price = q.status === "Quoted" && q.totalOrderValue > 0 ? `. Your price is ${inr(q.totalOrderValue)} including GST.${q.adminNotes ? ` ${q.adminNotes}` : ""} Please reply to confirm the order.` : ".";
+  return whatsappUrl(q.customerDetails?.phone, hello + price);
+};
 
 export default function AdminQuotesPage() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
-  const [quotes, setQuotes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedQuote, setSelectedQuote] = useState(null);
-  const [search, setSearch] = useState(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      return params.get("customer") || "";
-    }
-    return "";
-  });
-  const [activeTab, setActiveTab] = useState("active"); // "active" | "deleted"
+  const [f, set] = useUrlFilters(FILTERS);
+  const [quotes, setQuotes] = useState(null);
+  const [error, setError] = useState("");
+  const [viewId, setViewId] = useState("");
+  const [priceFor, setPriceFor] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [toast, say] = useToast();
 
   useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/admin");
-    } else if (status === "authenticated") {
-      let ignore = false;
-      const load = async () => {
-        try {
-          const res = await fetch("/api/admin/orders");
-          const data = await res.json();
-          if (!ignore && res.ok && data?.quotes) setQuotes(data.quotes);
-        } catch (err) {
-          if (!ignore) console.error(err);
-        } finally {
-          if (!ignore) setLoading(false);
-        }
-      };
-      load();
-      return () => {
-        ignore = true;
-      };
-    }
-  }, [status, router]);
+    let ignore = false;
+    api("/api/admin/orders").then((d) => !ignore && setQuotes(d.quotes)).catch((e) => !ignore && setError(e.message));
+    return () => { ignore = true; };
+  }, []);
 
-  const fetchQuotes = async () => {
+  const patch = async (q, body) => {
+    setBusy(q._id);
     try {
-      const res = await fetch("/api/admin/orders");
-      const data = await res.json();
-      if (res.ok) setQuotes(data.quotes);
-    } catch (err) {
-      console.error(err);
+      const d = await api("/api/admin/orders", "PATCH", { id: q._id, ...body });
+      setQuotes((prev) => prev.map((x) => (x._id === q._id ? d.quote : x)));
+      return d;
     } finally {
-      setLoading(false);
+      setBusy("");
     }
   };
-
-  const updateStatus = async (id, newStatus) => {
+  const move = async (q, status, ask, done) => {
+    if (ask && !window.confirm(ask)) return;
     try {
-      const res = await fetch("/api/admin/orders", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status: newStatus }),
-      });
-      if (res.ok) {
-        setQuotes((prev) =>
-          prev.map((q) => (q._id === id ? { ...q, status: newStatus } : q))
-        );
-      }
-    } catch (err) {
-      console.error(err);
+      await patch(q, { status });
+      say(done);
+    } catch (e) {
+      say(e.message, true);
     }
   };
 
-  if (loading) {
-    return <div className="p-8 text-center text-sm text-gray-500">Loading quotes...</div>;
-  }
+  const all = (quotes || []).filter((q) => {
+    const c = q.customerDetails || {};
+    return hasText(f.q || f.customer, c.companyName, c.contactPerson, c.email, c.phone, q.trackingCode, q.buyerOrderCode, q.invoiceNumber, itemsText(q)) &&
+      (!f.type || (q.source || "quote") === f.type) &&
+      (!f.price || (f.price === "yes") === q.totalOrderValue > 0) &&
+      inPeriod(q.createdAt, f);
+  });
+  const count = (s) => all.filter((q) => (!s || q.status === s)).length;
+  const rows = all.filter((q) => (!f.status || q.status === f.status));
+  if (f.sort === "oldest") rows.reverse();
+  if (f.sort === "value") rows.sort((a, b) => valueOf(b) - valueOf(a));
+  const p = pageOf(rows, f);
+  const open = quotes?.find((q) => q._id === viewId);
 
-  const statusColors = {
-    Pending: "bg-amber-100 text-amber-800",
-    Quoted: "bg-blue-100 text-blue-800",
-    "Sample Sent": "bg-purple-100 text-purple-800",
-    Approved: "bg-emerald-100 text-emerald-800",
-    Rejected: "bg-red-100 text-red-800",
-    "In Production": "bg-indigo-100 text-indigo-800",
-    Shipped: "bg-sky-100 text-sky-800",
-    Delivered: "bg-green-100 text-green-800",
+  const exportRows = () =>
+    downloadCsv("krisluxeco-orders.csv", ["Date", "Tracking ID", "Order no.", "Company", "Contact", "Phone", "Email", "Items", "Status", "Price with GST", "Invoice no."],
+      rows.map((q) => [fmtDay(q.createdAt), q.trackingCode, q.buyerOrderCode, q.customerDetails?.companyName, q.customerDetails?.contactPerson, q.customerDetails?.phone, q.customerDetails?.email, itemsText(q), STATUS[q.status]?.[0], q.totalOrderValue || "", q.invoiceNumber]));
+
+  /** The one thing to do next, then the smaller choices. */
+  const actions = (q, inPopup) => {
+    const off = busy === q._id;
+    const approve = <button key="ok" disabled={off} onClick={() => move(q, "Approved", `Approve the order from ${buyerOf(q)}?${q.totalOrderValue > 0 ? "" : " No price is set yet."} It moves to Running Orders.`, "Approved. Now give it to a manufacturer in Running Orders.")} className={q.status === "Pending" ? btn.small : btn.act}><Check size={14} /> Approve</button>;
+    const price = <button key="price" disabled={off} onClick={() => { setViewId(""); setPriceFor(q); }} className={q.status === "Pending" ? btn.act : btn.small}><IndianRupee size={14} /> {q.totalOrderValue > 0 ? "Change price" : "Send price"}</button>;
+    const reject = <button key="no" disabled={off} onClick={() => move(q, "Rejected", `Reject the order from ${buyerOf(q)}?`, "Order rejected. You can open it again from the Rejected list.")} className={btn.danger}><X size={14} /> Reject</button>;
+    if (q.status === "Rejected") return [<button key="re" disabled={off} onClick={() => move(q, "Pending", "", "Order opened again")} className={btn.small}><RotateCcw size={14} /> Open again</button>];
+    if (PRODUCTION_STATUSES.includes(q.status)) return [<Link key="run" href={runningHref(q)} className={btn.act}><Factory size={14} /> {started(q) ? "Open order" : "Assign manufacturer"}</Link>, ...(inPopup && !started(q) ? [reject] : [])];
+    return q.status === "Pending" ? [price, approve, reject] : [approve, price, reject];
   };
-  // Once production has started, status is driven by the Production board.
-  const inProduction = (q) => PRODUCTION_STATUSES.includes(q.status) && q.status !== "Approved";
-  const productionHref = (q) =>
-    `/admin/production?view=all&q=${encodeURIComponent(q.trackingCode || "")}&order=${q._id}`;
 
   return (
-    <div className="p-8 bg-white min-h-screen">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-serif font-bold text-[#1C1C1A]">Orders & Quotes</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage B2B inquiries, sample requests, and bulk orders.</p>
-        </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-          <input
-            type="text"
-            placeholder="Search by customer, email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4A6741]/50 text-sm"
-          />
-        </div>
-      </div>
+    <div className="space-y-3">
+      {toast}
+      <PageHead title="Orders & Quotes" text="Send a price, then approve the order. Approved orders move to Running Orders.">
+        <button onClick={exportRows} disabled={!rows.length} className={btn.ghost}><Download size={15} /> Excel</button>
+        <Link href="/admin/production" className={btn.primary}><Factory size={15} /> Running Orders</Link>
+      </PageHead>
+      {error && <p role="alert" className="text-sm p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">{error}</p>}
+      <Chips value={f.status} onChange={(status) => set({ status })} items={[["", "All", count("")], ...Object.entries(STATUS).map(([k, [label]]) => [k, label, count(k), k === "Pending"])]} />
+      <FilterBar f={f.q ? f : { ...f, q: f.customer }} set={(patchF) => set("q" in patchF ? { ...patchF, customer: "" } : patchF)} dates total={rows.length} search="Name, phone, email, order ID or product"
+        selects={[["type", "Order type", [["", "All types"], ["quote", "Bulk order"], ["custom_design", "Custom design"]]], ["price", "Price", [["", "Any price"], ["no", "No price yet"], ["yes", "Price set"]]]]}
+        sort={[["newest", "Newest first"], ["oldest", "Oldest first"], ["value", "Highest value"]]} />
 
-      <div className="flex gap-6 border-b border-gray-200 mb-6">
-        <button
-          onClick={() => setActiveTab("active")}
-          className={`pb-3 text-sm font-semibold transition-colors ${activeTab === "active" ? "text-[#4A6741] border-b-2 border-[#4A6741]" : "text-gray-500 hover:text-gray-700"}`}
-        >
-          Active Orders
-        </button>
-        <button
-          onClick={() => setActiveTab("deleted")}
-          className={`pb-3 text-sm font-semibold transition-colors ${activeTab === "deleted" ? "text-red-600 border-b-2 border-red-600" : "text-gray-500 hover:text-gray-700"}`}
-        >
-          Rejected Orders
-        </button>
-      </div>
-
-      <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-gray-600">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 font-semibold border-b border-gray-200">
-              <tr>
-                <th className="px-6 py-4">Customer</th>
-                <th className="px-6 py-4">Items</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Date</th>
-                <th className="px-6 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {quotes
-                .filter(quote => activeTab === "deleted" ? quote.status === "Rejected" : quote.status !== "Rejected")
-                .filter(quote => {
-                  if (!search) return true;
-                  const searchLower = search.toLowerCase();
-                  const company = quote.customerDetails?.companyName?.toLowerCase() || "";
-                  const name = quote.customerDetails?.contactPerson?.toLowerCase() || "";
-                  const email = quote.customerDetails?.email?.toLowerCase() || "";
-                  return company.includes(searchLower) || name.includes(searchLower) || email.includes(searchLower);
-                })
-                .map((quote) => (
-                  <tr key={quote._id} className="hover:bg-gray-50 transition">
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-gray-900">{quote.customerDetails.companyName || "N/A"}</p>
-                      <p className="text-xs">{quote.customerDetails.contactPerson}</p>
-                      <p className="text-xs text-gray-400">{quote.customerDetails.email}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-medium mb-1">{quote.items.length} Product(s)</p>
-                      <div className="flex flex-col gap-1">
-                        {quote.items.map((i, idx) => (
-                          <div key={idx} className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-gray-500">{i.quantity}x</span>
-                            <span className="text-xs text-gray-700">{i.productName}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      {inProduction(quote) ? (
-                        <span className={`inline-block text-xs font-semibold px-3 py-1 rounded-full ${statusColors[quote.status]}`}>
-                          {quote.status}
-                        </span>
-                      ) : (
-                        <select
-                          value={quote.status}
-                          onChange={(e) => {
-                            if (e.target.value === "Approved" && !window.confirm("Approve this quote? It will move to the Production board."))
-                              return;
-                            updateStatus(quote._id, e.target.value);
-                          }}
-                          className={`text-xs font-semibold px-3 py-1 rounded-full border-none focus:ring-0 cursor-pointer ${statusColors[quote.status]}`}
-                        >
-                          {SALES_STATUSES.map((s) => (
-                            <option key={s} value={s}>{s}</option>
-                          ))}
-                        </select>
-                      )}
-                      {quote.trackingCode && (
-                        <p className="text-[11px] font-mono text-gray-400 mt-1.5">{quote.trackingCode}</p>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-xs">
-                      {new Date(quote.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4 text-right space-x-2 whitespace-nowrap">
-                      <button
-                        onClick={() => setSelectedQuote(quote)}
-                        className="text-xs border border-[#4A6741] text-[#4A6741] hover:bg-[#4A6741] hover:text-white px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5"
-                        title="View Invoice"
-                      >
-                        <FileText size={14} /> View Invoice
-                      </button>
-                      {PRODUCTION_STATUSES.includes(quote.status) && (
-                        <Link
-                          href={productionHref(quote)}
-                          className="text-xs bg-[#4A6741] text-white hover:bg-[#3d5636] px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5"
-                          title="Open in Production"
-                        >
-                          <Factory size={14} /> Production
-                        </Link>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              {quotes
-                .filter(quote => activeTab === "deleted" ? quote.status === "Rejected" : quote.status !== "Rejected")
-                .filter(q => {
-                  if (!search) return true;
-                  const searchLower = search.toLowerCase();
-                  return (q.customerDetails?.companyName?.toLowerCase() || "").includes(searchLower) ||
-                    (q.customerDetails?.contactPerson?.toLowerCase() || "").includes(searchLower) ||
-                    (q.customerDetails?.email?.toLowerCase() || "").includes(searchLower);
-                }).length === 0 && (
-                  <tr>
-                    <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
-                      No orders found matching &ldquo;{search}&rdquo;.
-                    </td>
-                  </tr>
-                )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Invoice Details Modal */}
-      {selectedQuote && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          onClick={() => setSelectedQuote(null)}
-        >
-          <div
-            className="bg-[#FAF7F2] rounded-xl w-full max-w-3xl max-h-[85vh] overflow-hidden flex flex-col shadow-2xl relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-
-            {/* Modal Controls Bar */}
-            <div className="flex items-center justify-between px-6 py-4 bg-white border-b border-[#ECE6DF]">
-              <div className="flex items-center gap-3">
-                <button className="flex items-center gap-2 text-xs font-semibold text-[#6B6560] hover:text-[#1C1C1A] px-3 py-1.5 border border-[#ECE6DF] hover:border-[#1C1C1A] transition-colors bg-white">
-                  <Printer size={14} /> Print
-                </button>
-                <button className="flex items-center gap-2 text-xs font-semibold text-white bg-[#4A6741] hover:bg-[#3a5233] px-3 py-1.5 transition-colors shadow-sm">
-                  <Download size={14} /> PDF
-                </button>
+      <DataTable cols={[["Order"], ["Buyer"], ["Items"], ["Price"], ["Status"], ["Actions", "right"]]} loading={!quotes && !error} minWidth={980} empty="No orders match these filters." footer={<Pager {...p} onPage={(page) => set({ page })} />}>
+        {p.rows.map((q) => (
+          <tr key={q._id} className={`hover:bg-[#FCFAF7] ${busy === q._id ? "opacity-60" : ""}`}>
+            <td className={td}>
+              <button onClick={() => setViewId(q._id)} className="font-mono font-semibold text-[#4A6741] hover:underline whitespace-nowrap">{q.trackingCode || "View"}</button>
+              <p className="text-xs text-[#6B6560] whitespace-nowrap">{fmtDay(q.createdAt)}{q.source === "custom_design" && " · Custom"}</p>
+            </td>
+            <td className={td}><p className="font-medium">{buyerOf(q)}</p><p className="text-xs text-[#6B6560] sm:whitespace-nowrap">{[q.customerDetails?.companyName && q.customerDetails?.contactPerson, q.customerDetails?.phone].filter(Boolean).join(" · ")}</p></td>
+            <td className={`${td} max-w-[240px]`}><p className="line-clamp-2" title={itemsText(q)}>{itemsText(q)}</p></td>
+            <td className={`${td} whitespace-nowrap tabular-nums`}>{q.totalOrderValue > 0 ? <strong>{inr(q.totalOrderValue)}</strong> : estimateOf(q) > 0 ? <span className="text-[#6B6560]">About {inr(estimateOf(q))}</span> : <span className="text-[#6B6560]">Not set</span>}</td>
+            <td className={td}><Badge status={q.status} /></td>
+            <td className={td}>
+              <div className="flex justify-end gap-1.5">
+                {actions(q)}
+                <a href={chat(q)} target="_blank" rel="noopener noreferrer" className={btn.small} aria-label={`WhatsApp ${buyerOf(q)}`} title="WhatsApp"><MessageCircle size={14} className="text-[#1f7a43]" /></a>
+                <button onClick={() => setViewId(q._id)} className={btn.small} aria-label={`View ${q.trackingCode || "order"}`} title="View"><Eye size={14} /></button>
               </div>
-              <button onClick={() => setSelectedQuote(null)} className="text-[#6B6560] hover:text-red-500 transition-colors">
-                <X size={20} />
-              </button>
-            </div>
+            </td>
+          </tr>
+        ))}
+      </DataTable>
 
-            {/* The "Paper" Invoice */}
-            <div className="overflow-y-auto p-8 sm:p-12 flex-1 bg-white mx-auto w-full">
-
-              {/* Branding & Header */}
-              <div className="flex justify-between items-start border-b-2 border-[#1C1C1A] pb-8 mb-8">
-                <div>
-                  <h1 className="text-4xl font-serif font-bold text-[#1C1C1A] tracking-wider">Krislux<span className="text-[#4A6741]">ECO</span></h1>
-                  <p className="text-[10px] text-[#6B6560] tracking-[0.2em] uppercase mt-2">Premium Eco-Friendly Hotel Supplies</p>
-                </div>
-                <div className="text-right text-[#1C1C1A]">
-                  <h2 className="text-3xl font-light tracking-widest mb-4">INVOICE</h2>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                    <span className="font-semibold text-gray-500">Invoice #</span>
-                    <span className="font-mono">INV-{selectedQuote._id.substring(selectedQuote._id.length - 6).toUpperCase()}</span>
-                    <span className="font-semibold text-gray-500">Date</span>
-                    <span>{new Date(selectedQuote.createdAt).toLocaleDateString()}</span>
-                    <span className="font-semibold text-gray-500">Status</span>
-                    <span className={`font-bold ${selectedQuote.status === 'Approved' ? 'text-[#4A6741]' : 'text-amber-600'}`}>
-                      {selectedQuote.status.toUpperCase()}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bill To & Info */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-10">
-                <div>
-                  <h3 className="text-[10px] font-bold text-[#9E9088] uppercase tracking-widest border-b border-[#ECE6DF] pb-2 mb-3">Bill To</h3>
-                  <h4 className="text-lg font-bold text-[#1C1C1A] mb-1">{selectedQuote.customerDetails.companyName || "N/A"}</h4>
-                  <p className="text-sm text-[#6B6560] leading-relaxed">
-                    {selectedQuote.customerDetails.contactPerson}<br />
-                    {selectedQuote.customerDetails.email}<br />
-                    {selectedQuote.customerDetails.phone}
-                  </p>
-                  {selectedQuote.customerDetails.gstNumber && (
-                    <p className="text-xs font-mono text-[#6B6560] mt-3 pt-3 border-t border-dashed border-[#ECE6DF]">GSTIN: {selectedQuote.customerDetails.gstNumber}</p>
-                  )}
-                </div>
-                {selectedQuote.additionalInfo && (
-                  <div>
-                    <h3 className="text-[10px] font-bold text-[#9E9088] uppercase tracking-widest border-b border-[#ECE6DF] pb-2 mb-3">Order Notes</h3>
-                    <p className="text-sm text-[#6B6560] italic leading-relaxed bg-[#FAF7F2] p-4 rounded-sm border-l-4 border-[#C8A97A]">
-                      &ldquo;{selectedQuote.additionalInfo}&rdquo;
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Items Table */}
-              <div className="mb-8">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-y-2 border-[#1C1C1A] text-[10px] uppercase tracking-widest text-[#1C1C1A]">
-                      <th className="py-3 px-2">Item Description</th>
-                      <th className="py-3 px-2 text-center">Qty</th>
-                      <th className="py-3 px-2 text-right">Unit Price</th>
-                      <th className="py-3 px-2 text-right">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#ECE6DF]">
-                    {selectedQuote.items.map((item, idx) => {
-                      const productPrice = item.productId?.discountPrice || item.productId?.price || 0;
-                      const displayPrice = item.targetBudget || productPrice;
-                      const lineTotal = displayPrice * item.quantity;
-
-                      return (
-                        <tr key={idx} className="group">
-                          <td className="py-4 px-2">
-                            <div className="flex items-center gap-4">
-                              {item.productId?.images?.[0]?.url ? (
-                                <Image width={800} height={800} src={item.productId.images[0].url} alt={item.productName} className="w-12 h-12 object-cover bg-[#FAF7F2]" />
-                              ) : (
-                                <div className="w-12 h-12 bg-[#FAF7F2] flex items-center justify-center text-[10px] text-gray-400">N/A</div>
-                              )}
-                              <div>
-                                <p className="font-bold text-[#1C1C1A]">{item.productName}</p>
-                                {item.targetBudget && <span className="text-[9px] uppercase tracking-wider text-[#C8A97A] font-semibold">Custom Target Budget</span>}
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-4 px-2 text-center text-[#6B6560] font-medium">{item.quantity}</td>
-                          <td className="py-4 px-2 text-right text-[#6B6560]">₹{displayPrice.toLocaleString()}</td>
-                          <td className="py-4 px-2 text-right font-bold text-[#1C1C1A]">₹{lineTotal.toLocaleString()}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Totals Section */}
-              <div className="flex justify-end mb-16">
-                <div className="w-72">
-                  <div className="flex justify-between py-2 text-sm text-[#6B6560] border-b border-[#ECE6DF]">
-                    <span>Subtotal</span>
-                    <span className="font-medium">
-                      ₹{selectedQuote.items.reduce((sum, item) => sum + ((item.targetBudget || item.productId?.discountPrice || item.productId?.price || 0) * item.quantity), 0).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-2 text-sm text-[#6B6560] border-b border-[#1C1C1A]">
-                    <span>Shipping & Taxes</span>
-                    <span className="italic text-[10px] uppercase tracking-wider mt-1">Calculated Later</span>
-                  </div>
-                  <div className="flex justify-between py-4 text-xl font-bold text-[#1C1C1A] border-b-4 border-double border-[#1C1C1A]">
-                    <span className="font-serif">Total Due</span>
-                    <span>
-                      ₹{selectedQuote.items.reduce((sum, item) => sum + ((item.targetBudget || item.productId?.discountPrice || item.productId?.price || 0) * item.quantity), 0).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="text-center pt-8 border-t border-[#ECE6DF]">
-                <p className="font-serif text-[#1C1C1A] text-lg italic mb-1">Thank you for your business.</p>
-                <p className="text-[10px] text-[#9E9088] uppercase tracking-widest">KrisluxECO • infokrisluxeco@gmail.com • +91 8893460358</p>
-              </div>
-
-            </div>
-          </div>
-        </div>
-      )}
+      {open && <Request q={open} actions={actions(open, true)} onClose={() => setViewId("")} onStatus={(s) => move(open, s, s === "Approved" ? "Approve this order? It moves to Running Orders." : "", "Status changed")} />}
+      {priceFor && <PriceForm q={priceFor} onClose={() => setPriceFor(null)} onSend={(body) => patch(priceFor, { status: "Quoted", ...body })} />}
     </div>
+  );
+}
+
+function Request({ q, actions, onClose, onStatus }) {
+  const c = q.customerDetails || {};
+  const estimate = estimateOf(q);
+  return (
+    <Modal wide title={`Order request ${q.trackingCode || ""}`} onClose={onClose}>
+      <div className="p-5 space-y-4 text-sm">
+        <div className="flex flex-wrap items-center gap-2"><Badge status={q.status} /><span className="text-[#6B6560]">{fmtDay(q.createdAt)}{q.buyerOrderCode && ` · ${q.buyerOrderCode}`}{q.invoiceNumber && ` · Invoice ${q.invoiceNumber}`}</span></div>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div><p className="font-semibold">{buyerOf(q)}</p>{c.companyName && <p>{c.contactPerson}</p>}<p><a href={`tel:${c.phone}`} className="text-[#4A6741] font-medium hover:underline">{c.phone}</a></p><p className="break-all"><a href={`mailto:${c.email}`} className="text-[#4A6741] font-medium hover:underline">{c.email}</a></p></div>
+          <div className="text-[#4A4540]">{c.address && <p>{c.address}</p>}{c.gstNumber && <p>GSTIN {c.gstNumber}</p>}{q.customizationFileUrl && <a href={q.customizationFileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#4A6741] hover:underline">Buyer&apos;s design file <ExternalLink size={13} /></a>}</div>
+        </div>
+        <ul className="border border-[#E8DDD0] rounded-xl divide-y divide-[#F0E9DF]">
+          {q.items.map((i, n) => {
+            const each = i.targetBudget || i.productId?.discountPrice || i.productId?.price || 0;
+            return (
+              <li key={n} className="flex items-center gap-3 p-2.5">
+                {i.productId?.images?.[0]?.url && <Image width={96} height={96} src={i.productId.images[0].url} alt="" className="w-11 h-11 rounded-lg object-cover" />}
+                <span className="flex-1 min-w-0"><span className="block font-medium">{i.productName}</span><span className="block text-xs text-[#6B6560]">{[i.material, i.targetBudget && "Buyer's target price"].filter(Boolean).join(" · ")}</span></span>
+                <span className="text-right tabular-nums whitespace-nowrap">{i.quantity} pcs{each > 0 && <span className="block text-xs text-[#6B6560]">{inr(each)} each</span>}</span>
+              </li>
+            );
+          })}
+          <li className="flex justify-between p-2.5 font-semibold bg-[#FAF7F2]"><span>{q.totalOrderValue > 0 ? "Price with GST" : "Estimate, before GST"}</span><span className="tabular-nums">{inr(valueOf(q))}</span></li>
+        </ul>
+        {q.additionalInfo && <p className="p-3 rounded-lg bg-[#FAF7F2] whitespace-pre-line"><strong>Buyer&apos;s note:</strong> {q.additionalInfo}</p>}
+        {q.adminNotes && <p className="p-3 rounded-lg bg-[#FAF7F2] whitespace-pre-line"><strong>Your message:</strong> {q.adminNotes}</p>}
+        <p className="text-xs text-[#6B6560]">This is the buyer&apos;s request, not an invoice.</p>
+      </div>
+      <div className="sticky bottom-0 bg-white border-t border-[#F0E9DF] px-5 py-3 flex flex-wrap items-center gap-2">
+        {actions}
+        <a href={chat(q)} target="_blank" rel="noopener noreferrer" className={btn.small}><MessageCircle size={14} className="text-[#1f7a43]" /> WhatsApp</a>
+        <button onClick={() => printSummary(q, { name: buyerOf(q), email: c.email, phone: c.phone }, estimate, STATUS[q.status]?.[0])} className={btn.small}><Printer size={14} /> Print</button>
+        {!started(q) && (
+          <label className="ml-auto flex items-center gap-2 text-xs text-[#6B6560]">Status
+            <select value={q.status} onChange={(e) => onStatus(e.target.value)} className={`${input} h-8`}>{SALES_STATUSES.map((s) => <option key={s} value={s}>{STATUS[s][0]}</option>)}</select>
+          </label>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+function PriceForm({ q, onClose, onSend }) {
+  const [v, setV] = useState({ price: q.totalOrderValue || "", gstRatePct: q.gstRatePct ?? "", adminNotes: q.adminNotes || "" });
+  const [state, setState] = useState({ busy: false, error: "", done: null });
+  const estimate = estimateOf(q);
+  const submit = async (e) => {
+    e.preventDefault();
+    setState({ busy: true, error: "", done: null });
+    try {
+      setState({ busy: false, error: "", done: await onSend(v) });
+    } catch (err) {
+      setState({ busy: false, error: err.message, done: null });
+    }
+  };
+  const field = `${input} w-full mt-1 font-normal`;
+  if (state.done) {
+    return (
+      <Modal title="Price saved" onClose={onClose}>
+        <div className="p-5 space-y-4 text-sm">
+          <p>{state.done.emailed ? "The buyer has been emailed." : "The email could not be sent, so please send the price on WhatsApp."} The price also shows in their account.</p>
+          <div className="flex flex-wrap gap-2"><a href={chat(state.done.quote)} target="_blank" rel="noopener noreferrer" className={btn.primary}><MessageCircle size={15} /> Send on WhatsApp</a><button onClick={onClose} className={btn.ghost}>Done</button></div>
+        </div>
+      </Modal>
+    );
+  }
+  return (
+    <Modal title={`Send price to ${buyerOf(q)}`} onClose={onClose}>
+      <form onSubmit={submit} className="p-5 space-y-3 text-sm">
+        <p className="text-[#4A4540]">{itemsText(q)}{estimate > 0 && <span className="block text-[#6B6560]">Estimate before GST: {inr(estimate)}</span>}</p>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="font-medium">Total price with GST (₹)<input autoFocus required type="number" min="1" step="0.01" value={v.price} onChange={(e) => setV({ ...v, price: e.target.value })} className={field} /></label>
+          <label className="font-medium">GST rate (%)<input type="number" min="0" max="40" step="0.01" value={v.gstRatePct} onChange={(e) => setV({ ...v, gstRatePct: e.target.value })} placeholder="If you know it" className={field} /></label>
+        </div>
+        <label className="block font-medium">Message to the buyer (optional)<textarea rows={3} maxLength={2000} value={v.adminNotes} onChange={(e) => setV({ ...v, adminNotes: e.target.value })} placeholder="Delivery time, payment terms, what is included" className={`${field} h-auto py-2`} /></label>
+        {state.error && <p role="alert" className="text-rose-700">{state.error}</p>}
+        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className={btn.ghost}>Cancel</button><button disabled={state.busy} className={btn.primary}>{state.busy && <Loader2 size={15} className="animate-spin" />} Save and email price</button></div>
+      </form>
+    </Modal>
   );
 }

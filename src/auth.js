@@ -43,7 +43,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         if (!user.password) {
           throw new Error(
-            user.role === "manufacturer"
+            user.inviteTokenHash
               ? "Please activate your account using the invite link sent to your email."
               : "This account uses Google sign-in. Please continue with Google or reset your password."
           );

@@ -1,344 +1,112 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Briefcase, 
-  RefreshCw, 
-  Search, 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Building,
-  CheckCircle,
-  XCircle,
-  Clock,
-  MessageSquare,
-  Loader2,
-  ChevronRight,
-  ChevronLeft
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Eye, Mail, MessageCircle, Phone, RefreshCw, Trash2 } from "lucide-react";
+import { Chips, DataTable, FilterBar, Modal, PageHead, Pager, api, btn, fmtDay, periodDates, td, useToast, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
+
+const LIMIT = 20;
+const FILTERS = { q: "", status: "", source: "", period: "", from: "", to: "", sort: "newest", page: "1" };
+const STATUS = { new: "New", contacted: "Contacted", qualified: "Interested", converted: "Won", lost: "Lost" };
+const TONE = { new: "bg-amber-50 border-amber-300 text-amber-900", contacted: "bg-blue-50 border-blue-200 text-blue-900", qualified: "bg-purple-50 border-purple-200 text-purple-900", converted: "bg-emerald-50 border-emerald-200 text-emerald-900", lost: "bg-gray-50 border-gray-200 text-gray-700" };
+const SOURCE = { indiamart: "IndiaMART", exportindia: "ExportIndia", website: "Website", other: "Other" };
+// An older version of "Get new leads" saved example leads when IndiaMART was not connected.
+const isSample = (l) => /_mock_/.test(l.externalLeadId || "");
+const place = (l) => [l.city, l.state, l.country].filter(Boolean).join(", ");
 
 export default function LeadsDashboardClient() {
-  const [leads, setLeads] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [filter, setFilter] = useState("all");
-  
-  // Pagination
-  const [page, setPage] = useState(1);
-  const [pagination, setPagination] = useState({ total: 0, pages: 1 });
-  
-  const [selectedLead, setSelectedLead] = useState(null);
-
-  const handleFilterChange = (newFilter) => {
-    setFilter(newFilter);
-    setPage(1);
-    setSelectedLead(null);
-  };
+  const [f, set] = useUrlFilters(FILTERS);
+  const [data, setData] = useState(null);
+  const [reload, setReload] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+  const [openId, setOpenId] = useState("");
+  const [toast, say] = useToast();
+  const page = Math.max(1, parseInt(f.page, 10) || 1);
+  const query = new URLSearchParams({ page, limit: LIMIT, q: f.q, status: f.status, source: f.source, sort: f.sort, ...periodDates(f) }).toString();
 
   useEffect(() => {
     let ignore = false;
-    const loadLeads = async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(`/api/admin/leads?status=${filter}&page=${page}&limit=20`);
-        const json = await res.json();
-        if (!ignore && json.success) {
-          setLeads(json.data);
-          setPagination(json.pagination);
-        }
-      } catch (error) {
-        if (!ignore) console.error("Failed to fetch leads:", error);
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
+    api(`/api/admin/leads?${query}`).then((d) => !ignore && setData(d)).catch((e) => !ignore && say(e.message, true));
+    return () => { ignore = true; };
+  }, [query, reload, say]);
 
-    loadLeads();
-    return () => {
-      ignore = true;
-    };
-  }, [filter, page]);
-
-  const handleSync = async () => {
-    setIsSyncing(true);
+  const sync = async () => {
+    setSyncing(true);
     try {
-      const res = await fetch("/api/admin/leads/sync", { method: "POST" });
-      const json = await res.json();
-      if (json.success) {
-        alert(json.message);
-        fetchLeads();
-      } else {
-        alert("Failed to sync leads: " + json.error);
-      }
-    } catch (error) {
-      console.error("Sync error:", error);
+      say((await api("/api/admin/leads/sync", "POST")).message);
+      setReload((n) => n + 1);
+    } catch (e) {
+      say(e.message, true);
+    } finally {
+      setSyncing(false);
     }
-    setIsSyncing(false);
   };
-
-  const updateStatus = async (leadId, newStatus) => {
+  const setStatus = async (lead, status) => {
     try {
-      await fetch(`/api/admin/leads/${leadId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
-      });
-      setLeads(prev => prev.map(l => l._id === leadId ? { ...l, status: newStatus } : l));
-      if (selectedLead?._id === leadId) {
-        setSelectedLead({ ...selectedLead, status: newStatus });
-      }
-      if (filter !== "all" && filter !== newStatus) {
-        fetchLeads(); // refresh if it moves out of current view
-      }
-    } catch (error) {
-      console.error("Failed to update status:", error);
+      await api(`/api/admin/leads/${lead._id}`, "PATCH", { status });
+      setReload((n) => n + 1);
+      say(`${lead.buyerName}: ${STATUS[status]}`);
+    } catch (e) {
+      say(e.message, true);
+    }
+  };
+  const remove = async (l) => {
+    if (!window.confirm(`Delete the lead from ${l.buyerName}? This cannot be undone.`)) return;
+    try {
+      await api(`/api/admin/leads/${l._id}`, "DELETE");
+      setOpenId("");
+      setReload((n) => n + 1);
+      say("Lead deleted");
+    } catch (e) {
+      say(e.message, true);
     }
   };
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case "new": return <span className="bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full text-xs font-semibold">New</span>;
-      case "contacted": return <span className="bg-yellow-100 text-yellow-700 px-2.5 py-0.5 rounded-full text-xs font-semibold">Contacted</span>;
-      case "qualified": return <span className="bg-purple-100 text-purple-700 px-2.5 py-0.5 rounded-full text-xs font-semibold">Qualified</span>;
-      case "converted": return <span className="bg-green-100 text-green-700 px-2.5 py-0.5 rounded-full text-xs font-semibold">Converted</span>;
-      case "lost": return <span className="bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full text-xs font-semibold">Lost</span>;
-      default: return null;
-    }
-  };
+  const picker = (l) => (
+    <select value={l.status} onChange={(e) => setStatus(l, e.target.value)} aria-label={`Status of ${l.buyerName}`} className={`h-8 px-2 rounded-lg border text-xs font-semibold ${TONE[l.status] || ""}`}>
+      {Object.entries(STATUS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+    </select>
+  );
+  const contact = (l, words) => (
+    <>
+      {l.phone && <a href={whatsappUrl(l.phone, `Hello ${l.buyerName}, this is KrisluxECO about your enquiry${l.subject ? `: ${l.subject}` : ""}.`)} target="_blank" rel="noopener noreferrer" className={btn.act}><MessageCircle size={14} /> WhatsApp</a>}
+      {l.phone && <a href={`tel:${l.phone}`} className={btn.small} aria-label={`Call ${l.buyerName}`} title="Call"><Phone size={14} /> {words && "Call"}</a>}
+      {l.email && <a href={`mailto:${l.email}`} className={btn.small} aria-label={`Email ${l.buyerName}`} title="Email"><Mail size={14} /> {words && "Email"}</a>}
+    </>
+  );
 
-  const getSourceBadge = (source) => {
-    switch (source) {
-      case "indiamart": return <span className="text-xs font-bold text-orange-600 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded uppercase tracking-wider">IndiaMART</span>;
-      case "exportindia": return <span className="text-xs font-bold text-teal-600 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded uppercase tracking-wider">Export India</span>;
-      case "website": return <span className="text-xs font-bold text-gray-600 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded uppercase tracking-wider">Website</span>;
-      default: return <span className="text-xs font-bold text-gray-600 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded uppercase tracking-wider">{source}</span>;
-    }
-  };
-
+  const counts = data?.counts || {};
+  const total = data?.pagination?.total || 0;
+  const open = data?.data.find((l) => l._id === openId);
   return (
-    <div className="h-[calc(100vh-100px)] flex bg-white rounded-2xl shadow-sm border border-[#E8DDD0] overflow-hidden m-6">
-      
-      {/* Sidebar */}
-      <div className="w-64 bg-[#FAF7F2] border-r border-[#E8DDD0] flex flex-col">
-        <div className="p-6">
-          <button
-            onClick={handleSync}
-            disabled={isSyncing}
-            className="w-full bg-[#1C1C1A] text-white rounded-xl py-3 px-4 flex items-center justify-center gap-2 font-medium hover:bg-[#8B2935] transition-colors shadow-sm disabled:opacity-70"
-          >
-            <RefreshCw size={18} className={isSyncing ? "animate-spin" : ""} /> {isSyncing ? "Syncing..." : "Sync Portals"}
-          </button>
-        </div>
-
-        <nav className="flex-1 px-4 space-y-1">
-          <button
-            onClick={() => handleFilterChange("all")}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${filter === "all" ? "bg-[#F4EFE6] text-[#8B2935] font-semibold" : "text-[#6B6560] hover:bg-black/5"}`}
-          >
-            <Briefcase size={18} /> <span className="font-medium">All Leads</span>
-          </button>
-          
-          <button
-            onClick={() => handleFilterChange("new")}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${filter === "new" ? "bg-[#F4EFE6] text-[#8B2935] font-semibold" : "text-[#6B6560] hover:bg-black/5"}`}
-          >
-            <Clock size={18} /> <span className="font-medium">New</span>
-          </button>
-          
-          <button
-            onClick={() => handleFilterChange("contacted")}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${filter === "contacted" ? "bg-[#F4EFE6] text-[#8B2935] font-semibold" : "text-[#6B6560] hover:bg-black/5"}`}
-          >
-            <MessageSquare size={18} /> <span className="font-medium">Contacted</span>
-          </button>
-
-          <button
-            onClick={() => handleFilterChange("converted")}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${filter === "converted" ? "bg-[#F4EFE6] text-[#8B2935] font-semibold" : "text-[#6B6560] hover:bg-black/5"}`}
-          >
-            <CheckCircle size={18} /> <span className="font-medium">Converted</span>
-          </button>
-        </nav>
-      </div>
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex overflow-hidden">
-        
-        {/* Leads List */}
-        <div className={`flex flex-col border-r border-[#E8DDD0] bg-white transition-all duration-300 ${selectedLead ? 'w-[450px]' : 'w-full'}`}>
-          <div className="p-4 border-b border-[#E8DDD0] flex flex-col gap-3">
-            <h2 className="text-2xl font-serif font-bold text-[#1C1C1A] capitalize">{filter} Leads</h2>
-            
-            <div className="flex items-center gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9088]" size={16} />
-                <input 
-                  type="text" 
-                  placeholder="Search leads..." 
-                  className="w-full bg-[#FAF7F2] border border-[#E8DDD0] rounded-xl pl-9 pr-4 py-2 text-sm text-[#1C1C1A] outline-none focus:ring-2 focus:ring-[#8B2935]/20 transition-all"
-                />
-              </div>
-              
-              <div className="flex items-center gap-2 shrink-0 text-[#6B6560]">
-                <span className="text-xs font-medium mr-2">
-                  {pagination.total > 0 ? `${(page - 1) * 20 + 1}-${Math.min(page * 20, pagination.total)} of ${pagination.total}` : "0"}
-                </span>
-                <button 
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="p-1.5 rounded-lg hover:bg-[#FAF7F2] disabled:opacity-30 transition-colors"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <button 
-                  onClick={() => setPage(p => Math.min(pagination.pages, p + 1))}
-                  disabled={page >= pagination.pages}
-                  className="p-1.5 rounded-lg hover:bg-[#FAF7F2] disabled:opacity-30 transition-colors"
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
+    <div className="space-y-3">
+      {toast}
+      <PageHead title="B2B Leads" text="Enquiries from IndiaMART and other places. Contact them, then set the status.">
+        <button onClick={sync} disabled={syncing} className={btn.primary}><RefreshCw size={15} className={syncing ? "animate-spin" : ""} /> Get new leads</button>
+      </PageHead>
+      <Chips value={f.status} onChange={(status) => set({ status })} items={[["", "All", Object.values(counts).reduce((a, b) => a + b, 0)], ...Object.entries(STATUS).map(([k, label]) => [k, label, counts[k] || 0, k === "new"])]} />
+      <FilterBar f={f} set={set} dates total={data ? total : undefined} search="Name, company, phone, email, city or subject"
+        selects={[["source", "Source", [["", "All sources"], ...Object.entries(SOURCE)]]]} sort={[["newest", "Newest first"], ["oldest", "Oldest first"]]} />
+      <DataTable cols={[["Buyer"], ["Enquiry"], ["Source"], ["Date"], ["Status"], ["Actions", "right"]]} loading={!data} minWidth={920} empty="No leads match these filters." footer={<Pager page={page} total={total} limit={LIMIT} onPage={(n) => set({ page: n })} />}>
+        {(data?.data || []).map((l) => (
+          <tr key={l._id} className="hover:bg-[#FCFAF7]">
+            <td className={td}><p className="font-medium">{l.buyerName}{isSample(l) && <span className="ml-2 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-semibold">Example, not real</span>}</p><p className="text-xs text-[#6B6560]">{[l.companyName, place(l)].filter(Boolean).join(" · ")}</p></td>
+            <td className={`${td} max-w-xs`}><p className="line-clamp-2">{l.subject || l.queryMessage || "-"}</p></td>
+            <td className={td}>{SOURCE[l.source] || l.source}</td>
+            <td className={`${td} whitespace-nowrap`}>{fmtDay(l.createdAt)}</td>
+            <td className={td}>{picker(l)}</td>
+            <td className={td}><div className="flex justify-end gap-1.5">{contact(l)}<button onClick={() => setOpenId(l._id)} className={btn.small} aria-label={`View ${l.buyerName}`} title="View"><Eye size={14} /></button><button onClick={() => remove(l)} className={btn.danger} aria-label={`Delete ${l.buyerName}`} title="Delete"><Trash2 size={14} /></button></div></td>
+          </tr>
+        ))}
+      </DataTable>
+      {open && (
+        <Modal title={open.buyerName} onClose={() => setOpenId("")}>
+          <div className="p-5 space-y-3 text-sm">
+            <p>{[open.companyName, place(open)].filter(Boolean).join(" · ")}<span className="block text-[#6B6560]">{[open.phone, open.email].filter(Boolean).join(" · ")}</span></p>
+            <div className="p-3 rounded-lg bg-[#FAF7F2]"><p className="font-semibold">{open.subject}</p><p className="whitespace-pre-wrap mt-1">{open.queryMessage || "No message."}</p></div>
+            <div className="flex flex-wrap items-center gap-1.5">{contact(open, true)}<span className="ml-auto">{picker(open)}</span></div>
           </div>
-          
-          <div className="flex-1 overflow-y-auto bg-[#FAF7F2]/20">
-            {loading ? (
-              <div className="p-4 space-y-3">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="p-4 rounded-xl bg-white border border-[#ECE6DF] space-y-2 animate-pulse">
-                    <div className="flex justify-between">
-                      <div className="h-4 w-32 bg-[#E8DDD0] rounded-md" />
-                      <div className="h-4 w-16 bg-[#E8DDD0] rounded-full" />
-                    </div>
-                    <div className="h-3 w-48 bg-[#E8DDD0]/50 rounded-full" />
-                  </div>
-                ))}
-              </div>
-            ) : leads.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-48 text-[#9E9088]">
-                <Briefcase size={48} className="mb-4 opacity-20" />
-                <p>No leads found.</p>
-              </div>
-            ) : (
-              <ul className="divide-y divide-[#E8DDD0]/50">
-                {leads.map((lead) => (
-                  <li
-                    key={lead._id}
-                    onClick={() => setSelectedLead(lead)}
-                    className={`p-5 cursor-pointer transition-all relative group border-l-4 ${selectedLead?._id === lead._id ? 'bg-[#F4EFE6] border-[#8B2935]' : 'bg-white border-transparent hover:border-[#E8DDD0]'} hover:bg-[#FAF7F2]`}
-                  >
-                    <div className="flex justify-between items-start mb-2">
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-base font-bold text-[#1C1C1A]">
-                          {lead.buyerName}
-                        </h4>
-                        {getStatusBadge(lead.status)}
-                      </div>
-                      <span className="text-[11px] font-medium text-[#9E9088]">
-                        {new Date(lead.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}
-                      </span>
-                    </div>
-                    
-                    <div className="text-sm font-medium text-[#6B6560] mb-2 flex items-center gap-1.5">
-                      <Building size={14} className="text-[#C8A97A] shrink-0" /> {lead.companyName || "No Company"}
-                    </div>
-                    
-                    <h5 className="text-sm text-[#1C1C1A] font-medium truncate mb-1">
-                      {lead.subject}
-                    </h5>
-                    <p className="text-xs text-[#9E9088] truncate pr-4">{lead.queryMessage}</p>
-                    
-                    <div className="mt-3 flex justify-between items-center">
-                       {getSourceBadge(lead.source)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-
-        {/* Lead Reading Pane */}
-        {selectedLead ? (
-          <div className="flex-1 flex flex-col bg-[#FAF7F2]/30 overflow-y-auto">
-            
-            {/* Header */}
-            <div className="px-8 py-8 border-b border-[#E8DDD0] bg-white shadow-sm z-10">
-              <div className="flex justify-between items-start mb-6">
-                <div>
-                  <h2 className="text-3xl font-serif font-bold text-[#1C1C1A] mb-2">{selectedLead.buyerName}</h2>
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-1.5 text-[#6B6560] bg-[#FAF7F2] px-3 py-1 rounded-lg border border-[#E8DDD0]">
-                      <Building size={16} className="text-[#C8A97A]" /> 
-                      <span className="font-medium">{selectedLead.companyName || "No Company Provided"}</span>
-                    </div>
-                    {getSourceBadge(selectedLead.source)}
-                    {getStatusBadge(selectedLead.status)}
-                  </div>
-                </div>
-                
-                {/* Status Controls */}
-                <div className="flex flex-col gap-2">
-                  <span className="text-xs font-semibold text-[#9E9088] uppercase tracking-wider text-right">Update Status</span>
-                  <select 
-                    value={selectedLead.status}
-                    onChange={(e) => updateStatus(selectedLead._id, e.target.value)}
-                    className="bg-white border border-[#E8DDD0] rounded-xl px-4 py-2 text-sm font-bold text-[#1C1C1A] shadow-sm focus:ring-2 focus:ring-[#8B2935]/20 outline-none cursor-pointer"
-                  >
-                    <option value="new">New</option>
-                    <option value="contacted">Contacted</option>
-                    <option value="qualified">Qualified</option>
-                    <option value="converted">Converted (Won)</option>
-                    <option value="lost">Lost</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Contact Grid */}
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <div className="bg-[#FAF7F2] p-4 rounded-xl border border-[#E8DDD0]">
-                  <div className="flex items-center gap-2 text-[#9E9088] mb-1"><Mail size={14} /> <span className="text-xs font-semibold uppercase tracking-wider">Email</span></div>
-                  <a href={`mailto:${selectedLead.email}`} className="text-[#1C1C1A] font-medium hover:text-[#C8A97A] transition-colors">{selectedLead.email || "N/A"}</a>
-                </div>
-                <div className="bg-[#FAF7F2] p-4 rounded-xl border border-[#E8DDD0]">
-                  <div className="flex items-center gap-2 text-[#9E9088] mb-1"><Phone size={14} /> <span className="text-xs font-semibold uppercase tracking-wider">Phone</span></div>
-                  <a href={`tel:${selectedLead.phone}`} className="text-[#1C1C1A] font-medium hover:text-[#C8A97A] transition-colors">{selectedLead.phone || "N/A"}</a>
-                </div>
-                <div className="bg-[#FAF7F2] p-4 rounded-xl border border-[#E8DDD0]">
-                  <div className="flex items-center gap-2 text-[#9E9088] mb-1"><MapPin size={14} /> <span className="text-xs font-semibold uppercase tracking-wider">Location</span></div>
-                  <p className="text-[#1C1C1A] font-medium">{[selectedLead.city, selectedLead.state, selectedLead.country].filter(Boolean).join(", ") || "N/A"}</p>
-                </div>
-              </div>
-            </div>
-            
-            {/* Message Content */}
-            <div className="p-8 max-w-3xl">
-              <h3 className="text-xl font-serif font-bold text-[#1C1C1A] mb-6 border-b border-[#E8DDD0] pb-4">Inquiry Details</h3>
-              
-              <div className="bg-white p-6 rounded-2xl border border-[#E8DDD0] shadow-sm mb-6">
-                <h4 className="text-sm font-bold text-[#9E9088] uppercase tracking-wider mb-2">Subject / Product</h4>
-                <p className="text-lg text-[#1C1C1A] font-medium mb-6">{selectedLead.subject}</p>
-                
-                <h4 className="text-sm font-bold text-[#9E9088] uppercase tracking-wider mb-2">Message</h4>
-                <div className="text-[#1C1C1A] font-sans leading-relaxed whitespace-pre-wrap bg-[#FAF7F2] p-4 rounded-xl border border-[#E8DDD0]">
-                  {selectedLead.queryMessage || "No message provided."}
-                </div>
-              </div>
-            </div>
-            
-          </div>
-        ) : (
-          <div className="flex-1 flex flex-col items-center justify-center bg-[#FAF7F2]/30 text-[#9E9088]">
-            <div className="w-24 h-24 rounded-full bg-[#E8DDD0]/50 flex items-center justify-center mb-6">
-              <Briefcase size={40} className="text-[#C8A97A]" />
-            </div>
-            <h3 className="text-xl font-serif font-bold text-[#1C1C1A] mb-2">No lead selected</h3>
-            <p>Select a lead from the list to view their requirements.</p>
-          </div>
-        )}
-      </div>
+        </Modal>
+      )}
     </div>
   );
 }

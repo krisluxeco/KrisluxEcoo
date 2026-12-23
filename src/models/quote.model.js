@@ -92,6 +92,29 @@ const quoteSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    // What KrisluxECO pays the workshop. Escrow is calculated on this value, so
+    // the workshop never learns the buyer's price (totalOrderValue).
+    vendorOrderValue: { type: Number, default: 0, min: 0 },
+    // GST % already included in totalOrderValue. null = not configured.
+    gstRatePct: { type: Number, default: null, min: 0, max: 40 },
+    // Buyer, lines and prices for the invoice (see lib/invoice.js). Set by the admin.
+    invoiceDraft: { type: mongoose.Schema.Types.Mixed, default: null },
+    // Number of the live tax invoice, or "" when none is issued.
+    invoiceNumber: { type: String, default: "" },
+    customSplits: { type: [Number], default: undefined },
+    slaDays: { type: Number, default: 14, min: 1, max: 365 },
+    qcReview: {
+      status: { type: String, enum: ["NONE", "PENDING", "APPROVED", "REJECTED"], default: "NONE" },
+      note: { type: String, default: "" },
+      submittedAt: { type: Date, default: null },
+      reviewedAt: { type: Date, default: null },
+    },
+    pickedUpAt: { type: Date, default: null },
+    deliveredAt: { type: Date, default: null },
+    buyerVerifiedAt: { type: Date, default: null },
+    // Reason given when an admin accepted the delivery instead of the buyer.
+    unboxingWaivedReason: { type: String, default: "" },
+    disputeOutcome: { type: String, enum: ["", "RESUMED", "ACCEPTED", "VENDOR_FAULT"], default: "" },
     escrowTier: {
       type: String,
       enum: ["SMALL_50_50", "BIG_50_25_25", "CUSTOM"],
@@ -160,6 +183,8 @@ const quoteSchema = new mongoose.Schema(
         hubName: { type: String, default: "" },
         status: { type: String, default: "" },
         source: { type: String, default: "3pl" },
+        // true = reveals the origin workshop; admin only
+        internal: { type: Boolean, default: false },
         timestamp: { type: Date, default: Date.now },
       },
     ],
@@ -184,7 +209,10 @@ const quoteSchema = new mongoose.Schema(
         note: { type: String, default: "" },
         photoUrl: { type: String, default: "" },
         // who made the change — never exposes identity, only the role
-        actor: { type: String, enum: ["system", "admin", "manufacturer"], default: "system" },
+        actor: { type: String, enum: ["system", "admin", "manufacturer", "logistics", "buyer"], default: "system" },
+        // internal = admin + workshop only. transit = hidden from the workshop (reveals destination).
+        internal: { type: Boolean, default: false },
+        transit: { type: Boolean, default: false },
         updatedAt: { type: Date, default: Date.now },
       },
     ],
@@ -202,12 +230,13 @@ const quoteSchema = new mongoose.Schema(
 // Unambiguous alphabet (no 0/O, 1/I/L) — easy to read out over the phone.
 const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
-export const generateTrackingCode = () => {
-  const bytes = crypto.randomBytes(8);
+const randomCode = (length = 8) => {
   let code = "";
-  for (let i = 0; i < 8; i++) code += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
-  return `KLX-${code}`;
+  for (let i = 0; i < length; i++) code += CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)];
+  return code;
 };
+
+export const generateTrackingCode = () => `KLX-${randomCode(8)}`;
 
 const initialHistory = () => [
   {
@@ -233,15 +262,15 @@ quoteSchema.pre("save", async function () {
     if (!this.trackingCode) throw new Error("Could not allocate a unique tracking code");
   }
   const yr = new Date().getFullYear();
-  const suffix = this.trackingCode.replace(/^KLX-/, "").slice(0, 6);
   if (!this.buyerOrderCode) {
-    this.buyerOrderCode = `KLX-ORD-${yr}-${suffix}`;
+    this.buyerOrderCode = `KLX-ORD-${yr}-${randomCode(6)}`;
   }
   if (!this.manufacturerPoCode) {
-    this.manufacturerPoCode = `MFR-PO-${yr}-${suffix}`;
+    this.manufacturerPoCode = `MFR-PO-${yr}-${randomCode(6)}`;
   }
+  // Independent random values: a code one party knows must never reveal another.
   if (!this.sealCode) {
-    this.sealCode = `SEAL-${suffix}`;
+    this.sealCode = `SEAL-${randomCode(10)}`;
   }
   if (!this.sealQrHash) {
     this.sealQrHash = crypto
@@ -282,8 +311,20 @@ quoteSchema.statics.ensureTrackingCodes = async function (orders) {
   return orders;
 };
 
+/** Fills in PO / order / seal codes on orders created before those fields existed. */
+quoteSchema.statics.ensureOrderCodes = async function (orders) {
+  for (const order of orders) {
+    if (order.trackingCode && order.manufacturerPoCode && order.buyerOrderCode && order.sealCode) continue;
+    const doc = await this.findById(order._id);
+    if (!doc) continue;
+    await doc.save({ validateModifiedOnly: true });
+    for (const k of ["trackingCode", "manufacturerPoCode", "buyerOrderCode", "sealCode", "stageHistory"]) order[k] = doc.get(k);
+  }
+  return orders;
+};
+
 // In dev, hot reload keeps an old compiled model around — rebuild it if the schema changed.
-if (mongoose.models.Quote && !mongoose.models.Quote.schema.path("currentStage")?.enumValues?.includes("packed")) {
+if (mongoose.models.Quote && !mongoose.models.Quote.schema.path("invoiceNumber")) {
   delete mongoose.models.Quote;
 }
 

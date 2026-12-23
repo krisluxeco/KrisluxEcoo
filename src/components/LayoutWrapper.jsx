@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import NavBar from "./NavBar";
+import PwaSetup from "./PwaSetup";
 
 import { SessionProvider } from "next-auth/react";
 import Footer from "./Footer";
@@ -16,6 +17,10 @@ export default function LayoutWrapper({ children }) {
   const hideNavbar =
     pathname.startsWith("/admin") ||
     pathname.startsWith("/manufacturer") ||
+    pathname.startsWith("/logistics") ||
+    pathname.startsWith("/driver") ||
+    pathname.startsWith("/onboarding") ||
+    pathname.startsWith("/user/orders") ||
     pathname.startsWith("/invite") ||
     pathname.startsWith("/login") ||
     pathname.startsWith("/register") ||
@@ -23,9 +28,10 @@ export default function LayoutWrapper({ children }) {
 
   return (
     <SessionProvider>
+      <PwaSetup />
       <TrackingProvider>
         <CartProvider>
-          <ReactLenis root options={{ lerp: 0.08, duration: 1.2, smoothTouch: false }}>
+          <ReactLenis root options={{ lerp: 0.08, duration: 1.2, smoothTouch: false, allowNestedScroll: true }}>
             {!hideNavbar && <NavBar />}
             {children}
             {!hideNavbar && <Footer />}

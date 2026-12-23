@@ -48,6 +48,10 @@ export async function POST(req) {
       }];
     }
 
+    if (!dbItems.length || dbItems.some((i) => !i.productName || !(Number(i.quantity) >= 1))) {
+      return NextResponse.json({ message: "Enter the quantity as a number, for example 250." }, { status: 400 });
+    }
+
     let userId = null;
     if (session?.user?.email) {
       const user = await User.findOne({ email: session.user.email });
@@ -204,6 +208,6 @@ export async function POST(req) {
     return NextResponse.json({ success: true, trackingCode: newQuote.trackingCode }, { status: 200 });
   } catch (error) {
     console.error("Failed to send quote email:", error);
-    return NextResponse.json({ message: "Failed to send email" }, { status: 500 });
+    return NextResponse.json({ message: "Your request was not saved. Please try again." }, { status: 500 });
   }
 }

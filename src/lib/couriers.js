@@ -7,6 +7,7 @@ const universal = (awb) => `https://t.17track.net/en#nums=${encodeURIComponent(a
 export const COURIERS = [
   { key: "delhivery", name: "Delhivery", url: (awb) => `https://www.delhivery.com/track/package/${encodeURIComponent(awb)}` },
   { key: "shiprocket", name: "Shiprocket", url: (awb) => `https://shiprocket.co/tracking/${encodeURIComponent(awb)}` },
+  { key: "safexpress", name: "Safexpress", url: universal },
   { key: "xpressbees", name: "Xpressbees", url: (awb) => `https://www.xpressbees.com/shipment/tracking?awbNo=${encodeURIComponent(awb)}` },
   { key: "bluedart", name: "Blue Dart", url: universal },
   { key: "dtdc", name: "DTDC", url: universal },

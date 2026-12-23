@@ -1,34 +1,28 @@
 import { NextResponse } from "next/server";
 import connectDb from "@/lib/db";
 import Quote from "@/models/quote.model";
-import User from "@/models/user.model";
-import Product from "@/models/product.model"; // Ensure model is registered
+import "@/models/product.model"; // registers the model for populate
 import { auth } from "@/auth";
+import { publicHistory } from "@/lib/supplyChain";
 
-export async function GET(req) {
+// Listed one by one so workshop identity, PO code, seal and vendor price can never slip through.
+const BUYER_FIELDS =
+  "customerDetails items additionalInfo customizationFileUrl status source customDesignId adminNotes formalQuoteUrl trackingCode buyerOrderCode totalOrderValue invoiceNumber buyerVerifiedAt dppActivated disputeFrozen targetCompletionDate currentStage stageHistory carrierDetails createdAt updatedAt";
+
+export async function GET() {
   try {
     const session = await auth();
-    if (!session || !session.user) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
+    if (!session?.user?.id) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
     await connectDb();
-    const user = await User.findOne({ email: session.user.email });
-    if (!user) {
-      return NextResponse.json({ message: "User not found" }, { status: 404 });
-    }
-
-    // Workshop identity is never shown to customers (double-blind)
-    const quotes = await Quote.find({ userId: user._id })
-      .select("-assignedManufacturer -customizationFilePublicId")
+    const quotes = await Quote.find({ userId: session.user.id })
+      .select(BUYER_FIELDS)
       .populate("items.productId")
       .sort({ createdAt: -1 })
       .lean();
     await Quote.ensureTrackingCodes(quotes);
-    for (const q of quotes) {
-      q.stageHistory = (q.stageHistory || []).map(({ actor, ...h }) => h);
-    }
-    
+    for (const q of quotes) q.stageHistory = publicHistory(q.stageHistory);
+
     return NextResponse.json({ quotes }, { status: 200 });
   } catch (error) {
     console.error("Failed to fetch user quotes:", error);

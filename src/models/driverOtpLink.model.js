@@ -19,6 +19,8 @@ const driverOtpLinkSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    // "hub" links are made by a workshop and never show the buyer's address.
+    scope: { type: String, enum: ["hub", "full"], default: "hub" },
     driverName: {
       type: String,
       required: true,

@@ -62,6 +62,8 @@ export const metadata = {
   other: { "geo.region": "IN-BR", "geo.placename": "Begusarai, Bihar, India" },
 };
 
+export const viewport = { themeColor: "#0D140F" };
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en-IN" className={`${playfair.variable} ${montserrat.variable}`}>

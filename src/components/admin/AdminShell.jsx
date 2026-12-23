@@ -1,8 +1,10 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useState, useRef } from "react";
-import { usePathname } from "next/navigation";
-import { Menu, ExternalLink, ChevronRight, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useState, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { usePolling } from "@/lib/useServerClock";
+import InstallApp from "@/components/InstallApp";
+import { Menu, ExternalLink, ChevronRight, Search, ShieldCheck } from "lucide-react";
 import AdminSidebar, { navItems } from "./AdminSidebar";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
@@ -23,6 +25,7 @@ export default function AdminShell({ children }) {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
   const pathname = usePathname();
+  const router = useRouter();
 
   // Find active navigation item title
   const currentItem = navItems.find(
@@ -31,6 +34,17 @@ export default function AdminShell({ children }) {
       (item.href !== "/admin" && pathname?.startsWith(item.href))
   );
   const sectionTitle = currentItem ? currentItem.label : "Console";
+
+  const [counts, setCounts] = useState({});
+  const loadCounts = useCallback(async () => {
+    const res = await fetch("/api/admin/summary", { cache: "no-store" }).catch(() => null);
+    if (res?.ok) setCounts(await res.json());
+  }, []);
+  // Fresh numbers after moving to another page, and every minute.
+  useEffect(() => {
+    Promise.resolve().then(loadCounts);
+  }, [loadCounts, pathname]);
+  usePolling(loadCounts, 60000);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -59,11 +73,12 @@ export default function AdminShell({ children }) {
         setCollapsed={setCollapsed}
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
+        counts={counts}
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#E8DDD0] bg-[#FAF7F2]/90 backdrop-blur-md px-5 py-3.5">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#E8DDD0] bg-[#FAF7F2]/90 backdrop-blur-md px-3 sm:px-4 py-2">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
@@ -90,6 +105,20 @@ export default function AdminShell({ children }) {
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Finds an order from any page */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const q = new FormData(e.currentTarget).get("find").trim();
+                if (q) router.push(`/admin/orders?q=${encodeURIComponent(q)}`);
+              }}
+              className="relative hidden md:block"
+            >
+              <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6B6560]" />
+              <input name="find" type="search" placeholder="Find an order or buyer" aria-label="Find an order or buyer" className="h-9 w-60 pl-8 pr-2 rounded-lg border border-[#E8DDD0] bg-white text-sm" />
+            </form>
+            <InstallApp className="h-9 px-3 rounded-lg border border-[#E8DDD0] bg-white text-sm font-semibold inline-flex items-center gap-1.5" />
+
             {/* Quick Link to Store */}
             <Link
               href="/"
@@ -164,7 +193,7 @@ export default function AdminShell({ children }) {
           </div>
         </header>
 
-        <main className="p-4 sm:p-6 flex-1">{children}</main>
+        <main className="p-3 sm:p-4 flex-1">{children}</main>
       </div>
     </div>
   );

@@ -39,11 +39,11 @@ const qcMediaVaultSchema = new mongoose.Schema(
     },
     gpsLat: {
       type: Number,
-      default: 0,
+      required: true,
     },
     gpsLng: {
       type: Number,
-      default: 0,
+      required: true,
     },
     serverTimestamp: {
       type: Date,
@@ -58,6 +58,9 @@ const qcMediaVaultSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    // One-time capture session id: the unique index makes a session usable once.
+    captureNonce: { type: String, unique: true, sparse: true },
+    gpsAccuracyM: { type: Number, default: null },
     isLiveCapture: {
       type: Boolean,
       default: true,

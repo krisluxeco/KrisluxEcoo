@@ -1,5 +1,7 @@
 "use client";
 import Image from "next/image";
+import { sendQuote } from "@/lib/sendQuote";
+import OrderSuccessLinks from "@/components/OrderSuccessLinks";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -19,6 +21,8 @@ export default function QuoteCartPage() {
   const { status } = useSession();
   const { cartItems, removeFromCart, updateQuantity, clearCart, isLoaded, promoCode, discountPercentage, applyPromo, removePromo } = useCart();
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [trackingCode, setTrackingCode] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
   // Billing Details State
@@ -80,6 +84,7 @@ export default function QuoteCartPage() {
     }
     if (cartItems.length === 0) return;
     setSubmitting(true);
+    setSubmitError("");
 
     // 1. Track Quote Event
     fetch("/api/user/track-quote", { method: "POST" }).catch(() => {});
@@ -116,10 +121,7 @@ _Sent via KrisluxECO B2B Portal_`;
 
     // 3. Send Email via API
     try {
-      await fetch("/api/user/send-quote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const saved = await sendQuote({
           isMultiProduct: true,
           items: cartItems,
           companyName: form.companyName,
@@ -129,10 +131,12 @@ _Sent via KrisluxECO B2B Portal_`;
           phone: form.phone,
           address: form.address,
           additionalInfo: form.additionalInfo,
-        }),
       });
+      setTrackingCode(saved.trackingCode);
     } catch (err) {
-      console.error("Failed to send email", err);
+      setSubmitError(err.message);
+      setSubmitting(false);
+      return; // keep the cart so nothing is lost
     }
 
     setSubmitting(false);
@@ -170,6 +174,7 @@ _Sent via KrisluxECO B2B Portal_`;
             <p className="text-[#6B6560] leading-[1.8] font-light mb-10 text-sm md:text-base max-w-xl mx-auto">
               Thank you for your bulk inquiry. The details have been forwarded to our WhatsApp business line and email. An artisan partnerships manager will reach out shortly with finalized pricing and lead times.
             </p>
+            <div className="mb-8"><OrderSuccessLinks trackingCode={trackingCode} /></div>
             <Link
               href="/user/products"
               className="inline-flex items-center justify-center bg-[#1C1C1A] text-white hover:bg-[#C8A97A] px-10 py-5 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors"
@@ -362,6 +367,7 @@ _Sent via KrisluxECO B2B Portal_`;
                     )}
                   </div>
 
+                  {submitError && <p role="alert" className="mb-3 p-3 text-sm bg-rose-50 border border-rose-200 text-rose-800 rounded-lg">{submitError}</p>}
                   <button
                     type="submit"
                     disabled={submitting}

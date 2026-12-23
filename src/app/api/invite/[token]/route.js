@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import connectDb from "@/lib/db";
 import User from "@/models/user.model";
+import { VENDOR_ROLES } from "@/lib/roles";
 import { hashToken } from "@/lib/manufacturerAuth";
 
 const findInvitedUser = async (token) => {
@@ -10,7 +11,7 @@ const findInvitedUser = async (token) => {
   return User.findOne({
     inviteTokenHash: hashToken(token),
     inviteTokenExpires: { $gt: new Date() },
-    role: "manufacturer",
+    role: { $in: VENDOR_ROLES },
     isBlocked: { $ne: true },
   });
 };

@@ -20,7 +20,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Minus,
-  IndianRupee,
   ShoppingBag,
   MessageSquareText,
   Percent,
@@ -37,12 +36,10 @@ import {
   ChevronRight,
   Table2,
   BarChart3,
-  Inbox,
-  Palette,
-  Star,
   Users,
-  FileText,
 } from "lucide-react";
+
+import TodayBoard from "./TodayBoard";
 
 /* ------------------------------------------------------------------ */
 /* Design tokens — palette validated with the dataviz checker:         */
@@ -133,7 +130,7 @@ function Sparkline({ data, dataKey, color = C.s1 }) {
 
 function KpiTile({ icon: Icon, label, value, delta, deltaSuffix, hasPrev, spark, sparkKey, hint }) {
   return (
-    <div className="bg-white border border-[#ECE6DF] rounded-2xl p-4 sm:p-5 flex flex-col justify-between min-h-[138px] hover:shadow-[0_6px_24px_-12px_rgba(28,28,26,0.18)] transition-shadow">
+    <div className="bg-white border border-[#ECE6DF] rounded-2xl p-3.5 flex flex-col justify-between hover:shadow-[0_6px_24px_-12px_rgba(28,28,26,0.18)] transition-shadow">
       <div className="flex items-start justify-between gap-2">
         <p className="text-[12px] font-medium text-[#6B6560] leading-tight">{label}</p>
         <span className="p-1.5 rounded-lg bg-[#F4EFE6] text-[#4A6741]">
@@ -157,8 +154,8 @@ function KpiTile({ icon: Icon, label, value, delta, deltaSuffix, hasPrev, spark,
 function Card({ title, subtitle, action, children, className = "", table }) {
   const [showTable, setShowTable] = useState(false);
   return (
-    <section className={`bg-white border border-[#ECE6DF] rounded-2xl p-5 sm:p-6 flex flex-col ${className}`}>
-      <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-3 mb-4">
+    <section className={`bg-white border border-[#ECE6DF] rounded-xl p-4 flex flex-col ${className}`}>
+      <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-3 mb-3">
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold text-[#1C1C1A]">{title}</h2>
           {subtitle && <p className="text-xs text-[#9E9088] mt-0.5">{subtitle}</p>}
@@ -270,7 +267,7 @@ const axisProps = { stroke: C.axis, fontSize: 11, tickLine: false, axisLine: fal
 
 /* ------------------------------ main ------------------------------ */
 
-export default function AdminDashBoardClient({ data }) {
+export default function AdminDashBoardClient({ data, counts }) {
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -290,30 +287,21 @@ export default function AdminDashBoardClient({ data }) {
   const heatMax = Math.max(1, ...data.heatmap.rows.flatMap((r) => r.cells));
   const trafficTotal = data.trafficSources.reduce((a, b) => a + b.value, 0);
   const TRAFFIC_COLORS = { direct: C.s1, instagram: C.s2, linkedin: C.s3, other: C.s4 };
-  const att = data.attention;
-  const attention = [
-    { n: att.pendingQuotes, label: "quotes awaiting reply", href: "/admin/orders", icon: Inbox },
-    { n: att.unassigned, label: "confirmed orders without a workshop", href: "/admin/production?view=unassigned", icon: Factory },
-    { n: data.production.overdue, label: "overdue in production", href: "/admin/production?view=overdue", icon: AlertTriangle },
-    { n: att.pendingDesigns, label: "custom design requests", href: "/admin/custom-designs", icon: Palette },
-    { n: att.newLeads, label: "new B2B leads", href: "/admin/leads", icon: Users },
-    { n: att.pendingReviews, label: "reviews to moderate", href: "/admin/reviews", icon: Star },
-    { n: att.pendingCatalogs, label: "partner catalogues", href: "/admin/catalogs", icon: FileText },
-  ].filter((a) => a.n > 0);
-
+  // Reports open by themselves when a date range is in the address.
+  const [showReports, setShowReports] = useState(() => range.key !== "30d");
   const bucketWord = range.bucket === "hour" ? "hour" : range.bucket === "day" ? "day" : "month";
 
   return (
-    <div className="w-full pb-16 text-[#1C1C1A]">
-      {/* ---------------- Header + filters (one row) ---------------- */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 mb-6">
+    <div className="w-full pb-6 text-[#1C1C1A]">
+      <div className="space-y-4 mb-6">
+        <h1 className="text-2xl font-bold" style={{ fontFamily: serif }}>Dashboard</h1>
+        <TodayBoard counts={counts} />
+      </div>
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3 mb-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold" style={{ fontFamily: serif }}>
-            Business overview
-          </h1>
-          <p className="text-sm text-[#9E9088] mt-1 inline-flex items-center gap-1.5">
-            <Calendar size={14} /> {range.label} · {fmtDate(range.from)} – {fmtDate(range.to)}
-            {hasPrev && <span className="text-[#B5ABA0]">· compared with the previous {range.key === "custom" ? "period" : range.label.toLowerCase().replace("last ", "")}</span>}
+          <h2 className="font-semibold">Business figures</h2>
+          <p className="text-sm text-[#6B6560] inline-flex items-center gap-1.5">
+            <Calendar size={14} /> {range.label} · {fmtDate(range.from)} to {fmtDate(range.to)}
           </p>
         </div>
 
@@ -362,33 +350,13 @@ export default function AdminDashBoardClient({ data }) {
         </div>
       </div>
 
-      <div className={`space-y-5 transition-opacity ${isPending ? "opacity-60" : ""}`}>
-        {/* ---------------- Needs attention ---------------- */}
-        {attention.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {attention.map((a) => (
-              <Link
-                key={a.label}
-                href={a.href}
-                className="group inline-flex items-center gap-2 bg-white border border-[#ECE6DF] hover:border-[#C8A97A] rounded-full pl-2 pr-3 py-1.5 text-xs transition-colors"
-              >
-                <span className="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-[#1C1C1A] text-white text-[11px] font-semibold tabular-nums">
-                  {a.n}
-                </span>
-                <a.icon size={13} className="text-[#9E9088]" />
-                <span className="text-[#4A4540]">{a.label}</span>
-                <ChevronRight size={13} className="text-[#B5ABA0] group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            ))}
-          </div>
-        )}
-
+      <div className={`space-y-3 transition-opacity ${isPending ? "opacity-60" : ""}`}>
         {/* ---------------- Hero + KPIs ---------------- */}
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-4">
-          <div className="relative overflow-hidden rounded-2xl bg-[#1C1C1A] text-white p-6 flex flex-col justify-between min-h-[220px]">
+        <div className="grid grid-cols-1 xl:grid-cols-4 gap-3">
+          <div className="relative overflow-hidden rounded-2xl bg-[#1C1C1A] text-white p-4 flex flex-col justify-between">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-[#C8A97A]">Order value · {range.label}</p>
-              <p className="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight tabular-nums" style={{ fontFamily: serif }}>
+              <p className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight tabular-nums" style={{ fontFamily: serif }}>
                 {inr(kpis.revenue.value)}
               </p>
               <div className="mt-3 flex items-center gap-2">
@@ -418,7 +386,7 @@ export default function AdminDashBoardClient({ data }) {
             <div className="absolute -top-16 -right-16 h-48 w-48 rounded-full bg-[#4A6741]/40 blur-3xl pointer-events-none" />
           </div>
 
-          <div className="xl:col-span-3 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="xl:col-span-3 grid grid-cols-2 lg:grid-cols-4 gap-3">
             <KpiTile icon={ShoppingBag} label="Confirmed orders" value={num(kpis.orders.value)} delta={kpis.orders.delta} hasPrev={hasPrev} spark={s} sparkKey="orders" />
             <KpiTile icon={MessageSquareText} label="Enquiries (quotes)" value={num(kpis.enquiries.value)} delta={kpis.enquiries.delta} hasPrev={hasPrev} spark={s} sparkKey="enquiries" />
             <KpiTile icon={Percent} label="Quote → order conversion" value={`${kpis.conversion.value}%`} delta={kpis.conversion.delta} deltaSuffix=" pts" hasPrev={hasPrev} />
@@ -430,8 +398,12 @@ export default function AdminDashBoardClient({ data }) {
           </div>
         </div>
 
+        <button type="button" onClick={() => setShowReports((v) => !v)} aria-expanded={showReports} className="w-full h-10 rounded-xl border border-[#E8DDD0] bg-white hover:bg-[#FAF7F2] text-sm font-semibold inline-flex items-center justify-center gap-2">
+          <BarChart3 size={16} /> {showReports ? "Hide detailed reports" : "Show detailed reports"}
+        </button>
+        {showReports && <>
         {/* ---------------- Revenue trend + funnel ---------------- */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
           <Card
             className="xl:col-span-2"
             title="Order value over time"
@@ -617,7 +589,7 @@ export default function AdminDashBoardClient({ data }) {
 
         {/* ---------------- Production health ---------------- */}
         <Card
-          title="Production health"
+          title="Running orders"
           subtitle="All open confirmed orders right now"
           action={
             <Link href="/admin/production" className="inline-flex items-center gap-1 text-xs font-semibold text-[#4A6741] hover:underline">
@@ -630,7 +602,7 @@ export default function AdminDashBoardClient({ data }) {
               {[
                 { icon: Factory, label: "Open orders", value: num(data.production.open) },
                 { icon: AlertTriangle, label: "Overdue", value: num(data.production.overdue), warn: data.production.overdue > 0 },
-                { icon: Clock, label: "Avg. production time", value: data.production.avgProductionDays !== null ? `${data.production.avgProductionDays} d` : "—" },
+                { icon: Clock, label: "Avg. making time", value: data.production.avgProductionDays !== null ? `${data.production.avgProductionDays} d` : "—" },
                 { icon: CheckCircle2, label: "Finished on time", value: data.production.onTimeRate !== null ? `${data.production.onTimeRate}%` : "—" },
               ].map((t) => (
                 <div key={t.label} className={`rounded-xl border p-3.5 ${t.warn ? "border-rose-200 bg-rose-50/60" : "border-[#ECE6DF] bg-[#FCFAF7]"}`}>
@@ -661,7 +633,7 @@ export default function AdminDashBoardClient({ data }) {
               )}
             </div>
             <div>
-              <p className="text-xs font-semibold text-[#6B6560] mb-2">Workshop load</p>
+              <p className="text-xs font-semibold text-[#6B6560] mb-2">Manufacturer load</p>
               <RankedBars rows={data.workshopLoad} labelKey="name" valueKey="active" color={C.s1} format={(v) => `${v} active`} empty="No orders assigned" />
             </div>
           </div>
@@ -777,6 +749,7 @@ export default function AdminDashBoardClient({ data }) {
             </div>
           )}
         </Card>
+        </>}
       </div>
     </div>
   );

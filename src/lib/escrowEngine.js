@@ -1,79 +1,116 @@
 import EscrowLedger from "@/models/escrowLedger.model";
+import { stageIndex } from "@/lib/trackingStages";
+
+// This is a ledger of what is owed and paid. It does not move money: an admin
+// pays by bank and records the bank reference (UTR) when releasing a tranche.
 
 export const WEIGHT_VARIANCE_LIMIT = 0.025; // 2.5%
 
+const LABELS = ["PO accepted", "QC approved & picked up", "Buyer unboxing verified"];
+const TIERS = { SMALL_50_50: [50, 0, 50], BIG_50_25_25: [50, 25, 25] };
+
+export const isValidSplit = (s) =>
+  Array.isArray(s) &&
+  s.length === 3 &&
+  s.every((n) => Number.isFinite(n) && n >= 0 && n <= 100) &&
+  Math.abs(s.reduce((a, b) => a + b, 0) - 100) < 0.001;
+
 export function buildTrancheSchedule(tier = "SMALL_50_50", totalValue = 0, customSplits = null) {
   const value = Math.max(0, Number(totalValue) || 0);
-  if (tier === "BIG_50_25_25") {
-    return [
-      { trancheNumber: 1, label: "PO Acceptance (Upfront)", percentage: 50, amount: Math.round(value * 0.5) },
-      { trancheNumber: 2, label: "Live QC & 3PL Handover", percentage: 25, amount: Math.round(value * 0.25) },
-      { trancheNumber: 3, label: "Buyer Seal & Unboxing", percentage: 25, amount: Math.round(value * 0.25) },
-    ];
+  let pct = TIERS[tier];
+  if (tier === "CUSTOM") {
+    if (!isValidSplit(customSplits)) throw new Error("Custom split must be three percentages that total 100.");
+    pct = customSplits;
   }
-  if (tier === "CUSTOM" && Array.isArray(customSplits) && customSplits.length === 3) {
-    return customSplits.map((pct, idx) => ({
-      trancheNumber: idx + 1,
-      label: ["Tranche 1", "Tranche 2", "Tranche 3"][idx],
-      percentage: Number(pct) || 0,
-      amount: Math.round(value * ((Number(pct) || 0) / 100)),
-    }));
-  }
-  // Default SMALL_50_50
-  return [
-    { trancheNumber: 1, label: "PO Acceptance (Upfront)", percentage: 50, amount: Math.round(value * 0.5) },
-    { trancheNumber: 2, label: "Mandatory Live QC Gate", percentage: 0, amount: 0 },
-    { trancheNumber: 3, label: "Buyer Seal & Unboxing", percentage: 50, amount: Math.round(value * 0.5) },
-  ];
+  if (!pct) throw new Error("Unknown escrow tier");
+
+  // Work in paise and give rounding differences to the last paid tranche.
+  const totalPaise = Math.round(value * 100);
+  const last = pct.reduce((acc, p, i) => (p > 0 ? i : acc), 0);
+  const paise = pct.map((p) => Math.round((totalPaise * p) / 100));
+  paise[last] += totalPaise - paise.reduce((a, b) => a + b, 0);
+  return pct.map((percentage, i) => ({
+    trancheNumber: i + 1,
+    label: LABELS[i],
+    percentage,
+    amount: paise[i] / 100,
+  }));
 }
 
-export async function ensureOrderEscrow(order) {
-  const existing = await EscrowLedger.find({ orderId: order._id }).sort({ trancheNumber: 1 });
-  if (existing.length > 0) return existing;
+export const getTranches = (orderId) => EscrowLedger.find({ orderId }).sort({ trancheNumber: 1 }).lean();
 
-  const schedule = buildTrancheSchedule(order.escrowTier || "SMALL_50_50", order.totalOrderValue || 0);
-  const docs = await EscrowLedger.insertMany(
-    schedule.map((s) => ({
-      orderId: order._id,
-      ...s,
-      releaseStatus: "LOCKED",
+/** Writes the schedule. Only call while nothing has been unlocked yet. */
+export async function writeSchedule(order) {
+  const schedule = buildTrancheSchedule(order.escrowTier, order.vendorOrderValue, order.customSplits);
+  await EscrowLedger.bulkWrite(
+    schedule.map(({ trancheNumber, ...rest }) => ({
+      updateOne: {
+        filter: { orderId: order._id, trancheNumber },
+        update: { $set: rest, $setOnInsert: { releaseStatus: "LOCKED" } },
+        upsert: true,
+      },
     }))
   );
-  return docs;
+  return getTranches(order._id);
 }
 
-export async function unlockTranche(orderId, trancheNumber, autoRelease = false) {
-  const now = new Date();
-  return EscrowLedger.findOneAndUpdate(
-    { orderId, trancheNumber, releaseStatus: { $ne: "FROZEN_DISPUTE" } },
-    {
-      $set: {
-        releaseStatus: autoRelease ? "RELEASED" : "ELIGIBLE",
-        unlockedAt: now,
-        ...(autoRelease ? { releasedAt: now } : {}),
-      },
-    },
-    { new: true }
-  );
+/** Which tranches the order's recorded facts have earned. */
+export const earnedTranches = (order) => {
+  if (!order.poAcceptedAt) return [];
+  const earned = [1];
+  if (order.qcReview?.status === "APPROVED" && stageIndex(order.currentStage) >= stageIndex("dispatched")) earned.push(2);
+  if (order.buyerVerifiedAt) earned.push(3);
+  return earned;
+};
+
+/**
+ * Moves earned tranches LOCKED -> ELIGIBLE. Safe to call repeatedly: it never
+ * downgrades a RELEASED tranche and does nothing while an order is frozen.
+ */
+export async function syncEscrow(order) {
+  if (!order.disputeFrozen) {
+    const earned = earnedTranches(order);
+    if (earned.length) {
+      await EscrowLedger.updateMany(
+        { orderId: order._id, trancheNumber: { $in: earned }, percentage: { $gt: 0 }, releaseStatus: "LOCKED" },
+        { $set: { releaseStatus: "ELIGIBLE", unlockedAt: new Date() } }
+      );
+    }
+  }
+  return getTranches(order._id);
 }
 
 export async function freezeOrderEscrow(orderId) {
   return EscrowLedger.updateMany(
     { orderId, releaseStatus: { $in: ["LOCKED", "ELIGIBLE"] } },
-    { $set: { releaseStatus: "FROZEN_DISPUTE" } }
+    [{ $set: { statusBeforeFreeze: "$releaseStatus", releaseStatus: "FROZEN_DISPUTE" } }],
+    { updatePipeline: true }
+  );
+}
+
+export async function unfreezeOrderEscrow(orderId) {
+  return EscrowLedger.updateMany(
+    { orderId, releaseStatus: "FROZEN_DISPUTE" },
+    [
+      {
+        $set: {
+          releaseStatus: { $cond: [{ $eq: ["$statusBeforeFreeze", "ELIGIBLE"] }, "ELIGIBLE", "LOCKED"] },
+          statusBeforeFreeze: "",
+        },
+      },
+    ],
+    { updatePipeline: true }
   );
 }
 
 export function checkWeightVariance(declaredKg, verifiedKg) {
   const d = Number(declaredKg);
   const v = Number(verifiedKg);
-  if (!Number.isFinite(d) || d <= 0 || !Number.isFinite(v) || v <= 0) {
-    return { valid: true, variancePct: 0, exceeded: false };
-  }
+  if (!(d > 0) || !(v > 0)) return { checked: false, variancePct: 0, exceeded: false };
   const ratio = Math.abs(v - d) / d;
   return {
-    valid: ratio <= WEIGHT_VARIANCE_LIMIT,
+    checked: true,
     variancePct: Number((ratio * 100).toFixed(2)),
-    exceeded: ratio > WEIGHT_VARIANCE_LIMIT,
+    exceeded: ratio > WEIGHT_VARIANCE_LIMIT + 1e-9,
   };
 }

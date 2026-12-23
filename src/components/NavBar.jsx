@@ -8,6 +8,7 @@ import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion"
 import { useSession, signOut } from "next-auth/react";
 import { ShoppingCart, Heart, User, Phone, LogIn } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { homeForRole, profileForRole } from "@/lib/roles";
 import ContactSupportWidget from "@/components/ContactSupportWidget";
 
 const initialNavLinks = [
@@ -48,6 +49,11 @@ const initialNavLinks = [
         label: "Partners Overview",
         href: "/user/partners",
         desc: "Learn about our partnerships",
+      },
+      {
+        label: "Join as Manufacturer / Partner",
+        href: "/onboarding/kyc",
+        desc: "Submit business KYC and start receiving orders",
       },
       {
         label: "Manufacturer & Share Catalog",
@@ -514,7 +520,7 @@ export default function NavBar() {
 
               {status === "authenticated" ? (
                 <Link
-                  href={session.user.role === "admin" ? "/admin" : session.user.role === "manufacturer" ? "/manufacturer" : "/user/profile"}
+                  href={homeForRole(session.user.role) === "/" ? "/user/profile" : homeForRole(session.user.role)}
                   className="flex items-center gap-2 text-xs font-medium text-[#FAF8F5] hover:text-[#C29B5D] transition-colors py-1"
                   aria-label="User Profile Dashboard"
                 >
@@ -753,7 +759,7 @@ export default function NavBar() {
                         </Link>
                       )}
                       <Link
-                        href="/user/profile"
+                        href={profileForRole(session.user.role)}
                         onClick={() => setMobileOpen(false)}
                         className="text-sm font-medium text-[#0D140F] hover:text-[#C29B5D]"
                       >

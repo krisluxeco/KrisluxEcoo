@@ -1,17 +1,15 @@
 "use client";
 
-import { Suspense, useState, useEffect, useCallback, useRef } from "react";
+import { Suspense, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {
   Factory,
-  Search,
   Plus,
   Truck,
   CheckCircle2,
   RefreshCw,
   Eye,
-  X,
   Copy,
   Check,
   Mail,
@@ -22,33 +20,32 @@ import {
   MessageCircle,
   Users,
   Package,
+  ArrowLeft,
+  Map as MapIcon,
   ChevronLeft,
   ChevronRight,
-  Info,
   FileText,
   Settings2,
   Loader2,
   ExternalLink,
 } from "lucide-react";
-import { STAGE_ORDER, STAGE_INFO, stageIndex } from "@/lib/trackingStages";
+import { STAGE_ORDER, STAGE_INFO, historyTitle, stageIndex } from "@/lib/trackingStages";
 import { COURIERS, findCourier, buildTrackingUrl } from "@/lib/couriers";
 import MasterClockBadge from "@/components/MasterClockBadge";
 import SlaCountdown from "@/components/SlaCountdown";
+import OrderControls, { NextStepBanner, adminNextStep, canDispatch } from "@/components/admin/OrderControls";
+import ShipmentMap from "@/components/admin/ShipmentMap";
 import RegionalTrackingMap from "@/components/RegionalTrackingMap";
+import { usePolling } from "@/lib/useServerClock";
+import { Chips, FilterBar, Modal, PageHead, periodDates, whatsappUrl } from "@/components/admin/ui";
 
 /* ----------------------------- constants ----------------------------- */
 
-const VIEWS = [
-  { key: "open", label: "Open" },
-  { key: "custom_designs", label: "Custom designs" },
-  { key: "unassigned", label: "Unassigned" },
-  { key: "in_production", label: "In production" },
-  { key: "ready", label: "Ready to dispatch" },
-  { key: "shipped", label: "Shipped" },
-  { key: "delivered", label: "Delivered" },
-  { key: "overdue", label: "Overdue" },
-  { key: "all", label: "All" },
-];
+// Lists that need the admin, in the order the work happens.
+const NEEDS = [["disputes", "Problems"], ["overdue", "Late"], ["unassigned", "No manufacturer"], ["terms", "Set payment terms"], ["waiting_accept", "Not accepted yet"], ["qc_review", "Approve quality"], ["invoice_due", "Issue invoice"], ["payout_due", "Pay manufacturer"], ["verify_pending", "Buyer not checked"]];
+const STEPS = [["open", "All running"], ["received", "Approved"], ["in_production", "Being made"], ["ready", "Packed"], ["shipped", "On the way"], ["delivered", "Delivered"], ["success", "Successful"], ["all", "All orders"]];
+const VIEWS = [...NEEDS, ...STEPS].map(([key]) => key).concat("custom_designs");
+const FILTERS = { q: "", maker: "", type: "", period: "", from: "", to: "", sort: "updated" };
 
 const STAGE_TONE = {
   order_received: "bg-slate-100 text-slate-700",
@@ -94,9 +91,12 @@ const isOverdue = (o) =>
   o.targetCompletionDate &&
   stageIndex(o.currentStage || "order_received") < stageIndex("packed") &&
   new Date(o.targetCompletionDate).setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0);
+// Self-registered partners have a company name, invited ones a manufacturer name.
+const vendorName = (m) => m.companyName || m.workshopDetails?.workshopName || `${m.firstName} ${m.lastName}`;
+const isNew = (m) => m.kyc === "approved" && m.approvedAt && Date.now() - new Date(m.approvedAt) < 7 * 86400000;
 const workshopLabel = (m) =>
-  `${m.workshopDetails?.workshopName || `${m.firstName} ${m.lastName}`}${
-    m.isBlocked ? " (blocked)" : m.accountState !== "active" ? " (not activated)" : ""
+  `${vendorName(m)}${
+    m.isBlocked ? " (blocked)" : m.kyc !== "approved" ? " (KYC not approved)" : m.accountState !== "active" ? " (not activated)" : ""
   }`;
 
 /* ----------------------------- small UI ------------------------------ */
@@ -118,27 +118,6 @@ function Section({ title, id, children }) {
       <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#9E9088]">{title}</h4>
       {children}
     </section>
-  );
-}
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/40" onMouseDown={onClose}>
-      <div
-        className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl border border-[#E8DDD0]"
-        onMouseDown={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-      >
-        <div className="px-6 py-4 border-b border-[#F0E9DF] flex items-center justify-between sticky top-0 bg-white">
-          <h3 className="font-semibold text-[#1C1C1A]">{title}</h3>
-          <button onClick={onClose} className="text-[#9E9088] hover:text-[#1C1C1A]" aria-label="Close">
-            <X size={18} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
   );
 }
 
@@ -208,6 +187,28 @@ function Pagination({ page, totalPages, total, limit, onPage, onLimit }) {
   );
 }
 
+/** The one button that moves this order forward. */
+function NextAction({ o, manufacturers, open, dispatch, deliver }) {
+  const stage = o.currentStage || "order_received";
+  const main = `${btnSmall} bg-[#4A6741] hover:bg-[#3d5636] text-white`;
+  const go = (label) => <button onClick={open} className={main}>{label}</button>;
+  const wa = (label, phone, text) => <a href={whatsappUrl(phone, text)} target="_blank" rel="noopener noreferrer" className={main}><MessageCircle size={14} /> {label}</a>;
+  if (o.disputeFrozen && o.disputeOutcome !== "VENDOR_FAULT") return <button onClick={open} className={`${btnSmall} bg-rose-700 text-white`}>Solve problem</button>;
+  if (stage === "order_received" && !o.poAcceptedAt) {
+    if (!(o.vendorOrderValue > 0)) return go("Set terms");
+    if (!o.assignedManufacturer) return go("Assign");
+    const m = manufacturers.find((x) => x._id === o.assignedManufacturer._id);
+    return m?.mobile ? wa("Remind", m.mobile, `Hello ${m.firstName}, purchase order ${o.manufacturerPoCode} is waiting for you. Please open your KrisluxECO account and accept it: ${window.location.origin}/manufacturer`) : null;
+  }
+  if (o.qcReview?.status === "PENDING" && stageIndex(stage) < stageIndex("dispatched")) return go("Check quality");
+  if (stage === "packed" && canDispatch(o)) return <button onClick={dispatch} className={main}><Truck size={14} /> Send</button>;
+  if (stage === "dispatched") return <button onClick={deliver} className={main}><CheckCircle2 size={14} /> Delivered</button>;
+  if (o.payoutDue) return go("Pay manufacturer");
+  if (stage === "delivered" && o.poAcceptedAt && !o.buyerVerifiedAt && o.userId) return wa("Ask buyer", o.customerDetails?.phone, `Hello ${o.customerDetails?.contactPerson || ""}, please check your KrisluxECO delivery ${o.trackingCode} here before opening the carton: ${window.location.origin}/user/orders/${o._id}/verify`);
+  if (o.poAcceptedAt && !o.invoiceNumber && stageIndex(stage) >= stageIndex("packed")) return go("Issue invoice");
+  return null;
+}
+
 /* ------------------------------ page -------------------------------- */
 
 function ProductionBoard() {
@@ -216,20 +217,21 @@ function ProductionBoard() {
   const sp = useSearchParams();
 
   // All filters live in the URL, so every view is a shareable / bookmarkable link.
-  const tab = sp.get("tab") === "workshops" ? "workshops" : "orders";
-  const view = VIEWS.some((v) => v.key === sp.get("view")) ? sp.get("view") : "open";
-  const q = sp.get("q") || "";
+  const tab = ["manufacturers", "map"].includes(sp.get("tab")) ? sp.get("tab") : "orders";
+  const view = VIEWS.includes(sp.get("view")) ? sp.get("view") : "open";
+  const f = Object.fromEntries(Object.entries(FILTERS).map(([k, d]) => [k, sp.get(k) || d]));
+  const range = periodDates(f);
   const page = Math.max(1, parseInt(sp.get("page"), 10) || 1);
-  const limit = [10, 20, 50].includes(Number(sp.get("limit"))) ? Number(sp.get("limit")) : 10;
+  const limit = [10, 20, 50].includes(Number(sp.get("limit"))) ? Number(sp.get("limit")) : 20;
   const openId = sp.get("order");
   const dispatchId = sp.get("dispatch");
 
   const [orders, setOrders] = useState([]);
   const [manufacturers, setManufacturers] = useState([]);
+  const [carriers, setCarriers] = useState([]);
   const [counts, setCounts] = useState({});
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0, limit: 10 });
   const [loading, setLoading] = useState(true);
-  const [searchText, setSearchText] = useState(q);
   const [toast, setToast] = useState(null);
   const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState("");
@@ -241,13 +243,15 @@ function ProductionBoard() {
   const [submitting, setSubmitting] = useState(false);
   const [inviteResult, setInviteResult] = useState(null);
 
-  const drawerOrder = openId ? orders.find((o) => o._id === openId) || null : null;
-  const dispatchOrder = dispatchId ? orders.find((o) => o._id === dispatchId) || null : null;
+  const [pinned, setPinned] = useState(null);
+  const findOrder = (id) => (id ? orders.find((o) => o._id === id) || (pinned?._id === id ? pinned : null) : null);
+  const drawerOrder = findOrder(openId);
+  const dispatchOrder = findOrder(dispatchId);
 
   const setParams = useCallback(
     (patch) => {
       const next = new URLSearchParams(sp.toString());
-      const defaults = { page: "1", view: "open", tab: "orders", limit: "10" };
+      const defaults = { page: "1", view: "open", tab: "orders", limit: "20", sort: "updated" };
       Object.entries(patch).forEach(([k, v]) => {
         const val = v === null || v === undefined ? "" : String(v);
         if (!val || defaults[k] === val) next.delete(k);
@@ -259,20 +263,6 @@ function ProductionBoard() {
     [sp, router, pathname]
   );
 
-  // Debounced search → URL
-  const firstRender = useRef(true);
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    const t = setTimeout(() => {
-      if (searchText.trim() !== q) setParams({ q: searchText.trim(), page: 1 });
-    }, 350);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchText]);
-
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3800);
@@ -283,24 +273,32 @@ function ProductionBoard() {
     async (showSpinner = true) => {
       if (showSpinner) setLoading(true);
       try {
-        const params = new URLSearchParams({ page: String(page), limit: String(limit), view, q });
+        const params = new URLSearchParams({ page: String(page), limit: String(limit), view, q: f.q, maker: f.maker, type: f.type, from: range.from, to: range.to, sort: f.sort });
         const res = await fetch(`/api/admin/production?${params}`, { cache: "no-store" });
         const data = await res.json();
         if (res.ok && data.success) {
-          setOrders(data.orders || []);
+          let list = data.orders || [];
+          setOrders(list);
+          // Keep the open order available even when it is not on this page,
+          // e.g. from an email link or after an action moved it to another view.
+          if (openId && !list.some((o) => o._id === openId)) {
+            const one = await fetch(`/api/admin/production?view=all&order=${encodeURIComponent(openId)}`, { cache: "no-store" }).then((r) => r.json());
+            setPinned(one.orders?.[0] || null);
+          } else setPinned(null);
           setManufacturers(data.manufacturers || []);
+          setCarriers(data.carriers || []);
           setCounts(data.counts || {});
           setPagination(data.pagination);
         } else {
-          showToast(data.message || "Failed to load production data", "error");
+          showToast(data.message || "Failed to load orders", "error");
         }
       } catch {
-        showToast("Network error while loading production data", "error");
+        showToast("Network error while loading orders", "error");
       } finally {
         setLoading(false);
       }
     },
-    [page, limit, view, q]
+    [page, limit, view, f.q, f.maker, f.type, f.sort, range.from, range.to, openId]
   );
 
   useEffect(() => {
@@ -313,6 +311,10 @@ function ProductionBoard() {
       cancelled = true;
     };
   }, [loadData]);
+
+  // Pick up new approvals and partner updates without a manual refresh.
+  const refreshQuietly = useCallback(() => loadData(false), [loadData]);
+  usePolling(refreshQuietly, 45000);
 
   const copy = async (text, key) => {
     try {
@@ -335,6 +337,7 @@ function ProductionBoard() {
       const data = await res.json();
       if (res.ok && data.success) {
         setOrders((prev) => prev.map((o) => (o._id === quoteId ? data.order : o)));
+        setPinned((p) => (p?._id === quoteId ? data.order : p));
         showToast(successMsg + (data.notified ? " · customer emailed" : ""));
         loadData(false); // refresh counts
         return true;
@@ -358,7 +361,7 @@ function ProductionBoard() {
   const openDispatch = (o) => setParams({ dispatch: o._id });
   const closeDispatch = useCallback(() => setParams({ dispatch: null }), [setParams]);
 
-  /* ---------------------------- workshops --------------------------- */
+  /* ---------------------------- manufacturers --------------------------- */
   const handleCreateManufacturer = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -382,7 +385,7 @@ function ProductionBoard() {
         setNewMfr(EMPTY_MFR);
         loadData(false);
       } else {
-        setFormError(data.message || "Failed to create workshop");
+        setFormError(data.message || "Failed to create manufacturer");
       }
     } catch {
       setFormError("Network error");
@@ -413,7 +416,7 @@ function ProductionBoard() {
             emailSent: data.emailSent,
             isResend: true,
           });
-        } else showToast(action === "block" ? "Workshop blocked" : "Workshop unblocked");
+        } else showToast(action === "block" ? "Manufacturer blocked" : "Manufacturer unblocked");
       } else showToast(data.message || "Action failed", "error");
     } catch {
       showToast("Network error", "error");
@@ -423,7 +426,7 @@ function ProductionBoard() {
   };
 
   const whatsappHref = (r) => {
-    const text = `Hello ${r.name}, your KrisluxECO Artisan Workshop account is ready. Set your password here (valid 48 hours): ${r.inviteUrl}`;
+    const text = `Hello ${r.name}, your KrisluxECO Artisan Manufacturer account is ready. Set your password here (valid 48 hours): ${r.inviteUrl}`;
     const digits = (r.mobile || "").replace(/\D/g, "");
     const phone = digits.length === 10 ? `91${digits}` : digits;
     return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
@@ -436,7 +439,7 @@ function ProductionBoard() {
 
   /* ------------------------------ render ----------------------------- */
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5 text-[#1C1C1A]">
+    <div className="w-full space-y-3 text-[#1C1C1A]">
       {toast && (
         <div
           role="status"
@@ -449,125 +452,80 @@ function ProductionBoard() {
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold">Production</h1>
-          <p className="text-sm text-[#6B6560] mt-1">Assign confirmed orders to workshops, follow progress and dispatch to customers.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => loadData(true)} className={btnGhost} aria-label="Refresh">
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          </button>
-          <button
-            onClick={() => {
-              setFormError("");
-              setShowAdd(true);
-            }}
-            className={btnPrimary}
-          >
-            <Plus size={16} /> Add workshop
-          </button>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm text-[#6B6560] bg-white border border-[#E8DDD0] rounded-xl px-4 py-3">
-        <div className="flex items-start gap-2.5">
-          <Info size={16} className="text-[#4A6741] shrink-0 mt-0.5" />
-          <p>
-            Only <strong className="text-[#1C1C1A]">confirmed orders</strong> appear here. New quotes stay in{" "}
-            <Link href="/admin/orders" className="text-[#4A6741] font-medium underline underline-offset-2">
-              Orders &amp; Quotes
-            </Link>{" "}
-            — change a quote to <strong className="text-[#1C1C1A]">Approved</strong> there and it moves to this board.
-          </p>
-        </div>
-        <MasterClockBadge />
-      </div>
+      {!drawerOrder && (
+      <>
+      <PageHead title="Running Orders" text="Give approved orders to a manufacturer, follow the work and send them to the buyer.">
+        <span className="hidden lg:block"><MasterClockBadge /></span>
+        <button onClick={() => loadData(true)} className={btnGhost} aria-label="Refresh">
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+        </button>
+        <button onClick={() => { setFormError(""); setShowAdd(true); }} className={btnPrimary}>
+          <Plus size={16} /> Add manufacturer
+        </button>
+      </PageHead>
 
       {/* Tabs */}
-      <div className="flex items-center gap-6 border-b border-[#E8DDD0]">
+      <div className="flex items-center gap-4 sm:gap-6 border-b border-[#E8DDD0] overflow-x-auto">
         {[
           { key: "orders", label: "Orders", count: counts.all, icon: Package },
-          { key: "workshops", label: "Workshops", count: manufacturers.length, icon: Users },
+          { key: "map", label: "Shipment map", count: counts.shipped, icon: MapIcon },
+          { key: "manufacturers", label: "Manufacturers", count: manufacturers.length, icon: Users },
         ].map((t) => (
           <button
             key={t.key}
             onClick={() => setParams({ tab: t.key, order: null })}
-            className={`inline-flex items-center gap-2 pb-3 -mb-px text-sm font-semibold border-b-2 transition-colors ${
+            className={`inline-flex items-center gap-2 pb-2 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === t.key ? "border-[#4A6741] text-[#4A6741]" : "border-transparent text-[#9E9088] hover:text-[#1C1C1A]"
             }`}
           >
-            <t.icon size={16} /> {t.label}
+            <t.icon size={16} className="hidden sm:block" /> {t.label}
             {t.count !== undefined && <span className="text-xs bg-[#F4EFE6] text-[#6B6560] px-2 py-0.5 rounded-full">{t.count}</span>}
           </button>
         ))}
       </div>
 
+      {tab === "map" && <ShipmentMap onOpen={openDrawer} />}
+
       {tab === "orders" && (
         <>
-          {/* Filters */}
-          <div className="flex flex-col xl:flex-row xl:items-center gap-3">
-            <div className="flex flex-wrap gap-2">
-              {VIEWS.map((v) => {
-                const active = view === v.key;
-                const warn = (v.key === "overdue" || v.key === "unassigned") && counts[v.key] > 0;
-                return (
-                  <button
-                    key={v.key}
-                    onClick={() => setParams({ view: v.key, page: 1 })}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-                      active ? "bg-[#1C1C1A] border-[#1C1C1A] text-white" : "bg-white border-[#E8DDD0] text-[#6B6560] hover:border-[#1C1C1A]/40"
-                    }`}
-                  >
-                    {v.label}
-                    <span className={`px-1.5 rounded-full text-[10px] ${active ? "bg-white/20" : warn ? "bg-rose-100 text-rose-700" : "bg-[#F4EFE6]"}`}>
-                      {counts[v.key] ?? 0}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="relative xl:ml-auto xl:w-80">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9088]" />
-              <input
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search tracking ID, customer, product…"
-                className={`${input} pl-9`}
-              />
-            </div>
+          <div className="space-y-2">
+            <div className="sm:flex items-start gap-2"><span className="block w-20 shrink-0 text-sm text-[#6B6560] sm:pt-1.5 mb-1">Step</span><Chips label="Step" value={view} onChange={(v) => setParams({ view: v, page: 1 })} items={STEPS.map(([k, t]) => [k, t, counts[k] ?? 0])} /></div>
+            {NEEDS.some(([k]) => counts[k] > 0 || k === view) && <div className="sm:flex items-start gap-2"><span className="block w-20 shrink-0 text-sm text-[#6B6560] sm:pt-1.5 mb-1">Needs you</span><Chips label="Needs you" value={view} onChange={(v) => setParams({ view: v === view ? "open" : v, page: 1 })} items={NEEDS.filter(([k]) => counts[k] > 0 || k === view).map(([k, t]) => [k, t, counts[k] ?? 0, true])} /></div>}
           </div>
+          <FilterBar f={f} set={(patch) => setParams({ ...patch, page: 1 })} dates total={pagination.total} search="Order ID, buyer, phone, product or invoice"
+            selects={[
+              ["maker", "Manufacturer", [["", "All manufacturers"], ...manufacturers.map((m) => [m._id, vendorName(m)])]],
+              ["type", "Order type", [["", "All types"], ["quote", "Bulk order"], ["custom_design", "Custom design"]]],
+            ]}
+            sort={[["updated", "Latest change"], ["newest", "Newest first"], ["oldest", "Oldest first"], ["value", "Highest value"]]} />
 
           {/* Table */}
           <div className="bg-white border border-[#E8DDD0] rounded-xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm min-w-[980px]">
+              <table className="w-full text-sm min-w-[820px]">
                 <thead className="bg-[#FAF7F2] text-[11px] uppercase tracking-wider text-[#9E9088] border-b border-[#E8DDD0]">
                   <tr>
-                    <th className="text-left font-semibold px-4 py-3">Order</th>
-                    <th className="text-left font-semibold px-4 py-3">Customer</th>
-                    <th className="text-left font-semibold px-4 py-3">Items</th>
-                    <th className="text-left font-semibold px-4 py-3 w-56">Workshop</th>
-                    <th className="text-left font-semibold px-4 py-3 w-44">Progress</th>
-                    <th className="text-left font-semibold px-4 py-3">Target</th>
-                    <th className="text-right font-semibold px-4 py-3">Action</th>
+                    <th className="text-left font-semibold px-3 py-2">Order</th>
+                    <th className="text-left font-semibold px-3 py-2">Product</th>
+                    <th className="text-left font-semibold px-3 py-2 w-56">Manufacturer</th>
+                    <th className="text-left font-semibold px-3 py-2 w-64">What is next</th>
+                    <th className="text-right font-semibold px-3 py-2">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F0E9DF]">
                   {loading && orders.length === 0 ? (
                     [0, 1, 2, 3].map((i) => (
                       <tr key={i}>
-                        <td colSpan={7} className="px-4 py-4">
+                        <td colSpan={5} className="px-4 py-4">
                           <div className="h-10 bg-[#FAF7F2] rounded-lg animate-pulse" />
                         </td>
                       </tr>
                     ))
                   ) : orders.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-4 py-14 text-center text-[#9E9088]">
+                      <td colSpan={5} className="px-4 py-14 text-center text-[#6B6560]">
                         <Factory size={28} className="mx-auto mb-2 opacity-40" />
-                        {q ? `No orders match “${q}”.` : "No orders in this view."}
+                        {f.q || f.maker || f.type || f.period ? "No orders match these filters." : <>No orders here. New orders appear after you approve them in <Link href="/admin/orders" className="text-[#4A6741] font-semibold underline">Orders &amp; Quotes</Link>.</>}
                       </td>
                     </tr>
                   ) : (
@@ -579,7 +537,7 @@ function ProductionBoard() {
                       const overdue = isOverdue(o);
                       return (
                         <tr key={o._id} className={`hover:bg-[#FCFAF7] ${rowBusy ? "opacity-60" : ""}`}>
-                          <td className="px-4 py-3.5 whitespace-nowrap">
+                          <td className="px-3 py-2.5 whitespace-nowrap">
                             <div className="flex items-center gap-1">
                               <button onClick={() => openDrawer(o._id)} className="font-mono font-semibold text-[#4A6741] hover:underline">
                                 {o.trackingCode}
@@ -588,15 +546,10 @@ function ProductionBoard() {
                                 {copied === o._id ? <Check size={13} className="text-[#4A6741]" /> : <Copy size={13} />}
                               </button>
                             </div>
-                            <span className="text-xs text-[#9E9088]">{fmtDate(o.createdAt)}</span>
+                            <p className="font-medium truncate max-w-[200px]">{o.customerDetails?.companyName || o.customerDetails?.contactPerson || "-"}</p>
+                            <span className="text-xs text-[#6B6560]">{fmtDate(o.createdAt)}</span>
                           </td>
-                          <td className="px-4 py-3.5">
-                            <p className="font-medium truncate max-w-[180px]">{o.customerDetails?.companyName || o.customerDetails?.contactPerson || "—"}</p>
-                            <p className="text-xs text-[#9E9088] truncate max-w-[180px]">
-                              {o.customerDetails?.companyName ? o.customerDetails?.contactPerson : o.customerDetails?.email}
-                            </p>
-                          </td>
-                          <td className="px-4 py-3.5">
+                          <td className="px-3 py-2.5">
                             <div className="flex items-center gap-1.5">
                               <p className="truncate max-w-[200px]" title={o.items?.map((i) => `${i.quantity}× ${i.productName}`).join("\n")}>
                                 {o.items?.[0]?.productName}
@@ -618,55 +571,38 @@ function ProductionBoard() {
                               </p>
                             )}
                           </td>
-                          <td className="px-4 py-3.5">
+                          <td className="px-3 py-2.5">
                             <select
                               value={o.assignedManufacturer?._id || ""}
-                              disabled={rowBusy || sIdx >= stageIndex("dispatched")}
+                              disabled={rowBusy || sIdx >= stageIndex("packed")}
                               onChange={(e) =>
-                                patchOrder(o._id, { assignedManufacturer: e.target.value || null }, e.target.value ? "Workshop assigned" : "Workshop removed")
+                                patchOrder(o._id, { assignedManufacturer: e.target.value || null }, e.target.value ? "Manufacturer assigned" : "Manufacturer removed")
                               }
                               className={`w-full text-xs rounded-lg px-2.5 py-2 border cursor-pointer disabled:cursor-default disabled:bg-[#FAF7F2] ${
                                 o.assignedManufacturer ? "bg-white border-[#E8DDD0]" : "bg-rose-50 border-rose-200 text-rose-700"
                               }`}
                             >
-                              <option value="">— Assign workshop —</option>
+                              <option value="">— Assign manufacturer —</option>
                               {manufacturers.map((m) => (
-                                <option key={m._id} value={m._id} disabled={m.isBlocked}>
+                                <option key={m._id} value={m._id} disabled={m.isBlocked || m.kyc !== "approved"}>
                                   {workshopLabel(m)}
                                 </option>
                               ))}
                             </select>
                           </td>
-                          <td className="px-4 py-3.5">
+                          <td className="px-3 py-2.5">
                             <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full ${STAGE_TONE[stage]}`}>
                               {STAGE_INFO[stage]?.label}
                             </span>
+                            {overdue && <span className="ml-2 text-xs font-semibold text-rose-700">Late</span>}
                             <StageBar stage={stage} />
+                            <p className={`text-xs leading-snug mt-1.5 whitespace-normal ${o.disputeFrozen ? "text-rose-700 font-medium" : "text-[#6B6560]"}`}>{adminNextStep(o)}</p>
                           </td>
-                          <td className="px-4 py-3.5 whitespace-nowrap">
-                            {o.targetCompletionDate ? (
-                              <span className={overdue ? "text-rose-600 font-medium" : ""}>
-                                {fmtDate(o.targetCompletionDate)}
-                                {overdue && <span className="block text-[11px]">Overdue</span>}
-                              </span>
-                            ) : (
-                              <span className="text-[#B5ABA0]">Not set</span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          <td className="px-3 py-2.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-2">
-                              {stage === "packed" && (
-                                <button onClick={() => openDispatch(o)} className={`${btnSmall} bg-[#4A6741] hover:bg-[#3d5636] text-white`}>
-                                  <Truck size={14} /> Dispatch
-                                </button>
-                              )}
-                              {stage === "dispatched" && (
-                                <button onClick={() => markDelivered(o)} className={`${btnSmall} bg-emerald-600 hover:bg-emerald-700 text-white`}>
-                                  <CheckCircle2 size={14} /> Delivered
-                                </button>
-                              )}
+                              <NextAction o={o} manufacturers={manufacturers} open={() => openDrawer(o._id)} dispatch={() => openDispatch(o)} deliver={() => markDelivered(o)} />
                               <button onClick={() => openDrawer(o._id)} className={`${btnSmall} border border-[#E8DDD0] hover:border-[#1C1C1A]/40 bg-white`}>
-                                <Settings2 size={14} /> Manage
+                                <Settings2 size={14} /> Open
                               </button>
                             </div>
                           </td>
@@ -689,25 +625,25 @@ function ProductionBoard() {
         </>
       )}
 
-      {tab === "workshops" && (
+      {tab === "manufacturers" && (
         <div className="bg-white border border-[#E8DDD0] rounded-xl shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm min-w-[860px]">
               <thead className="bg-[#FAF7F2] text-[11px] uppercase tracking-wider text-[#9E9088] border-b border-[#E8DDD0]">
                 <tr>
-                  <th className="text-left font-semibold px-4 py-3">Workshop</th>
-                  <th className="text-left font-semibold px-4 py-3">Supervisor</th>
-                  <th className="text-left font-semibold px-4 py-3">Account</th>
-                  <th className="text-left font-semibold px-4 py-3">Active orders</th>
-                  <th className="text-left font-semibold px-4 py-3">Last login</th>
-                  <th className="text-right font-semibold px-4 py-3">Actions</th>
+                  <th className="text-left font-semibold px-3 py-2">Manufacturer</th>
+                  <th className="text-left font-semibold px-3 py-2">Contact person</th>
+                  <th className="text-left font-semibold px-3 py-2">Account</th>
+                  <th className="text-left font-semibold px-3 py-2">Active orders</th>
+                  <th className="text-left font-semibold px-3 py-2">Last login</th>
+                  <th className="text-right font-semibold px-3 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0E9DF]">
                 {wsRows.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-14 text-center text-[#9E9088]">
-                      {loading ? "Loading…" : "No workshops yet — click “Add workshop” to invite your first manufacturer."}
+                      {loading ? "Loading…" : "No manufacturers yet. Press “Add manufacturer” to invite one, or approve one in KYC Approvals."}
                     </td>
                   </tr>
                 ) : (
@@ -716,25 +652,31 @@ function ProductionBoard() {
                     const rowBusy = busy === m._id;
                     return (
                       <tr key={m._id} className={`hover:bg-[#FCFAF7] ${rowBusy ? "opacity-60" : ""}`}>
-                        <td className="px-4 py-3.5">
-                          <p className="font-medium">{m.workshopDetails?.workshopName || "—"}</p>
+                        <td className="px-3 py-2.5">
+                          <p className="font-medium">
+                            {vendorName(m)}
+                            {isNew(m) && <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-[#4A6741] text-white">New</span>}
+                          </p>
                           <p className="text-xs text-[#9E9088]">
                             {[m.workshopDetails?.artisanCluster, m.workshopDetails?.specialization].filter(Boolean).join(" · ")}
                           </p>
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-3 py-2.5">
                           <p>{m.firstName} {m.lastName}</p>
                           <p className="text-xs text-[#9E9088]">{m.email}{m.mobile ? ` · ${m.mobile}` : ""}</p>
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-3 py-2.5">
                           <span className={`text-xs px-2 py-1 rounded-full border ${badge.cls}`}>{badge.label}</span>
+                          <Link href="/admin/kyc" className={`block text-xs mt-1.5 hover:underline ${m.kyc === "approved" ? "text-emerald-700" : "text-amber-800"}`}>
+                            {{ approved: `KYC approved · ${m.maskedCode}`, review: "KYC to review", rejected: "KYC sent back", suspended: "KYC suspended", not_submitted: "KYC not submitted" }[m.kyc]}
+                          </Link>
                           {m.accountState === "invited" && m.inviteTokenExpires && (
                             <p className="text-[11px] text-[#9E9088] mt-1">expires {fmtDateTime(m.inviteTokenExpires)}</p>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 font-semibold">{m.activeOrders}</td>
-                        <td className="px-4 py-3.5 text-[#6B6560]">{m.lastLogin ? fmtDate(m.lastLogin) : "Never"}</td>
-                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <td className="px-3 py-2.5 font-semibold">{m.activeOrders}</td>
+                        <td className="px-3 py-2.5 text-[#6B6560]">{m.lastLogin ? fmtDate(m.lastLogin) : "Never"}</td>
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-2">
                             {!m.isBlocked && (
                               <button disabled={rowBusy} onClick={() => manufacturerAction(m, "resend_invite")} className={`${btnSmall} border border-[#E8DDD0] bg-white hover:bg-[#FAF7F2]`}>
@@ -763,13 +705,18 @@ function ProductionBoard() {
         </div>
       )}
 
+      </>
+      )}
+
       {drawerOrder && (
-        <OrderModal
+        <OrderPage
           key={drawerOrder._id}
           order={drawerOrder}
           manufacturers={manufacturers}
           busy={busy === drawerOrder._id}
           onClose={closeDrawer}
+          carriers={carriers}
+          onChanged={() => loadData(false)}
           onPatch={patchOrder}
           onDelivered={markDelivered}
           onDispatch={openDispatch}
@@ -787,7 +734,7 @@ function ProductionBoard() {
       )}
 
       {showAdd && (
-        <Modal title="Add manufacturer workshop" onClose={() => setShowAdd(false)}>
+        <Modal title="Add manufacturer manufacturer" onClose={() => setShowAdd(false)}>
           <form onSubmit={handleCreateManufacturer} className="p-6 space-y-4">
             <p className="text-xs text-[#6B6560] bg-[#FAF7F2] border border-[#E8DDD0] rounded-lg p-3">
               We&apos;ll email the supervisor a secure link to set their own password. You&apos;ll also get the link to share on WhatsApp.
@@ -812,7 +759,7 @@ function ProductionBoard() {
                 <input value={newMfr.mobile} onChange={(e) => setNewMfr({ ...newMfr, mobile: e.target.value })} className={input} placeholder="9876543210" />
               </label>
               <label className="text-xs text-[#6B6560] space-y-1">
-                <span>Workshop name</span>
+                <span>Manufacturer name</span>
                 <input value={newMfr.workshopName} onChange={(e) => setNewMfr({ ...newMfr, workshopName: e.target.value })} className={input} />
               </label>
               <label className="text-xs text-[#6B6560] space-y-1">
@@ -836,7 +783,7 @@ function ProductionBoard() {
       )}
 
       {inviteResult && (
-        <Modal title={inviteResult.isResend ? "New link generated" : "Workshop created"} onClose={() => setInviteResult(null)}>
+        <Modal title={inviteResult.isResend ? "New link generated" : "Manufacturer created"} onClose={() => setInviteResult(null)}>
           <div className="p-6 space-y-4">
             <p className="text-sm text-[#6B6560]">{inviteResult.name} · {inviteResult.email}</p>
             <div
@@ -921,7 +868,7 @@ function DispatchModal({ order, busy, onClose, onPatch }) {
       <form onSubmit={submit} className={`p-6 space-y-4 ${busy ? "opacity-60 pointer-events-none" : ""}`}>
         {!dispatched && stageIndex(order.currentStage) < stageIndex("packed") && (
           <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5 flex gap-2">
-            <AlertTriangle size={14} className="shrink-0 mt-0.5" /> The workshop has not marked this order as packed yet.
+            <AlertTriangle size={14} className="shrink-0 mt-0.5" /> The manufacturer has not marked this order as packed yet.
           </p>
         )}
 
@@ -1014,61 +961,20 @@ function DispatchModal({ order, busy, onClose, onPatch }) {
   );
 }
 
-/* ---------------------------- Manage popup ---------------------------- */
+/* ------------------------- One order, full page ------------------------ */
 
-function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered, onDispatch }) {
+function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, onPatch, onDelivered, onDispatch }) {
   const stage = order.currentStage || "order_received";
   const sIdx = stageIndex(stage);
   const dispatched = sIdx >= stageIndex("dispatched");
   const [stageSel, setStageSel] = useState(stage);
   const [stageNote, setStageNote] = useState("");
-  const [escrowTranches, setEscrowTranches] = useState([]);
-  const [escrowTier, setEscrowTier] = useState(order.escrowTier || "SMALL_50_50");
-  const [orderVal, setOrderVal] = useState(String(order.totalOrderValue || 0));
-  const [escrowBusy, setEscrowBusy] = useState(false);
   const history = [...(order.stageHistory || [])].reverse();
   const c = order.carrierDetails || {};
 
   useEffect(() => {
-    let ignore = false;
-    fetch(`/api/admin/escrow?orderId=${order._id}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!ignore && d?.tranches) setEscrowTranches(d.tranches);
-      })
-      .catch(() => {});
-    return () => {
-      ignore = true;
-    };
-  }, [order._id]);
-
-  const updateEscrow = async (payload) => {
-    setEscrowBusy(true);
-    try {
-      const res = await fetch("/api/admin/escrow", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId: order._id, ...payload }),
-      });
-      const d = await res.json();
-      if (res.ok) {
-        if (d.tranches) setEscrowTranches(d.tranches);
-        else {
-          const r2 = await fetch(`/api/admin/escrow?orderId=${order._id}`, { cache: "no-store" });
-          const d2 = await r2.json();
-          if (r2.ok && d2.tranches) setEscrowTranches(d2.tranches);
-        }
-      }
-    } finally {
-      setEscrowBusy(false);
-    }
-  };
-
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
 
   const saveStage = async () => {
     if (stageSel === stage) return;
@@ -1078,39 +984,35 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-black/40" onMouseDown={onClose}>
-      <div
-        className="w-full max-w-3xl max-h-[92vh] bg-white rounded-2xl shadow-2xl border border-[#E8DDD0] flex flex-col overflow-hidden"
-        onMouseDown={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Order ${order.trackingCode}`}
-      >
-        <header className="px-5 sm:px-6 py-4 border-b border-[#F0E9DF] flex items-center justify-between gap-3">
+    <div className="space-y-2">
+      <button onClick={onClose} className="inline-flex items-center gap-2 text-sm font-semibold text-[#4A6741] hover:underline">
+        <ArrowLeft size={16} /> Back to all orders
+      </button>
+      <section className="bg-white rounded-2xl border border-[#E8DDD0]" aria-label={`Order ${order.trackingCode}`}>
+        <header className="px-4 py-3 border-b border-[#F0E9DF] flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-mono font-semibold text-lg">{order.trackingCode}</p>
-              <SlaCountdown deadline={order.slaDispatchDeadline || order.targetCompletionDate} completed={stage === "delivered"} />
+              {!dispatched && <SlaCountdown deadline={order.slaDispatchDeadline} />}
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${STAGE_TONE[stage]}`}>{STAGE_INFO[stage]?.label}</span>
               {isOverdue(order) && <span className="text-[11px] font-semibold text-rose-600">Overdue</span>}
             </div>
-            <p className="text-xs text-[#9E9088]">Created {fmtDate(order.createdAt)} · {order.status}</p>
+            <p className="text-xs text-[#6B6560]">Buyer sees {order.buyerOrderCode || "-"} · Manufacturer sees {order.manufacturerPoCode || "-"} · Created {fmtDate(order.createdAt)}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Link href={`/track?code=${encodeURIComponent(order.trackingCode)}`} target="_blank" className={`${btnSmall} border border-[#E8DDD0] bg-white hover:bg-[#FAF7F2]`}>
               <Eye size={14} /> <span className="hidden sm:inline">Customer view</span>
             </Link>
-            <button onClick={onClose} className="p-2 text-[#9E9088] hover:text-[#1C1C1A]" aria-label="Close">
-              <X size={18} />
-            </button>
           </div>
         </header>
 
-        <div className={`flex-1 overflow-y-auto p-5 sm:p-6 ${busy ? "opacity-60 pointer-events-none" : ""}`}>
-          <StageBar stage={stage} />
+        <div className={`p-4 ${busy ? "opacity-60 pointer-events-none" : ""}`}>
+          <NextStepBanner order={order} />
+          <div className="mt-3"><StageBar stage={stage} /></div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-7 mt-6">
-            <div className="space-y-7">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4">
+            <div className="space-y-5 min-w-0">
+              <div className="grid sm:grid-cols-2 gap-5">
               <Section title="Customer">
                 <div className="text-sm space-y-0.5">
                   <p className="font-medium">
@@ -1149,19 +1051,21 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
                 )}
               </Section>
 
-              <Section title="Workshop & deadline">
-                <div className="space-y-3">
+              </div>
+
+              <Section title="Manufacturer & deadline">
+                <div className="grid sm:grid-cols-2 gap-3">
                   <label className="block text-xs text-[#6B6560] space-y-1">
-                    <span>Assigned workshop</span>
+                    <span>Assigned manufacturer</span>
                     <select
                       value={order.assignedManufacturer?._id || ""}
-                      disabled={dispatched}
-                      onChange={(e) => onPatch(order._id, { assignedManufacturer: e.target.value || null }, e.target.value ? "Workshop assigned" : "Workshop removed")}
+                      disabled={sIdx >= stageIndex("packed")}
+                      onChange={(e) => (!order.poAcceptedAt || window.confirm("This manufacturer already accepted the order. Changing it restarts the work from the beginning. Continue?")) && onPatch(order._id, { assignedManufacturer: e.target.value || null }, e.target.value ? "Manufacturer assigned" : "Manufacturer removed")}
                       className={input}
                     >
                       <option value="">— Not assigned —</option>
                       {manufacturers.map((m) => (
-                        <option key={m._id} value={m._id} disabled={m.isBlocked}>{workshopLabel(m)}</option>
+                        <option key={m._id} value={m._id} disabled={m.isBlocked || m.kyc !== "approved"}>{workshopLabel(m)}</option>
                       ))}
                     </select>
                   </label>
@@ -1174,108 +1078,6 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
                       className={input}
                     />
                   </label>
-                </div>
-              </Section>
-            </div>
-
-            <div className="space-y-7">
-              <Section title="Blind-Shipping Docs, Escrow & DPP">
-                <div className="flex flex-wrap gap-2 text-xs">
-                  <a
-                    href={`/api/orders/${order._id}/documents?type=vendor_po`}
-                    className="px-3 py-1.5 rounded-lg border border-[#E8DDD0] bg-[#FAF7F2] font-semibold hover:border-[#4A6741]"
-                  >
-                    Vendor PO PDF
-                  </a>
-                  <a
-                    href={`/api/orders/${order._id}/documents?type=buyer_invoice`}
-                    className="px-3 py-1.5 rounded-lg border border-[#E8DDD0] bg-[#FAF7F2] font-semibold hover:border-[#4A6741]"
-                  >
-                    Buyer Invoice PDF
-                  </a>
-                  <a
-                    href={`/api/orders/${order._id}/documents?type=eway_bill`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-lg border border-[#E8DDD0] bg-[#FAF7F2] font-semibold hover:border-[#4A6741]"
-                  >
-                    E-Way Bill JSON
-                  </a>
-                  <a
-                    href={`/api/orders/${order._id}/documents?type=dispute_pdf`}
-                    className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-semibold hover:bg-rose-100"
-                  >
-                    1-Click Dispute PDF
-                  </a>
-                  <Link
-                    href={`/dpp/${order.trackingCode}`}
-                    target="_blank"
-                    className="px-3 py-1.5 rounded-lg border border-[#C29B5D]/40 bg-[#F4EFE6] text-[#8C6D3B] font-semibold hover:bg-[#EAE3D6]"
-                  >
-                    Public QR DPP
-                  </Link>
-                </div>
-
-                {/* Tiered Escrow Controls */}
-                <div className="mt-3 p-3.5 bg-[#FAF7F2] border border-[#E8DDD0] rounded-xl space-y-3 text-xs">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      value={escrowTier}
-                      onChange={(e) => setEscrowTier(e.target.value)}
-                      className="text-xs px-2.5 py-1.5 bg-white border border-[#E8DDD0] rounded-lg"
-                    >
-                      <option value="SMALL_50_50">Small Order (50 / 50)</option>
-                      <option value="BIG_50_25_25">Big Order (50 / 25 / 25)</option>
-                      <option value="CUSTOM">Custom Split</option>
-                    </select>
-                    <input
-                      type="number"
-                      min={0}
-                      value={orderVal}
-                      onChange={(e) => setOrderVal(e.target.value)}
-                      placeholder="Order Value (INR)"
-                      className="w-32 text-xs px-2.5 py-1.5 bg-white border border-[#E8DDD0] rounded-lg"
-                    />
-                    <button
-                      type="button"
-                      disabled={escrowBusy}
-                      onClick={() => updateEscrow({ action: "configure", escrowTier, totalOrderValue: Number(orderVal) })}
-                      className="px-3 py-1.5 bg-[#4A6741] text-white font-semibold rounded-lg disabled:opacity-50"
-                    >
-                      Apply Tier
-                    </button>
-                    <button
-                      type="button"
-                      disabled={escrowBusy}
-                      onClick={() => updateEscrow({ action: "freeze", reason: "Frozen from Admin Command Center" })}
-                      className="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 font-semibold rounded-lg disabled:opacity-50"
-                    >
-                      Freeze Dispute
-                    </button>
-                  </div>
-
-                  {escrowTranches.length > 0 && (
-                    <div className="space-y-1.5">
-                      {escrowTranches.map((t) => (
-                        <div key={t.trancheNumber} className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-[#E8DDD0]">
-                          <span>
-                            <strong>T{t.trancheNumber}</strong> ({t.percentage}% · ₹{(t.amount || 0).toLocaleString("en-IN")}) —{" "}
-                            <span className="font-mono text-[10px]">{t.releaseStatus}</span>
-                          </span>
-                          {t.releaseStatus !== "RELEASED" && t.releaseStatus !== "FROZEN_DISPUTE" && t.percentage > 0 && (
-                            <button
-                              type="button"
-                              disabled={escrowBusy}
-                              onClick={() => updateEscrow({ action: "release", trancheNumber: t.trancheNumber })}
-                              className="px-2 py-0.5 bg-[#1C1C1A] text-white text-[10px] font-bold uppercase rounded"
-                            >
-                              Release
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               </Section>
 
@@ -1299,7 +1101,7 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
                   <p className="text-sm text-[#9E9088]">Not dispatched yet.</p>
                 )}
                 <div className="flex flex-wrap gap-2">
-                  {stage !== "delivered" && (
+                  {stage !== "delivered" && (dispatched || canDispatch(order)) && (
                     <button onClick={() => onDispatch(order)} className={btnPrimary}>
                       <Truck size={15} /> {dispatched ? "Edit courier" : "Dispatch order"}
                     </button>
@@ -1312,15 +1114,16 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
                 </div>
               </Section>
 
-              <Section title={`Timeline (${history.length})`}>
-                <ol className="relative border-l border-[#E8DDD0] ml-1.5 space-y-4">
+              <details open className="rounded-lg border border-[#F0E9DF] px-3 py-2">
+                <summary className="text-sm font-semibold cursor-pointer select-none">History ({history.length})</summary>
+                <ol className="mt-3 relative border-l border-[#E8DDD0] ml-1.5 space-y-3">
                   {history.map((h, i) => (
                     <li key={i} className="ml-4">
                       <span className={`absolute -left-[5px] w-2.5 h-2.5 rounded-full mt-1.5 ${i === 0 ? "bg-[#4A6741]" : "bg-[#C8A97A]"}`} />
-                      <p className="text-sm font-medium">{h.title}</p>
+                      <p className="text-sm font-medium">{historyTitle(h.title)}</p>
                       <p className="text-[11px] text-[#9E9088]">
                         {fmtDateTime(h.updatedAt)}
-                        {h.actor && h.actor !== "system" ? ` · by ${h.actor === "manufacturer" ? "workshop" : "admin"}` : ""}
+                        {h.actor && h.actor !== "system" ? ` · by ${h.actor === "manufacturer" ? "manufacturer" : "admin"}` : ""}
                       </p>
                       {h.note && <p className="text-sm text-[#6B6560] mt-0.5">{h.note}</p>}
                       {h.photoUrl && (
@@ -1332,12 +1135,12 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
                     </li>
                   ))}
                 </ol>
-              </Section>
+              </details>
 
               <details className="rounded-lg border border-[#F0E9DF] px-3 py-2">
                 <summary className="text-xs font-semibold text-[#9E9088] cursor-pointer select-none">Correct stage manually</summary>
                 <div className="pt-3 space-y-2">
-                  <p className="text-xs text-[#9E9088]">Workshops update their own stages. Use this only to fix a mistake.</p>
+                  <p className="text-xs text-[#9E9088]">Manufacturers update their own stages. Use this only to fix a mistake.</p>
                   <div className="flex gap-2">
                     <select value={stageSel} onChange={(e) => setStageSel(e.target.value)} className={input}>
                       {STAGE_ORDER.map((s) => (
@@ -1352,16 +1155,21 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
                 </div>
               </details>
             </div>
+
+            <div className="space-y-5">
+              <OrderControls order={order} carriers={carriers} onPatch={onPatch} onChanged={onChanged} />
+
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
 
 export default function AdminProductionPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-[#9E9088]">Loading production…</div>}>
+    <Suspense fallback={<div className="p-8 text-sm text-[#9E9088]">Loading orders…</div>}>
       <ProductionBoard />
     </Suspense>
   );

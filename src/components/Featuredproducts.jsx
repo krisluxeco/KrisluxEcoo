@@ -236,6 +236,7 @@ export default function FeaturedProducts({
   subtitle = "Products",
   pretitle = "Our Curated Collection",
   backgroundLess = false,
+  compact = false,
 }) {
   const railRef = useRef(null);
 
@@ -292,16 +293,20 @@ export default function FeaturedProducts({
   return (
     <section
       className={`relative overflow-hidden text-[#141E17] ${
-        backgroundLess ? "pt-8 pb-4" : "py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-[#FAF8F5]"
+        backgroundLess
+          ? "pt-8 pb-4"
+          : compact
+            ? "py-4 sm:py-5 px-4 sm:px-6 lg:px-8 bg-[#FAF8F5]"
+            : "py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-[#FAF8F5]"
       }`}
       style={{ fontFamily: sans }}
     >
       <div className="relative z-10 max-w-[1520px] mx-auto">
         {/* ─── Header Section (Editorial Split) ─── */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-10 gap-6">
+        <div className={`flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-8 ${compact ? "mb-4 sm:mb-5" : "mb-6 sm:mb-8"}`}>
           <div className="max-w-xl">
             {/* Eyebrow */}
-            <div className="flex items-center gap-2.5 text-[10px] uppercase font-bold tracking-[0.25em] text-[#C29B5D] mb-3">
+            <div className="flex items-center gap-2.5 text-[10px] uppercase font-bold tracking-[0.25em] text-[#C29B5D] mb-2">
               <span className="w-5 h-[1.5px] bg-[#C29B5D]" />
               <span>{pretitle}</span>
             </div>
@@ -316,69 +321,72 @@ export default function FeaturedProducts({
                 {subtitle}
               </span>
             </h2>
-
-            <p className="text-xs sm:text-sm text-[#5C665F] mt-2 font-light leading-relaxed">
-              Behind every eco-luxury piece lies a certified wetland regeneration story and verifiable artisan lineage.
-            </p>
           </div>
 
-          {/* Right Action & Arrow Navigation */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-            <Link
-              href="/user/products"
-              className="text-xs uppercase tracking-widest text-[#141E17] font-bold hover:text-[#C29B5D] inline-flex items-center gap-1.5 transition-colors group"
-            >
-              <span>View All 2026 Products</span>
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+          {/* Right Description, Category Chips & Action Navigation */}
+          <div className="flex flex-col lg:items-end gap-3">
+            <p className="text-xs sm:text-sm text-[#5C665F] font-light leading-relaxed max-w-lg lg:text-right">
+              Behind every eco-luxury piece lies a certified wetland regeneration story and verifiable artisan lineage.
+            </p>
 
-            {/* Circular Paging Arrows */}
-            <div className="flex items-center gap-2.5">
-              <button
-                onClick={() => scrollByCards(-1)}
-                disabled={atStart}
-                aria-label="Scroll left"
-                className="w-10 h-10 rounded-full border border-[#D5CEC2] hover:border-[#141E17] text-[#141E17] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 bg-white shadow-sm cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
+            <div className="flex flex-wrap items-center lg:justify-end gap-3 sm:gap-5">
+              {categories.length > 2 && (
+                <div className="flex items-center gap-2 overflow-x-auto scrollbar-none max-w-full">
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => setActiveCategory(cat)}
+                      className={`px-3.5 py-1.5 rounded-full text-[11px] font-mono tracking-wider transition-all duration-300 cursor-pointer whitespace-nowrap ${
+                        activeCategory === cat
+                          ? "bg-[#141E17] text-[#FAF8F5] shadow-sm font-semibold"
+                          : "bg-white text-[#5C665F] hover:text-[#141E17] border border-[#EAE3D6] hover:border-[#C29B5D]"
+                      }`}
+                    >
+                      {cat === "All" ? `All Pieces (${products.length})` : cat}
+                    </button>
+                  ))}
+                </div>
+              )}
 
-              <button
-                onClick={() => scrollByCards(1)}
-                disabled={atEnd}
-                aria-label="Scroll right"
-                className="w-10 h-10 rounded-full border border-[#D5CEC2] hover:border-[#141E17] text-[#141E17] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 bg-white shadow-sm cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-4">
+                <Link
+                  href="/user/products"
+                  className="text-xs uppercase tracking-widest text-[#141E17] font-bold hover:text-[#C29B5D] inline-flex items-center gap-1.5 transition-colors group whitespace-nowrap"
+                >
+                  <span>View All 2026 Products</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+
+                {/* Circular Paging Arrows */}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => scrollByCards(-1)}
+                    disabled={atStart}
+                    aria-label="Scroll left"
+                    className="w-9 h-9 rounded-full border border-[#D5CEC2] hover:border-[#141E17] text-[#141E17] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 bg-white shadow-sm cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    onClick={() => scrollByCards(1)}
+                    disabled={atEnd}
+                    aria-label="Scroll right"
+                    className="w-9 h-9 rounded-full border border-[#D5CEC2] hover:border-[#141E17] text-[#141E17] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 bg-white shadow-sm cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-
-        {/* ─── Category Filter Chips ─── */}
-        {categories.length > 2 && (
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-4 mb-6">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-[11px] font-mono tracking-wider transition-all duration-300 cursor-pointer whitespace-nowrap ${
-                  activeCategory === cat
-                    ? "bg-[#141E17] text-[#FAF8F5] shadow-sm font-semibold"
-                    : "bg-white text-[#5C665F] hover:text-[#141E17] border border-[#EAE3D6] hover:border-[#C29B5D]"
-                }`}
-              >
-                {cat === "All" ? `All Pieces (${products.length})` : cat}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* ─── Hardware-Accelerated Smooth Horizontal Product Rail (Zero Vibration) ─── */}
         <div className="relative">
           <div
             ref={railRef}
-            className="flex gap-4 sm:gap-5 overflow-x-auto pb-6 scrollbar-none snap-x snap-mandatory"
+            className={`flex gap-4 sm:gap-5 overflow-x-auto scrollbar-none snap-x snap-mandatory ${compact ? "pb-3" : "pb-6"}`}
             style={{
               scrollBehavior: "smooth",
               WebkitOverflowScrolling: "touch",

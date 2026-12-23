@@ -1,76 +1,117 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import connectDb from "@/lib/db";
 import User from "@/models/user.model";
 import { auth } from "@/auth";
-import { assignMaskedCode } from "@/lib/kycGuard";
+import { requireAdmin } from "@/lib/adminAuth";
+import { assignMaskedCode, maskedPrefix } from "@/lib/kycGuard";
+import { DOC_KINDS, kycState, requiredDocs } from "@/lib/kycValidation";
+import { PARTNER_ROLES, homeForRole } from "@/lib/roles";
+import { fail, handleError } from "@/lib/apiError";
+import { text } from "@/lib/supplyChain";
+import { escapeHtml, getSiteUrl, sendMail, simpleEmail } from "@/lib/mailer";
 
 export const dynamic = "force-dynamic";
 
+const FIELDS =
+  "firstName lastName email mobile role kycStatus maskedCode kycDocs companyName workshopDetails.workshopName trustScore isBlocked approvedAt createdAt kycLog";
+
+const present = (u) => {
+  const files = (u.kycDocs?.files || []).map(({ kind, name, uploadedAt }) => ({ kind, name, uploadedAt }));
+  const missing = u.kycDocs?.submittedAt
+    ? requiredDocs(u.role, u.kycDocs?.country).filter((k) => !files.some((f) => f.kind === k)).map((k) => DOC_KINDS[k])
+    : [];
+  return { ...u, kycDocs: { ...u.kycDocs, files }, state: kycState(u), missing };
+};
+
+// Plain storefront customers who never applied are not partners, so they are left out.
+const PARTNER_SCOPE = { $or: [{ role: { $in: PARTNER_ROLES } }, { role: "user", "kycDocs.submittedAt": { $ne: null } }] };
+
 export async function GET() {
   try {
-    const session = await auth();
-    if (!session || session.user.role !== "admin") {
-      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-    }
-
+    const denied = await requireAdmin();
+    if (denied) return denied;
     await connectDb();
-    const users = await User.find({ role: { $ne: "admin" } })
-      .select(
-        "firstName lastName email mobile role kycStatus maskedCode kycDocs companyName taxId trustScore approvedAt createdAt"
-      )
-      .sort({ updatedAt: -1 })
-      .lean();
-
-    return NextResponse.json({ users });
+    const users = await User.find(PARTNER_SCOPE).select(FIELDS).sort({ "kycDocs.submittedAt": -1, createdAt: -1 }).lean();
+    return NextResponse.json({ users: users.map(present) });
   } catch (error) {
-    console.error("Error fetching KYC queue:", error);
-    return NextResponse.json({ error: "Failed to load KYC queue" }, { status: 500 });
+    return handleError(error, "KYC queue");
   }
 }
 
 export async function PATCH(req) {
   try {
+    const denied = await requireAdmin();
+    if (denied) return denied;
     const session = await auth();
-    if (!session || session.user.role !== "admin") {
-      return NextResponse.json({ error: "Admin access required" }, { status: 403 });
-    }
-
     const { userId, kycStatus, role, rejectionReason } = await req.json();
-    if (!userId || !["PENDING_APPROVAL", "APPROVED", "REJECTED", "SUSPENDED"].includes(kycStatus)) {
-      return NextResponse.json({ error: "Valid userId and kycStatus required" }, { status: 400 });
+    if (!mongoose.isValidObjectId(userId) || !["APPROVED", "REJECTED", "SUSPENDED"].includes(kycStatus)) {
+      return fail("Choose an account and a decision.");
     }
 
     await connectDb();
     const target = await User.findById(userId);
-    if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
+    if (!target) return fail("Account not found.", 404);
+    if (target.role === "admin") return fail("Admin accounts cannot be changed here.", 403);
 
-    if (role && ["user", "manufacturer", "exporter", "trader", "3pl", "buyer"].includes(role)) {
-      target.role = role;
-    }
-
-    target.kycStatus = kycStatus;
+    const reason = text(rejectionReason, 500);
     if (kycStatus === "APPROVED") {
-      if (!target.maskedCode) {
-        target.maskedCode = await assignMaskedCode(target.role);
-      }
+      if (role !== undefined && !PARTNER_ROLES.includes(role)) return fail("Invalid role.");
+      if (role) target.role = role;
+      if (!PARTNER_ROLES.includes(target.role)) return fail("Choose a role for this account before approving.");
+      if (!target.kycDocs?.submittedAt) return fail("This account has not submitted KYC yet.", 409);
+      const { missing } = present(target.toObject());
+      if (missing.length) return fail(`Cannot approve. Missing: ${missing.join(", ")}.`, 409);
       target.approvedBy = session.user.id;
       target.approvedAt = new Date();
       target.isBlocked = false;
-      if (target.kycDocs) target.kycDocs.rejectionReason = "";
-    } else if (kycStatus === "SUSPENDED") {
-      target.isBlocked = true;
-    } else if (kycStatus === "REJECTED" && rejectionReason) {
-      target.kycDocs = { ...(target.kycDocs || {}), rejectionReason };
+      target.kycDocs.rejectionReason = "";
+    } else {
+      if (!reason) return fail("Write a reason. It is sent to the partner.");
+      if (kycStatus === "REJECTED" && !target.kycDocs?.submittedAt) return fail("This account has not submitted KYC yet.", 409);
+      if (kycStatus === "SUSPENDED") target.isBlocked = true;
+      target.kycDocs.rejectionReason = reason;
+    }
+    target.kycStatus = kycStatus;
+    target.kycLog.push({ action: kycStatus, role: target.role, reason, by: session.user.name || session.user.email, byId: session.user.id, at: new Date() });
+
+    const needsCode = kycStatus === "APPROVED" && !target.maskedCode?.startsWith(maskedPrefix(target.role));
+    for (let attempt = 0; ; attempt++) {
+      if (needsCode) target.maskedCode = await assignMaskedCode(target.role);
+      try {
+        await target.save();
+        break;
+      } catch (err) {
+        if (err.code !== 11000 || attempt >= 4) throw err; // another approval took the code: retry
+      }
     }
 
-    await target.save();
+    const site = getSiteUrl(req);
+    const mail = {
+      APPROVED: {
+        title: "Your KYC is approved",
+        body: `Your KrisluxECO partner code is <strong>${escapeHtml(target.maskedCode)}</strong>. You can now use your workspace.`,
+        href: `${site}${homeForRole(target.role)}`,
+        label: "OPEN MY WORKSPACE",
+      },
+      REJECTED: {
+        title: "Your KYC needs changes",
+        body: `Please correct the following and submit again:<br/><strong>${escapeHtml(reason)}</strong>`,
+        href: `${site}/onboarding/kyc`,
+        label: "UPDATE MY KYC",
+      },
+      SUSPENDED: {
+        title: "Your account is suspended",
+        body: `Reason: ${escapeHtml(reason)}`,
+        href: `${site}/user/contact-support`,
+        label: "CONTACT US",
+      },
+    }[kycStatus];
+    const { sent } = await sendMail({ to: target.email, subject: mail.title, html: simpleEmail(mail) });
 
-    return NextResponse.json({
-      message: `Account ${kycStatus.toLowerCase()}`,
-      user: target,
-    });
+    const user = await User.findById(target._id).select(FIELDS).lean();
+    return NextResponse.json({ message: `Account ${kycStatus.toLowerCase()}`, emailed: sent, user: present(user) });
   } catch (error) {
-    console.error("Error updating KYC status:", error);
-    return NextResponse.json({ error: "Failed to update KYC" }, { status: 500 });
+    return handleError(error, "KYC decision");
   }
 }

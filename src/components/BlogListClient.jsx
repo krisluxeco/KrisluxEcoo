@@ -33,11 +33,11 @@ function BlogSlideshow() {
         {blogSlides.map((slide, i) => (
           <motion.div
             key={slide.url}
-            className="absolute inset-0 bg-cover bg-center mix-blend-multiply"
+            className="absolute inset-0 bg-cover bg-center"
             style={{ backgroundImage: `url(${slide.url})` }}
             initial={false}
             animate={{
-              opacity: i === current ? 0.8 : 0,
+              opacity: i === current ? 1 : 0,
               scale: i === current ? 1.0 : 1.07,
             }}
             transition={{
@@ -46,9 +46,9 @@ function BlogSlideshow() {
             }}
           />
         ))}
-        {/* Dark gradient overlays for text legibility */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#1C1C1A]/80 via-[#1C1C1A]/40 to-transparent z-10 pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1A]/80 via-transparent to-transparent z-10 pointer-events-none" />
+        {/* Dark gradient overlays for text legibility & seamless navbar blend */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#121613]/65 via-transparent to-[#121613]/90 z-10 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#121613]/85 via-[#121613]/45 to-transparent z-10 pointer-events-none" />
       </div>
 
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
@@ -88,7 +88,7 @@ export default function BlogListing({ initialBlogs }) {
     target: containerRef,
     offset: ["start start", "end start"],
   });
-  const heroY = useTransform(heroProgress, [0, 1], ["0%", "40%"]);
+  const heroY = useTransform(heroProgress, [0, 1], ["0%", "12%"]);
   // Posts come pre-rendered from the server (so search engines and AI crawlers see them).
   const blogs = initialBlogs || [];
   const loading = false;
@@ -97,8 +97,8 @@ export default function BlogListing({ initialBlogs }) {
     <div ref={containerRef} className="min-h-screen bg-[#FAF7F2] overflow-x-hidden">
       
       {/* ─── HERO ───────────────────────────────────────────────────────── */}
-      <section className="relative w-full h-[110vh] flex flex-col justify-end overflow-hidden pb-32 border-b border-[#1C1C1A]/5">
-        <motion.div style={{ y: heroY }} className="absolute inset-0 z-0">
+      <section className="relative w-full min-h-[78vh] lg:min-h-[82vh] flex flex-col justify-end overflow-hidden bg-[#121613] pt-36 sm:pt-40 pb-20 lg:pb-24 border-b border-[#1C1C1A]/10">
+        <motion.div style={{ y: heroY }} className="absolute -top-12 -bottom-12 inset-x-0 z-0">
           <BlogSlideshow />
         </motion.div>
 

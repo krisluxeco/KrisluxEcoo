@@ -1,33 +1,14 @@
 import crypto from "crypto";
-import { auth } from "@/auth";
-import connectDb from "@/lib/db";
-import User from "@/models/user.model";
+import { requireApprovedSupplyChainUser } from "@/lib/kycGuard";
+import { VENDOR_ROLES } from "@/lib/roles";
 import { sendMail, getSiteUrl, manufacturerInviteEmail } from "@/lib/mailer";
 
 export const INVITE_TTL_HOURS = 48;
 
 export const hashToken = (token) => crypto.createHash("sha256").update(String(token)).digest("hex");
 
-/**
- * Resolves the signed-in user from the database (not just the JWT), so a role
- * change or block by the admin takes effect immediately.
- * Returns { user } or { error, status }.
- */
-export const requireManufacturerOrAdmin = async () => {
-  const session = await auth();
-  if (!session?.user?.email) return { error: "Please sign in to continue.", status: 401 };
-
-  await connectDb();
-  const user = await User.findOne({ email: session.user.email.toLowerCase() }).select(
-    "role isBlocked firstName lastName workshopDetails email"
-  );
-  if (!user) return { error: "Account not found.", status: 401 };
-  if (user.isBlocked) return { error: "Your account has been suspended. Contact KrisluxECO.", status: 403 };
-  if (user.role !== "manufacturer" && user.role !== "admin") {
-    return { error: "Access restricted to KrisluxECO artisan partners.", status: 403 };
-  }
-  return { user };
-};
+/** Vendor portal gate: an approved manufacturer, exporter or trader (or an admin). */
+export const requireManufacturerOrAdmin = () => requireApprovedSupplyChainUser(VENDOR_ROLES);
 
 /** Creates a fresh single-use invite token, stores its hash and returns the raw token. */
 export const issueInvite = async (user) => {
@@ -56,7 +37,8 @@ export const inviteManufacturer = async (user, req) => {
 /** Public-facing account state for the admin UI. */
 export const manufacturerAccountState = (m) => {
   if (m.isBlocked) return "blocked";
-  if (m.password) return "active";
+  // Google accounts have no password, but submitting KYC proves they can sign in.
+  if (m.password || m.lastLogin || m.kycDocs?.submittedAt) return "active";
   if (m.inviteTokenExpires && new Date(m.inviteTokenExpires) > new Date()) return "invited";
   return "invite_expired";
 };

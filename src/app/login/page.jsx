@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { homeForRole } from "@/lib/roles";
 import ContactSupportWidget from "@/components/ContactSupportWidget";
 
 // ─── Shared Typography Helpers ─────────────────────────────────────────────────
@@ -337,13 +338,10 @@ export default function LoginPage() {
     const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
     const safeCallback = callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : null;
 
-    if (role === "admin") {
-      router.push(safeCallback || "/admin");
-    } else if (role === "manufacturer") {
-      router.push("/manufacturer");
-    } else {
-      router.push(safeCallback && !safeCallback.startsWith("/admin") && !safeCallback.startsWith("/manufacturer") ? safeCallback : "/");
-    }
+    const home = homeForRole(role);
+    // Only follow a return link into a workspace this role can open.
+    const otherWorkspace = ["/admin", "/manufacturer", "/logistics"].some((p) => p !== home && safeCallback?.startsWith(p));
+    router.push(safeCallback && !otherWorkspace ? safeCallback : home);
   };
 
   return (

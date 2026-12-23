@@ -2,7 +2,7 @@ import { STAGE_INFO } from "./trackingStages";
 
 const RESEND_API_URL = "https://api.resend.com/emails";
 
-const escapeHtml = (value = "") =>
+export const escapeHtml = (value = "") =>
   String(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -66,6 +66,13 @@ const layout = (inner) => `
 
 const button = (href, label) => `
   <a href="${href}" style="display:inline-block; background:#1C1C1A; color:#ffffff; text-decoration:none; padding:14px 28px; border-radius:6px; font-family: Arial, sans-serif; font-size:13px; font-weight:bold; letter-spacing:1px;">${label}</a>`;
+
+/** General notice. `body` must already be escaped. */
+export const simpleEmail = ({ title, body, href, label }) =>
+  layout(`
+    <h2 style="color:#4A6741; font-size:22px; margin:0 0 14px;">${escapeHtml(title)}</h2>
+    <p style="font-size:15px; line-height:1.6;">${body}</p>
+    <p style="margin:26px 0;">${button(href, escapeHtml(label))}</p>`);
 
 export const manufacturerInviteEmail = ({ firstName, workshopName, inviteUrl, expiresHours }) => ({
   subject: "You're invited to the KrisluxECO Artisan Workshop Portal",

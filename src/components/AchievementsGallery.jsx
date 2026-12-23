@@ -252,7 +252,7 @@ function FramedPhoto({ item, onClick, sizes }) {
 }
 
 export default function AchievementsGallery() {
-  const [showAll, setShowAll] = useState(true);
+  const [showAll, setShowAll] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
 
@@ -490,13 +490,14 @@ export default function AchievementsGallery() {
 
         {/* ─── GALLERY WALL IMAGES: UNIFORM 3-COLUMN GRID (ZERO BLANK GAPS) ─── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-          {displayedGridImages.map((item) => (
-            <FramedPhoto
-              key={item.id}
-              item={item}
-              onClick={() => openImageLightbox(item.src)}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            />
+          {displayedGridImages.map((item, idx) => (
+            <div key={item.id} className={!showAll && idx >= 1 ? "hidden lg:block" : ""}>
+              <FramedPhoto
+                item={item}
+                onClick={() => openImageLightbox(item.src)}
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              />
+            </div>
           ))}
         </div>
 

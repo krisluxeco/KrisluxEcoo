@@ -1,65 +1,55 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import Quote from "@/models/quote.model";
-import uploadOnCloudinary from "@/lib/cloudinary";
+import EscrowLedger from "@/models/escrowLedger.model";
+import sharp from "sharp";
+import { storeFile } from "@/lib/mediaStore";
 import { requireManufacturerOrAdmin } from "@/lib/manufacturerAuth";
-import { sendMail, getSiteUrl, orderStageEmail } from "@/lib/mailer";
-import {
-  STAGE_INFO,
-  MANUFACTURER_LAST_STAGE,
-  NOTIFY_STAGES,
-  nextStage,
-  stageIndex,
-  statusForStage,
-} from "@/lib/trackingStages";
+import { getTranches } from "@/lib/escrowEngine";
+import { fail, handleError } from "@/lib/apiError";
+import { assertStageMove, notifyCustomer, stageMatch, text, vendorView } from "@/lib/supplyChain";
+import { STAGE_INFO, MANUFACTURER_LAST_STAGE, NOTIFY_STAGES, nextStage, stageIndex, statusForStage } from "@/lib/trackingStages";
 
-// Double-blind projection: inclusion-only (MongoDB rejects mixing include/exclude).
-// Customer identity, contact details and all prices are never selected.
-const WORKSHOP_FIELDS =
-  "trackingCode items.productName items.quantity additionalInfo customizationFileUrl currentStage stageHistory targetCompletionDate status createdAt updatedAt";
+const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-
-const scopeFor = (user) =>
-  user.role === "admin" ? { assignedManufacturer: { $ne: null } } : { assignedManufacturer: user._id };
+const scopeFor = (user) => (user.role === "admin" ? { assignedManufacturer: { $ne: null } } : { assignedManufacturer: user._id });
 
 export async function GET() {
   try {
-    const { user, error, status } = await requireManufacturerOrAdmin();
-    if (error) return NextResponse.json({ message: error }, { status });
+    const { user, error, status, code } = await requireManufacturerOrAdmin();
+    if (error) return fail(error, status, { code });
 
-    const orders = await Quote.find({ ...scopeFor(user), status: { $ne: "Rejected" } })
-      .select(WORKSHOP_FIELDS)
-      .sort({ updatedAt: -1 })
-      .lean();
-    await Quote.ensureTrackingCodes(orders);
+    const orders = await Quote.find({ ...scopeFor(user), status: { $ne: "Rejected" } }).sort({ updatedAt: -1 }).limit(500).lean();
+    await Quote.ensureOrderCodes(orders);
+    const ledger = await EscrowLedger.find({ orderId: { $in: orders.map((o) => o._id) } }).sort({ trancheNumber: 1 }).lean();
+    const byOrder = {};
+    for (const t of ledger) (byOrder[t.orderId] ||= []).push(t);
 
-    return NextResponse.json(
-      {
-        success: true,
-        orders,
-        workshop: user.workshopDetails || null,
-        supervisor: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
-        isAdminPreview: user.role === "admin",
-      },
-      { status: 200 }
-    );
+    return NextResponse.json({
+      success: true,
+      // vendorView is an allow-list: no customer identity, buyer price or tracking code.
+      orders: orders.map((o) => vendorView(o, byOrder[o._id])),
+      workshop: { ...(user.workshopDetails?.toObject?.() || user.workshopDetails), workshopName: user.companyName || user.workshopDetails?.workshopName || "" },
+      code: user.maskedCode || "",
+      trustScore: user.trustScore ?? 100,
+      supervisor: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+      isAdminPreview: user.role === "admin",
+    });
   } catch (err) {
-    console.error("Manufacturer orders API error:", err);
-    return NextResponse.json({ message: "Failed to retrieve workshop orders." }, { status: 500 });
+    return handleError(err, "Manufacturer orders");
   }
 }
 
 // PATCH: advance an order exactly one stage forward (up to "packed").
-// Accepts JSON or multipart/form-data (when a progress photo is attached).
+// Takes multipart/form-data: every step needs a progress photo.
 export async function PATCH(req) {
   try {
-    const { user, error, status } = await requireManufacturerOrAdmin();
-    if (error) return NextResponse.json({ message: error }, { status });
+    const { user, error, status, code } = await requireManufacturerOrAdmin();
+    if (error) return fail(error, status, { code });
+    if (user.role === "admin") return fail("Admin preview is read-only. Use Running Orders.", 403);
 
     let quoteId, toStage, note, photo;
-    const contentType = req.headers.get("content-type") || "";
-    if (contentType.includes("multipart/form-data")) {
+    if ((req.headers.get("content-type") || "").includes("multipart/form-data")) {
       const form = await req.formData();
       quoteId = form.get("quoteId");
       toStage = form.get("stage");
@@ -69,96 +59,58 @@ export async function PATCH(req) {
     } else {
       ({ quoteId, stage: toStage, note } = await req.json());
     }
+    if (!mongoose.isValidObjectId(quoteId) || typeof toStage !== "string") return fail("Order and target stage are required.");
 
-    if (!quoteId || !mongoose.isValidObjectId(quoteId) || typeof toStage !== "string") {
-      return NextResponse.json({ message: "Order and target stage are required." }, { status: 400 });
-    }
-
-    const order = await Quote.findOne({ _id: quoteId, ...scopeFor(user) }).select("currentStage status");
-    if (!order) {
-      return NextResponse.json({ message: "Work order not found or not assigned to your workshop." }, { status: 404 });
-    }
-    if (order.status === "Rejected") {
-      return NextResponse.json({ message: "This order has been cancelled." }, { status: 400 });
-    }
+    const order = await Quote.findOne({ _id: quoteId, ...scopeFor(user) });
+    if (!order) return fail("Work order not found.", 404);
+    if (order.status === "Rejected") return fail("This order has been cancelled.");
 
     const current = order.currentStage || "order_received";
-    const expected = nextStage(current);
-    if (toStage !== expected) {
-      return NextResponse.json(
-        { message: "Stages must be completed in order. Please refresh — this order may have been updated." },
-        { status: 409 }
-      );
+    if (toStage !== nextStage(current)) {
+      return fail("Stages must be completed in order. Please refresh, this order may have been updated.", 409);
     }
-    if (stageIndex(toStage) > stageIndex(MANUFACTURER_LAST_STAGE)) {
-      return NextResponse.json(
-        { message: "Dispatch and delivery are handled by the KrisluxECO team." },
-        { status: 403 }
-      );
-    }
+    if (stageIndex(toStage) > stageIndex(MANUFACTURER_LAST_STAGE)) return fail("Dispatch and delivery are handled by the KrisluxECO team.", 403);
+    assertStageMove(order, toStage);
+    if (order.disputeFrozen) return fail("This order is under review. Please wait for KrisluxECO.", 409);
+    // Legacy orders skip the gates above, but new work always starts with acceptance.
+    if (!order.poAcceptedAt && current === "order_received") return fail("Accept the purchase order first.", 409);
 
+    if (!photo) return fail("Add a photo of the work to continue.");
     let photoUrl = "";
-    if (photo) {
-      if (!photo.type?.startsWith("image/")) {
-        return NextResponse.json({ message: "Progress photo must be an image." }, { status: 400 });
-      }
-      if (photo.size > MAX_PHOTO_BYTES) {
-        return NextResponse.json({ message: "Photo must be smaller than 5 MB." }, { status: 400 });
-      }
-      photoUrl = (await uploadOnCloudinary(photo)) || "";
-      if (!photoUrl) {
-        return NextResponse.json({ message: "Photo upload failed. Try again or update without a photo." }, { status: 502 });
-      }
+    if (!photo.type?.startsWith("image/")) return fail("Progress photo must be an image.");
+    if (photo.size > MAX_PHOTO_BYTES) return fail("Photo must be smaller than 4 MB.");
+    let clean;
+    try {
+      // Customers see this photo. Re-encoding removes EXIF data such as the workshop's GPS.
+      clean = await sharp(Buffer.from(await photo.arrayBuffer())).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+    } catch {
+      return fail("This photo could not be read. Try a JPG or PNG.");
+    }
+    try {
+      photoUrl = (await storeFile(clean, { folder: "progress", ext: "jpg" })).url;
+    } catch (err) {
+      console.error("Progress photo storage failed:", err);
+      return fail("Photo upload failed. Please try again.", 502);
     }
 
-    const set = { currentStage: toStage };
-    const derivedStatus = statusForStage(toStage);
-    if (derivedStatus) set.status = derivedStatus;
-
-    // Conditional on the stage we validated against — prevents double-advancing
-    // if two people press the button at the same time.
+    // Conditional on the stage we validated, so two people cannot advance it twice.
     const updated = await Quote.findOneAndUpdate(
-      { _id: quoteId, ...scopeFor(user), currentStage: current },
+      { _id: quoteId, ...scopeFor(user), currentStage: stageMatch(current) },
       {
-        $set: set,
+        $set: { currentStage: toStage, status: statusForStage(toStage) },
         $push: {
           stageHistory: {
-            stage: toStage,
-            title: STAGE_INFO[toStage].title,
-            note: typeof note === "string" ? note.trim().slice(0, 500) : "",
-            photoUrl,
-            actor: user.role === "admin" ? "admin" : "manufacturer",
-            updatedAt: new Date(),
+            stage: toStage, title: STAGE_INFO[toStage].title, note: text(note, 500), photoUrl, actor: "manufacturer", updatedAt: new Date(),
           },
         },
       },
-      { new: true }
-    ).select(`${WORKSHOP_FIELDS} customerDetails.email customerDetails.contactPerson`);
+      { returnDocument: "after" }
+    );
+    if (!updated) return fail("This order was just updated by someone else. Please refresh.", 409);
+    if (NOTIFY_STAGES.includes(toStage)) await notifyCustomer(updated, toStage, req);
 
-    if (!updated) {
-      return NextResponse.json(
-        { message: "This order was just updated by someone else. Please refresh." },
-        { status: 409 }
-      );
-    }
-
-    if (NOTIFY_STAGES.includes(toStage) && updated.customerDetails?.email) {
-      const { subject, html } = orderStageEmail({
-        contactPerson: updated.customerDetails.contactPerson,
-        trackingCode: updated.trackingCode,
-        stage: toStage,
-        trackUrl: `${getSiteUrl(req)}/track?code=${encodeURIComponent(updated.trackingCode)}`,
-      });
-      await sendMail({ to: updated.customerDetails.email, subject, html });
-    }
-
-    // Strip the customer fields we only loaded for the email
-    const safe = updated.toObject();
-    delete safe.customerDetails;
-
-    return NextResponse.json({ success: true, order: safe }, { status: 200 });
+    return NextResponse.json({ success: true, order: vendorView(updated.toObject(), await getTranches(updated._id)) });
   } catch (err) {
-    console.error("Manufacturer stage update error:", err);
-    return NextResponse.json({ message: "Failed to update production milestone." }, { status: 500 });
+    return handleError(err, "Manufacturer stage update");
   }
 }

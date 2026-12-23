@@ -13,12 +13,15 @@ export async function PATCH(req, { params }) {
     // In Next.js 16+, params is a Promise so we need to await it
     const resolvedParams = await params;
     const { id } = resolvedParams;
-    const updates = await req.json();
+    const { status } = await req.json();
+    if (!Lead.schema.path("status").enumValues.includes(status)) {
+      return NextResponse.json({ success: false, error: "Choose a valid status" }, { status: 400 });
+    }
 
     const updatedLead = await Lead.findByIdAndUpdate(
       id,
-      { $set: updates },
-      { new: true }
+      { $set: { status } },
+      { returnDocument: "after" }
     );
 
     if (!updatedLead) {

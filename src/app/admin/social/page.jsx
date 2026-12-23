@@ -1,9 +1,11 @@
 import React from "react";
 import SocialDashBoardClient from "@/components/admin/SocialDashBoardClient";
 import connectDb from "@/lib/db";
+import { requireAdminPage } from "@/lib/requireAdminPage";
 import Visit from "@/models/visit.model";
 
 const SocialDashBoard = async () => {
+  await requireAdminPage();
   await connectDb();
 
   // Fetch Traffic/Referral Data

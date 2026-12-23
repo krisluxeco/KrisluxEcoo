@@ -2,6 +2,8 @@ import Link from "next/link";
 import connectDb from "@/lib/db";
 import Quote from "@/models/quote.model";
 import QcMediaVault from "@/models/qcMediaVault.model";
+import QRCode from "qrcode";
+import { getSiteUrl } from "@/lib/mailer";
 import { ShieldCheck, Leaf, CheckCircle2, Lock } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -10,10 +12,10 @@ export default async function DigitalProductPassportPage({ params }) {
   const { code } = await params;
   await connectDb();
 
-  const order = await Quote.findOne({
-    $or: [{ trackingCode: code.toUpperCase() }, { buyerOrderCode: code.toUpperCase() }],
-  })
-    .populate("assignedManufacturer", "workshopDetails maskedCode trustScore")
+  // Public page: load only what may be shown. The passport opens after delivery is verified.
+  const order = await Quote.findOne({ trackingCode: code.toUpperCase(), dppActivated: true })
+    .select("trackingCode items assignedManufacturer deliveredAt dppActivated")
+    .populate("assignedManufacturer", "workshopDetails.artisanCluster maskedCode")
     .lean();
 
   if (!order) {
@@ -22,7 +24,7 @@ export default async function DigitalProductPassportPage({ params }) {
         <div className="max-w-md space-y-3">
           <h1 className="text-2xl font-bold text-[#1C1C1A]">Digital Product Passport Not Found</h1>
           <p className="text-xs text-[#6B6560]">
-            No KrisluxECO consignment matches code <span className="font-mono font-bold">{code}</span>.
+            There is no active passport for <span className="font-mono font-bold">{code}</span>. Passports open once the delivery has been verified.
           </p>
           <Link href="/" className="inline-block text-xs text-[#4A6741] underline">
             Return to KrisluxECO
@@ -33,12 +35,14 @@ export default async function DigitalProductPassportPage({ params }) {
   }
 
   const qcProofs = await QcMediaVault.find({ orderId: order._id })
-    .select("checkpointStage sha256Checksum serverTimestamp gpsLat gpsLng")
+    .select("checkpointStage sha256Checksum serverTimestamp")
     .sort({ serverTimestamp: 1 })
     .lean();
 
+  const qr = await QRCode.toDataURL(`${getSiteUrl()}/dpp/${order.trackingCode}`, { width: 480, margin: 2 });
+
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-14 px-4 sm:px-8">
+    <div className="min-h-screen bg-[#FAF7F2] pt-32 pb-14 px-4 sm:px-8">
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="bg-[#0D140F] text-[#FAF8F5] rounded-2xl p-8 border border-[#C29B5D]/30 shadow-lg">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -52,7 +56,7 @@ export default async function DigitalProductPassportPage({ params }) {
           </div>
 
           <h1 className="text-3xl font-light" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
-            Consignment <span className="italic text-[#C29B5D]">{order.buyerOrderCode || order.trackingCode}</span>
+            Consignment <span className="italic text-[#C29B5D]">{order.trackingCode}</span>
           </h1>
           <p className="text-xs text-[#FAF8F5]/70 mt-2">
             Traceable natural-fibre craftsmanship from Bihar artisan cooperatives, verified under Zero-Trust QC &amp; Blind-Shipping governance.
@@ -73,8 +77,9 @@ export default async function DigitalProductPassportPage({ params }) {
             </span>
           </div>
           <div>
-            <span className="text-[#9E9088] uppercase font-bold block">Tamper Seal</span>
-            <span className="font-mono font-bold text-[#1C1C1A] mt-1 block">{order.sealCode || "—"}</span>
+            <span className="text-[#6B6560] uppercase font-bold block">Scan to share</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qr} alt="QR code for this passport" className="w-28 h-28 mt-1" />
           </div>
         </div>
 

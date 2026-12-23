@@ -1,425 +1,367 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
-import {
-  Camera,
-  Video,
-  QrCode,
-  MapPin,
-  Loader2,
-  ShieldAlert,
-  CheckCircle2,
-  RefreshCw,
-  Square,
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Camera, Video, QrCode, MapPin, Loader2, ShieldAlert, CheckCircle2, RefreshCw, Square } from "lucide-react";
+import { serverNow } from "@/lib/useServerClock";
+
+const MAX_VIDEO_SECONDS = 40; // keeps the file under the 4 MB upload limit
+const MAX_SIDE = 1600;
+
+const videoMime = () =>
+  ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || "";
+
+const field = "w-full text-base sm:text-sm px-3 py-2.5 bg-white border border-[#E8DDD0] rounded-lg text-[#1C1C1A]";
 
 /**
- * Anti-gallery Live Camera Capture component.
- * - Photo mode: getUserMedia + pixel-level GPS & IST timestamp watermark burned onto image
- * - Video mode: getUserMedia + MediaRecorder live video capture (no gallery upload)
- * - QR Scanner: BarcodeDetector live camera Seal QR scan
+ * Live camera evidence. There is no file picker: the server issues a single-use
+ * session when the camera opens and refuses uploads without one.
+ *
+ * sessionUrl / uploadUrl let the driver page use its own token-protected routes.
  */
 export default function LiveCameraCapture({
   orderId,
-  checkpointStage = "PRE_DISPATCH_QC",
+  checkpointStage,
+  mode = "PHOTO", // or "VIDEO"
   requireWeight = false,
   requireSeal = false,
-  allowVideo = false,
+  sessionUrl = "/api/qc/session",
+  uploadUrl = "/api/qc/upload",
+  submitLabel = "Submit",
   onSuccess,
 }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const recorderRef = useRef(null);
-  const chunksRef = useRef([]);
-  const qrTimerRef = useRef(null);
+  const rafRef = useRef(0);
+  const timerRef = useRef(null);
+  const scanRef = useRef(false);
+  const tokenRef = useRef("");
+  const gpsRef = useRef(null);
 
-  const [mode, setMode] = useState("PHOTO"); // "PHOTO" | "VIDEO"
-  const [cameraActive, setCameraActive] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [scanningQr, setScanningQr] = useState(false);
-  const [capturedBlob, setCapturedBlob] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState("");
-  const [gps, setGps] = useState(() => ({
-    lat: 0,
-    lng: 0,
-    status:
-      typeof navigator !== "undefined" && navigator.geolocation
-        ? "Locating..."
-        : "GPS unavailable (requires HTTPS/localhost)",
-  }));
-  const [weightKg, setWeightKg] = useState("");
-  const [sealCode, setSealCode] = useState("");
+  const [camera, setCamera] = useState("off"); // off | live | recording | scan
+  const [seconds, setSeconds] = useState(0);
+  const [captured, setCaptured] = useState(null); // { blob, url }
+  const [gpsState, setGpsState] = useState("idle"); // idle | locating | ok | error
+  const [weight, setWeight] = useState("");
+  const [seal, setSeal] = useState("");
   const [notes, setNotes] = useState("");
-  const [uploading, setUploading] = useState(false);
-  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [result, setResult] = useState(null);
 
-  const refreshGps = () => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) =>
-        setGps({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          status: `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`,
-        }),
-      () => setGps({ lat: 0, lng: 0, status: "GPS unavailable (server timestamp active)" }),
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
-  };
-
-  useEffect(() => {
-    refreshGps();
-    return () => {
-      if (qrTimerRef.current) clearInterval(qrTimerRef.current);
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-      }
-    };
+  const stopStream = useCallback(() => {
+    scanRef.current = false;
+    cancelAnimationFrame(rafRef.current);
+    clearInterval(timerRef.current);
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setCamera("off");
   }, []);
 
-  const stopStream = () => {
-    if (qrTimerRef.current) {
-      clearInterval(qrTimerRef.current);
-      qrTimerRef.current = null;
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    setCameraActive(false);
-    setScanningQr(false);
-  };
-
-  const startCamera = async (forQrScan = false) => {
-    setError("");
-    refreshGps();
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-        audio: mode === "VIDEO" && !forQrScan,
-      });
-      streamRef.current = stream;
-      setCameraActive(true);
-      setScanningQr(forQrScan);
-      setTimeout(() => {
-        if (videoRef.current) videoRef.current.srcObject = stream;
-      }, 50);
-
-      if (forQrScan) {
-        if (typeof window !== "undefined" && "BarcodeDetector" in window) {
-          const detector = new window.BarcodeDetector({ formats: ["qr_code", "code_128"] });
-          qrTimerRef.current = setInterval(async () => {
-            if (!videoRef.current || videoRef.current.readyState < 2) return;
-            try {
-              const codes = await detector.detect(videoRef.current);
-              if (codes.length > 0 && codes[0].rawValue) {
-                setSealCode(codes[0].rawValue.trim().toUpperCase());
-                stopStream();
-              }
-            } catch {
-              // ignore frame decode error
-            }
-          }, 400);
-        } else {
-          setError("Live QR BarcodeDetector is not supported in this browser; enter Seal Code manually.");
-          stopStream();
-        }
+  useEffect(
+    () => () => {
+      scanRef.current = false;
+      cancelAnimationFrame(rafRef.current);
+      clearInterval(timerRef.current);
+      if (recorderRef.current?.state === "recording") {
+        recorderRef.current.onstop = null;
+        recorderRef.current.stop();
       }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+    },
+    []
+  );
+  useEffect(() => () => { if (captured) URL.revokeObjectURL(captured.url); }, [captured]);
+
+  const locate = () =>
+    new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        setGpsState("error");
+        return resolve(null);
+      }
+      setGpsState("locating");
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          gpsRef.current = { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy };
+          setGpsState("ok");
+          resolve(gpsRef.current);
+        },
+        () => {
+          setGpsState("error");
+          resolve(null);
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+
+  const openStream = async (audio) => {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser cannot open the camera. Use Chrome or Safari on your phone.");
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio,
+      });
     } catch {
-      setError("Live camera permission is required (gallery uploads are blocked).");
+      throw new Error("Camera access is blocked. Allow the camera in your browser settings and try again.");
+    }
+    streamRef.current = stream;
+    const el = videoRef.current;
+    el.srcObject = stream;
+    await el.play().catch(() => {});
+  };
+
+  const startCamera = async () => {
+    setError("");
+    setResult(null);
+    setCaptured(null);
+    setBusy(true);
+    try {
+      const res = await fetch(sessionUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, checkpointStage }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not start the camera session.");
+      tokenRef.current = data.captureToken;
+      locate();
+      await openStream(mode === "VIDEO");
+      setCamera("live");
+    } catch (err) {
+      stopStream();
+      setError(err.message);
+    } finally {
+      setBusy(false);
     }
   };
 
-  const takeSnapshot = () => {
-    if (!videoRef.current) return;
-    const video = videoRef.current;
+  const scanSeal = async () => {
+    setError("");
+    try {
+      await openStream(false);
+      setCamera("scan");
+      const { default: jsQR } = await import("jsqr");
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      scanRef.current = true;
+      const tick = () => {
+        if (!scanRef.current) return;
+        const v = videoRef.current;
+        if (v?.readyState >= 2 && v.videoWidth) {
+          const k = Math.min(1, 640 / v.videoWidth);
+          canvas.width = v.videoWidth * k;
+          canvas.height = v.videoHeight * k;
+          ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+          const code = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+          if (code?.data) {
+            setSeal(code.data.trim().toUpperCase().slice(0, 60));
+            return stopStream();
+          }
+        }
+        setTimeout(tick, 200);
+      };
+      tick();
+    } catch (err) {
+      stopStream();
+      setError(err.message);
+    }
+  };
+
+  const takePhoto = () => {
+    const v = videoRef.current;
+    if (!v?.videoWidth) return;
+    const k = Math.min(1, MAX_SIDE / Math.max(v.videoWidth, v.videoHeight));
     const canvas = document.createElement("canvas");
-    const w = video.videoWidth || 1280;
-    const h = video.videoHeight || 720;
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, w, h);
-
-    // Pixel-level GPS + Master Clock Watermark burned onto image
-    const istNow = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-    const stamp = `KRISLUXECO VERIFIED  |  ${istNow} IST  |  GPS: ${gps.lat.toFixed(4)}, ${gps.lng.toFixed(4)}${sealCode ? `  |  SEAL: ${sealCode}` : ""}`;
-    const barH = Math.max(32, Math.round(h * 0.06));
-    ctx.fillStyle = "rgba(13, 20, 15, 0.82)";
-    ctx.fillRect(0, h - barH, w, barH);
-    ctx.fillStyle = "#C29B5D";
-    ctx.font = `bold ${Math.max(12, Math.round(barH * 0.42))}px monospace`;
-    ctx.fillText(stamp, 14, h - Math.round(barH * 0.34));
-
+    canvas.width = v.videoWidth * k;
+    canvas.height = v.videoHeight * k;
+    canvas.getContext("2d").drawImage(v, 0, 0, canvas.width, canvas.height);
+    // The server burns the trusted time and GPS stamp into the photo.
     canvas.toBlob(
       (blob) => {
-        if (!blob) return;
-        setCapturedBlob(blob);
-        setPreviewUrl(URL.createObjectURL(blob));
+        if (blob) setCaptured({ blob, url: URL.createObjectURL(blob) });
         stopStream();
       },
       "image/jpeg",
-      0.9
+      0.88
     );
   };
 
-  const startVideoRecording = () => {
-    if (!streamRef.current || typeof MediaRecorder === "undefined") {
-      setError("Live video recording is not supported in this browser.");
-      return;
-    }
-    chunksRef.current = [];
-    const recorder = new MediaRecorder(streamRef.current, { mimeType: "video/webm" });
-    recorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
+  const startRecording = () => {
+    const mimeType = videoMime();
+    if (!mimeType) return setError("This browser cannot record video. Use Chrome or Safari on your phone.");
+    const v = videoRef.current;
+    if (!v?.videoWidth) return;
+    // Record a canvas so the time and GPS stamp is part of every video frame.
+    const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round((v.videoWidth * k) / 2) * 2;
+    canvas.height = Math.round((v.videoHeight * k) / 2) * 2;
+    const ctx = canvas.getContext("2d");
+    const draw = () => {
+      ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+      const g = gpsRef.current;
+      ctx.fillStyle = "rgba(13,20,15,0.85)";
+      ctx.fillRect(0, canvas.height - 34, canvas.width, 34);
+      ctx.fillStyle = "#F2D49B";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText(`KRISLUXECO ${new Date(serverNow()).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST`, 8, canvas.height - 20);
+      ctx.fillText(g ? `GPS ${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}` : "GPS locating", 8, canvas.height - 6);
+      rafRef.current = requestAnimationFrame(draw);
     };
+    draw();
+    const out = canvas.captureStream(20);
+    streamRef.current.getAudioTracks().forEach((t) => out.addTrack(t));
+
+    const chunks = [];
+    const recorder = new MediaRecorder(out, { mimeType, videoBitsPerSecond: 600_000, audioBitsPerSecond: 32_000 });
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     recorder.onstop = () => {
-      const blob = new Blob(chunksRef.current, { type: "video/webm" });
-      setCapturedBlob(blob);
-      setPreviewUrl(URL.createObjectURL(blob));
-      setRecording(false);
+      const blob = new Blob(chunks, { type: mimeType.split(";")[0] });
+      setCaptured({ blob, url: URL.createObjectURL(blob) });
       stopStream();
     };
     recorderRef.current = recorder;
-    recorder.start();
-    setRecording(true);
+    recorder.start(1000);
+    setSeconds(0);
+    setCamera("recording");
+    const began = Date.now();
+    timerRef.current = setInterval(() => {
+      const s = Math.floor((Date.now() - began) / 1000);
+      setSeconds(s);
+      if (s >= MAX_VIDEO_SECONDS && recorder.state === "recording") recorder.stop();
+    }, 500);
   };
 
-  const stopVideoRecording = () => {
-    if (recorderRef.current && recorderRef.current.state !== "inactive") {
-      recorderRef.current.stop();
-    }
-  };
-
-  const handleUpload = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    if (!capturedBlob) {
-      setError("Capture a live photo or video first.");
-      return;
-    }
-    setUploading(true);
+    if (!captured) return setError(mode === "VIDEO" ? "Record the video first." : "Take the photo first.");
+    setBusy(true);
     setError("");
-    setResult(null);
-
     try {
+      const gps = gpsRef.current || (await locate());
+      if (!gps) throw new Error("Location is required. Turn on GPS, allow location access and press submit again.");
       const fd = new FormData();
       fd.append("orderId", orderId);
       fd.append("checkpointStage", checkpointStage);
-      fd.append("mediaType", mode);
-      fd.append("gpsLat", String(gps.lat));
-      fd.append("gpsLng", String(gps.lng));
-      fd.append("isLiveCapture", "true");
-      if (weightKg) fd.append("recordedWeightKg", weightKg);
-      if (sealCode) fd.append("scannedSealCode", sealCode);
-      if (notes) fd.append("notes", notes);
-      const ext = mode === "VIDEO" ? "webm" : "jpg";
-      const mime = mode === "VIDEO" ? "video/webm" : "image/jpeg";
-      fd.append("file", new File([capturedBlob], `live-qc-${Date.now()}.${ext}`, { type: mime }));
-
-      const res = await fetch("/api/qc/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Upload failed");
-
+      fd.append("captureToken", tokenRef.current);
+      fd.append("gpsLat", gps.lat);
+      fd.append("gpsLng", gps.lng);
+      fd.append("gpsAccuracy", gps.accuracy || "");
+      fd.append("recordedWeightKg", weight);
+      fd.append("scannedSealCode", seal.trim());
+      fd.append("notes", notes);
+      fd.append("file", captured.blob, "live-capture");
+      const res = await fetch(uploadUrl, { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Upload failed. Please try again.");
       setResult(data);
-      if (onSuccess) onSuccess(data);
+      setCaptured(null);
+      onSuccess?.(data);
     } catch (err) {
       setError(err.message);
     } finally {
-      setUploading(false);
+      setBusy(false);
     }
   };
 
+  if (result) {
+    return (
+      <div
+        role="status"
+        className={`p-4 rounded-xl text-sm flex items-start gap-2.5 border ${
+          result.redAlert ? "bg-rose-50 border-rose-300 text-rose-800" : "bg-emerald-50 border-emerald-200 text-emerald-800"
+        }`}
+      >
+        {result.redAlert ? <ShieldAlert size={18} className="shrink-0" /> : <CheckCircle2 size={18} className="shrink-0" />}
+        <p className="font-medium">{result.message}</p>
+      </div>
+    );
+  }
+
+  const isVideo = mode === "VIDEO";
+  const showViewfinder = camera !== "off";
   return (
-    <form onSubmit={handleUpload} className="space-y-4 p-4 bg-[#FAF7F2] border border-[#E8DDD0] rounded-xl">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-bold uppercase tracking-wider text-[#1C1C1A]">
-          Live Camera Proof ({checkpointStage.replace(/_/g, " ")})
-        </span>
-        <span className="inline-flex items-center gap-1 text-[11px] text-[#4A6741] font-mono">
-          <MapPin size={12} /> {gps.status}
-        </span>
+    <form onSubmit={submit} className="space-y-4 p-4 bg-[#FAF7F2] border border-[#E8DDD0] rounded-xl text-[#1C1C1A]">
+      <div className={showViewfinder ? "space-y-3" : "hidden"}>
+        <video ref={videoRef} playsInline muted className="w-full rounded-xl bg-black max-h-96 object-contain" />
+        {camera === "scan" && (
+          <>
+            <p className="text-sm text-center">Point the camera at the QR code on the seal label.</p>
+            <button type="button" onClick={stopStream} className="w-full py-3 bg-white border border-[#E8DDD0] text-sm font-semibold rounded-lg">Cancel scan</button>
+          </>
+        )}
+        {camera === "live" && (
+          <button type="button" onClick={isVideo ? startRecording : takePhoto} className="w-full py-3 bg-[#C29B5D] text-[#0D140F] text-sm font-bold rounded-lg inline-flex items-center justify-center gap-2">
+            {isVideo ? <Video size={16} /> : <Camera size={16} />} {isVideo ? "Start recording" : "Take photo"}
+          </button>
+        )}
+        {camera === "recording" && (
+          <button type="button" onClick={() => recorderRef.current?.stop()} className="w-full py-3 bg-rose-600 text-white text-sm font-bold rounded-lg inline-flex items-center justify-center gap-2">
+            <Square size={14} /> Stop recording ({seconds}s of {MAX_VIDEO_SECONDS}s)
+          </button>
+        )}
       </div>
 
-      {allowVideo && (
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("PHOTO");
-              setPreviewUrl("");
-              setCapturedBlob(null);
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border ${
-              mode === "PHOTO" ? "bg-[#1C1C1A] text-white border-[#1C1C1A]" : "bg-white text-[#6B6560] border-[#E8DDD0]"
-            }`}
-          >
-            <Camera size={13} /> Live Photo
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("VIDEO");
-              setPreviewUrl("");
-              setCapturedBlob(null);
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border ${
-              mode === "VIDEO" ? "bg-[#1C1C1A] text-white border-[#1C1C1A]" : "bg-white text-[#6B6560] border-[#E8DDD0]"
-            }`}
-          >
-            <Video size={13} /> Live Unboxing Video
-          </button>
-        </div>
-      )}
-
-      {!cameraActive && !previewUrl && (
-        <button
-          type="button"
-          onClick={() => startCamera(false)}
-          className="w-full py-8 border-2 border-dashed border-[#C29B5D]/50 rounded-xl flex flex-col items-center justify-center gap-2 text-xs font-semibold text-[#1C1C1A] hover:bg-white transition-colors"
-        >
-          {mode === "VIDEO" ? <Video size={24} className="text-[#C29B5D]" /> : <Camera size={24} className="text-[#C29B5D]" />}
-          <span>Open Live Camera ({mode === "VIDEO" ? "Video" : "Photo"} · Gallery Blocked)</span>
+      {!showViewfinder && !captured && (
+        <button type="button" disabled={busy} onClick={startCamera} className="w-full py-8 border-2 border-dashed border-[#C29B5D]/60 rounded-xl flex flex-col items-center gap-2 text-sm font-semibold hover:bg-white disabled:opacity-60">
+          {busy ? <Loader2 size={24} className="animate-spin text-[#C29B5D]" /> : isVideo ? <Video size={24} className="text-[#C29B5D]" /> : <Camera size={24} className="text-[#C29B5D]" />}
+          {isVideo ? "Open camera to record video" : "Open camera to take photo"}
+          <span className="text-xs font-normal text-[#6B6560]">Live camera only. Gallery files are not accepted.</span>
         </button>
       )}
 
-      {cameraActive && (
+      {captured && (
         <div className="space-y-2">
-          <video ref={videoRef} autoPlay playsInline muted className="w-full rounded-xl bg-black max-h-64 object-cover" />
-          {scanningQr ? (
-            <button
-              type="button"
-              onClick={stopStream}
-              className="w-full py-2 bg-[#1C1C1A] text-white text-xs font-bold uppercase rounded-lg"
-            >
-              Cancel QR Scan
-            </button>
-          ) : mode === "PHOTO" ? (
-            <button
-              type="button"
-              onClick={takeSnapshot}
-              className="w-full py-2.5 bg-[#C29B5D] text-[#0D140F] font-bold text-xs uppercase tracking-wider rounded-lg"
-            >
-              Capture Watermarked Live Photo
-            </button>
-          ) : recording ? (
-            <button
-              type="button"
-              onClick={stopVideoRecording}
-              className="w-full py-2.5 bg-rose-600 text-white font-bold text-xs uppercase tracking-wider rounded-lg inline-flex items-center justify-center gap-2"
-            >
-              <Square size={13} /> Stop Recording
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={startVideoRecording}
-              className="w-full py-2.5 bg-[#C29B5D] text-[#0D140F] font-bold text-xs uppercase tracking-wider rounded-lg inline-flex items-center justify-center gap-2"
-            >
-              <Video size={14} /> Start Live Video Recording
-            </button>
-          )}
-        </div>
-      )}
-
-      {previewUrl && (
-        <div className="space-y-2">
-          {mode === "VIDEO" ? (
-            <video src={previewUrl} controls className="w-full max-h-56 rounded-xl border border-[#E8DDD0] bg-black" />
+          {isVideo ? (
+            <video src={captured.url} controls playsInline className="w-full max-h-80 rounded-xl bg-black" />
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={previewUrl} alt="Live capture preview" className="w-full max-h-56 object-cover rounded-xl border border-[#E8DDD0]" />
+            <img src={captured.url} alt="Photo you just took" className="w-full max-h-80 object-contain rounded-xl bg-black" />
           )}
-          <button
-            type="button"
-            onClick={() => {
-              setPreviewUrl("");
-              setCapturedBlob(null);
-              startCamera(false);
-            }}
-            className="inline-flex items-center gap-1.5 text-xs text-[#4A6741] font-semibold hover:underline"
-          >
-            <RefreshCw size={12} /> Retake Live {mode === "VIDEO" ? "Video" : "Photo"}
+          <button type="button" onClick={startCamera} className="inline-flex items-center gap-1.5 text-sm text-[#4A6741] font-semibold hover:underline">
+            <RefreshCw size={14} /> {isVideo ? "Record again" : "Take again"}
           </button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="block text-[10px] font-mono uppercase tracking-wider text-[#6B6560] mb-1">
-            Scale Weight (kg) {requireWeight ? "*" : "(Optional)"}
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            required={requireWeight}
-            value={weightKg}
-            onChange={(e) => setWeightKg(e.target.value)}
-            placeholder="e.g. 24.50"
-            className="w-full text-xs px-3 py-2 bg-white border border-[#E8DDD0] rounded-lg"
-          />
-        </div>
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="block text-[10px] font-mono uppercase tracking-wider text-[#6B6560]">
-              Tamper Seal QR / Code {requireSeal ? "*" : "(Optional)"}
+      {(requireWeight || requireSeal) && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {requireWeight && (
+            <label className="text-sm font-medium space-y-1">
+              <span>Weight on scale (kg)</span>
+              <input type="number" inputMode="decimal" step="0.001" min="0.001" required value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="24.5" className={field} />
             </label>
-            <button
-              type="button"
-              onClick={() => startCamera(true)}
-              className="inline-flex items-center gap-1 text-[10px] font-bold text-[#4A6741] hover:underline"
-            >
-              <QrCode size={11} /> Scan QR
-            </button>
-          </div>
-          <input
-            type="text"
-            required={requireSeal}
-            value={sealCode}
-            onChange={(e) => setSealCode(e.target.value)}
-            placeholder="e.g. SEAL-AB12CD"
-            className="w-full text-xs px-3 py-2 bg-white border border-[#E8DDD0] rounded-lg uppercase font-mono"
-          />
-        </div>
-      </div>
-
-      <input
-        type="text"
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        placeholder="Inspection notes (optional)..."
-        className="w-full text-xs px-3 py-2 bg-white border border-[#E8DDD0] rounded-lg"
-      />
-
-      {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
-
-      {result && (
-        <div
-          className={`p-3 rounded-lg text-xs flex items-start gap-2 ${
-            result.redAlert
-              ? "bg-rose-50 border border-rose-300 text-rose-800"
-              : "bg-emerald-50 border border-emerald-200 text-emerald-800"
-          }`}
-        >
-          {result.redAlert ? <ShieldAlert size={16} className="shrink-0 mt-0.5" /> : <CheckCircle2 size={16} className="shrink-0 mt-0.5" />}
-          <div>
-            <p className="font-bold">{result.message}</p>
-            {result.record?.sha256Checksum && (
-              <p className="font-mono text-[10px] mt-1 break-all">
-                SHA-256: {result.record.sha256Checksum}
-              </p>
-            )}
-          </div>
+          )}
+          {requireSeal && (
+            <div className="text-sm font-medium space-y-1">
+              <div className="flex items-center justify-between">
+                <label htmlFor={`seal-${orderId}`}>Seal code</label>
+                <button type="button" onClick={scanSeal} disabled={showViewfinder} className="inline-flex items-center gap-1 text-[#4A6741] font-semibold hover:underline disabled:opacity-40">
+                  <QrCode size={14} /> Scan QR
+                </button>
+              </div>
+              <input id={`seal-${orderId}`} required value={seal} onChange={(e) => setSeal(e.target.value.toUpperCase())} placeholder="SEAL-…" autoComplete="off" className={`${field} font-mono`} />
+            </div>
+          )}
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={uploading || !capturedBlob}
-        className="w-full py-2.5 bg-[#4A6741] hover:bg-[#3d5636] text-white text-xs font-bold uppercase tracking-wider rounded-lg disabled:opacity-50 inline-flex items-center justify-center gap-2"
-      >
-        {uploading && <Loader2 size={14} className="animate-spin" />}
-        Vault Live Proof (SHA-256)
+      <label className="block text-sm font-medium space-y-1">
+        <span>Notes (optional)</span>
+        <input value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} className={field} />
+      </label>
+
+      {gpsState !== "idle" && (
+        <p className={`text-xs inline-flex items-center gap-1.5 ${gpsState === "error" ? "text-rose-700" : "text-[#6B6560]"}`}>
+          <MapPin size={13} />
+          {{ locating: "Finding your location…", ok: "Location found", error: "Location is off. Turn on GPS and allow access." }[gpsState]}
+        </p>
+      )}
+      {error && <p role="alert" className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-3">{error}</p>}
+
+      <button type="submit" disabled={busy || !captured} className="w-full py-3 bg-[#4A6741] hover:bg-[#3d5636] text-white text-sm font-bold rounded-lg disabled:opacity-50 inline-flex items-center justify-center gap-2">
+        {busy && captured && <Loader2 size={15} className="animate-spin" />} {submitLabel}
       </button>
     </form>
   );

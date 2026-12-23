@@ -13,14 +13,18 @@ export async function PUT(req, { params }) {
     }
 
     const { id } = await params;
-    const data = await req.json();
+    // Only blocking is managed here. Roles and approval go through KYC Approvals.
+    const { isBlocked } = await req.json();
+    if (typeof isBlocked !== "boolean") {
+      return NextResponse.json({ message: "Nothing to update" }, { status: 400 });
+    }
 
     // Prevent blocking yourself
     if (session.user.id === id) {
         return NextResponse.json({ message: "Cannot block your own account" }, { status: 400 });
     }
 
-    const updatedUser = await User.findByIdAndUpdate(id, data, { new: true });
+    const updatedUser = await User.findByIdAndUpdate(id, { $set: { isBlocked } }, { returnDocument: "after" }).select("firstName lastName email role isBlocked");
     
     if (!updatedUser) {
       return NextResponse.json({ message: "User not found" }, { status: 404 });

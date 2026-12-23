@@ -2,6 +2,8 @@ import { auth } from "@/auth";
 import connectDb from "@/lib/db";
 import User from "@/models/user.model";
 import { NextResponse } from "next/server";
+import { ROLE_LABELS } from "@/lib/roles";
+import { escapeRegex } from "@/lib/orderViews";
 
 export async function GET(req) {
   try {
@@ -13,24 +15,34 @@ export async function GET(req) {
     }
 
     const { searchParams } = new URL(req.url);
-    const page = parseInt(searchParams.get("page") || "1", 10);
-    const limit = parseInt(searchParams.get("limit") || "10", 10);
-    const search = searchParams.get("search") || "";
+    const page = Math.max(1, parseInt(searchParams.get("page"), 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit"), 10) || 20));
+    const search = escapeRegex((searchParams.get("search") || "").trim().slice(0, 100));
 
     const query = {};
+    const role = searchParams.get("role");
+    if (Object.hasOwn(ROLE_LABELS, role || "")) query.role = role;
+    const access = searchParams.get("access");
+    if (access === "blocked") query.isBlocked = true;
+    if (access === "active") query.isBlocked = { $ne: true };
+    if (searchParams.get("orders") === "yes") query.quotesRequested = { $gt: 0 };
+    if (searchParams.get("orders") === "no") query.quotesRequested = { $not: { $gt: 0 } };
+    const sort = { login: { lastLogin: -1, createdAt: -1 }, newest: { createdAt: -1 }, name: { firstName: 1, lastName: 1 }, orders: { quotesRequested: -1, createdAt: -1 } }[searchParams.get("sort")] || { createdAt: -1 };
     if (search) {
       query.$or = [
         { email: { $regex: search, $options: "i" } },
         { companyName: { $regex: search, $options: "i" } },
         { firstName: { $regex: search, $options: "i" } },
-        { lastName: { $regex: search, $options: "i" } }
+        { lastName: { $regex: search, $options: "i" } },
+        { mobile: { $regex: search, $options: "i" } },
+        { maskedCode: { $regex: search, $options: "i" } },
       ];
     }
 
     const skip = (page - 1) * limit;
 
     const [users, total] = await Promise.all([
-      User.find(query).sort({ lastLogin: -1, createdAt: -1 }).skip(skip).limit(limit).lean(),
+      User.find(query).select("-password -resetOtp -resetOtpExpires -inviteTokenHash -kycDocs.files").sort(sort).skip(skip).limit(limit).lean(),
       User.countDocuments(query),
     ]);
 

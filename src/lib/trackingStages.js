@@ -13,33 +13,33 @@ export const STAGE_ORDER = [
 
 export const STAGE_INFO = {
   order_received: {
-    label: "Order Verified",
-    title: "Order Received & Verified",
-    desc: "Order authenticated and registered into the artisan cooperative queue.",
+    label: "Order received",
+    title: "Order received",
+    desc: "Your order is confirmed and waiting to be started.",
   },
   stem_curing: {
-    label: "Stem Curing",
-    title: "Stem Harvesting & Sun Drying",
-    desc: "Water hyacinth stalks harvested and sun-cured naturally below 10% moisture.",
+    label: "Preparing material",
+    title: "Preparing material",
+    desc: "The natural fibre is being cleaned and dried.",
   },
   weaving: {
-    label: "Hand Weaving",
-    title: "Artisan Hand-Weaving in Progress",
-    desc: "Master weavers handcrafting your pieces with a traditional twill weave.",
+    label: "Making product",
+    title: "Making your product",
+    desc: "Our artisans are making your pieces by hand.",
   },
   quality_inspection: {
-    label: "QC & Finishing",
-    title: "Bio-Enzyme Finish & Quality Check",
-    desc: "Organic mould protection applied, followed by dimensional inspection.",
+    label: "Finishing and checking",
+    title: "Finishing and quality check",
+    desc: "Final finishing, then every piece is checked.",
   },
   packed: {
     label: "Packed",
-    title: "Packed & Ready for Dispatch",
+    title: "Packed and ready to send",
     desc: "Packed in zero-plastic kraft cartons, awaiting courier pickup.",
   },
   dispatched: {
-    label: "Dispatched",
-    title: "Dispatched — In Transit",
+    label: "On the way",
+    title: "On the way",
     desc: "Handed over to the courier and on its way to you.",
   },
   delivered: {
@@ -48,6 +48,17 @@ export const STAGE_INFO = {
     desc: "Successfully delivered. Thank you for choosing KrisluxECO.",
   },
 };
+
+// Titles saved in the history of orders created before the names were simplified.
+const OLD_TITLES = {
+  "Order Received & Verified": "order_received",
+  "Stem Harvesting & Sun Drying": "stem_curing",
+  "Artisan Hand-Weaving in Progress": "weaving",
+  "Bio-Enzyme Finish & Quality Check": "quality_inspection",
+  "Packed & Ready for Dispatch": "packed",
+  "Dispatched — In Transit": "dispatched",
+};
+export const historyTitle = (title) => STAGE_INFO[OLD_TITLES[title]]?.title || (title === "Reached En route" ? "Location update" : title);
 
 // Manufacturers may move an order forward one step at a time, up to "packed".
 // Dispatch and delivery are controlled by the admin (they need courier details).

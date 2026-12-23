@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { homeForRole } from "@/lib/roles";
 
 export default function PostLogin() {
   const { data: session, status } = useSession();
@@ -10,8 +11,7 @@ export default function PostLogin() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      const role = session?.user?.role;
-      router.replace(role === "admin" ? "/admin" : role === "manufacturer" ? "/manufacturer" : "/");
+      router.replace(homeForRole(session?.user?.role));
     } else if (status === "unauthenticated") {
       router.replace("/login");
     }

@@ -33,6 +33,8 @@ const escrowLedgerSchema = new mongoose.Schema(
       enum: ["LOCKED", "ELIGIBLE", "RELEASED", "FROZEN_DISPUTE"],
       default: "LOCKED",
     },
+    // Restored when a dispute is resolved in favour of continuing.
+    statusBeforeFreeze: { type: String, default: "" },
     unlockedAt: {
       type: Date,
       default: null,

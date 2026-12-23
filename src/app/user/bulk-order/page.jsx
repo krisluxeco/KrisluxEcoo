@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useMemo } from "react";
+import { sendQuote } from "@/lib/sendQuote";
+import OrderSuccessLinks from "@/components/OrderSuccessLinks";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence, useInView } from "framer-motion";
@@ -145,11 +147,20 @@ export default function BulkOrderPage() {
     email: "",
     phone: "",
     category: "Handwoven Storage & Planters",
-    quantity: "100 – 500 units",
+    quantity: 100,
     destination: "",
     message: "",
   });
   const [formStatus, setFormStatus] = useState("idle"); // idle | sending | sent
+  const [formError, setFormError] = useState("");
+  const [trackingCode, setTrackingCode] = useState("");
+  const [whatsappUrl, setWhatsappUrl] = useState("");
+  const successRef = useRef(null);
+
+  // Bring the success message into view, also on phones where the form is far down the page.
+  useEffect(() => {
+    if (formStatus === "sent") successRef.current?.scrollIntoView({ block: "center" });
+  }, [formStatus]);
 
   // Calculator State
   const [calcCategory, setCalcCategory] = useState(BULK_CATEGORIES[0]);
@@ -183,7 +194,7 @@ export default function BulkOrderPage() {
     setForm((prev) => ({
       ...prev,
       category: calcCategory.title,
-      quantity: `${calcQuantity} units (${tierInfo.tier})`,
+      quantity: calcQuantity,
     }));
     const el = document.getElementById("rfq-concierge");
     if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -194,6 +205,7 @@ export default function BulkOrderPage() {
     if (!form.name || !form.email || !form.phone) return;
 
     setFormStatus("sending");
+    setFormError("");
 
     // Track quote request
     fetch("/api/user/track-quote", { method: "POST" }).catch(() => {});
@@ -202,7 +214,7 @@ export default function BulkOrderPage() {
 
 📦 *SPECIFICATION REQUIREMENTS*
 ▪️ *Product Category:* ${form.category}
-▪️ *Target Volume:* ${form.quantity}
+▪️ *Target Volume:* ${form.quantity} units
 ▪️ *Destination Port / City:* ${form.destination || "Pan-India / International"}
 
 🏢 *BUYER CREDENTIALS*
@@ -220,25 +232,27 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
     const encodedText = encodeURIComponent(waMessage);
 
     try {
-      await fetch("/api/user/send-quote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productName: form.category,
-          companyName: form.company || "B2B Inquiry",
-          contactPerson: form.name,
-          email: form.email,
-          phone: form.phone,
-          quantity: form.quantity,
-          additionalInfo: `Destination: ${form.destination || "N/A"}\n\nNotes: ${form.message || "None"}`,
-        }),
+      const saved = await sendQuote({
+        productName: form.category,
+        companyName: form.company || "B2B Inquiry",
+        contactPerson: form.name,
+        email: form.email,
+        phone: form.phone,
+        quantity: form.quantity,
+        address: form.destination,
+        additionalInfo: form.message,
       });
+      setTrackingCode(saved.trackingCode);
     } catch (err) {
-      console.error("Failed to dispatch RFQ email", err);
+      setFormError(err.message);
+      setFormStatus("idle");
+      return;
     }
 
     setFormStatus("sent");
-    window.open(`https://wa.me/${COMPANY.whatsapp}?text=${encodedText}`, "_blank");
+    const waUrl = `https://wa.me/${COMPANY.whatsapp}?text=${encodedText}`;
+    setWhatsappUrl(waUrl);
+    window.open(waUrl, "_blank");
   };
 
   const faqs = [
@@ -682,6 +696,17 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
                   </span>
                 </div>
 
+                {formStatus === "sent" ? (
+                  <div ref={successRef} role="status" className="py-10 text-center space-y-6">
+                    <CheckCircle2 size={56} className="mx-auto text-[#4A6741]" />
+                    <div className="space-y-2">
+                      <h3 className="text-2xl" style={{ fontFamily: serif }}>Order request received</h3>
+                      <p className="text-sm text-[#6B6560] max-w-md mx-auto">Thank you, {form.name}. We have saved your request for {form.quantity} pieces and will send your quote within 24 to 48 working hours.</p>
+                    </div>
+                    <OrderSuccessLinks trackingCode={trackingCode} whatsappUrl={whatsappUrl} />
+                    <button type="button" onClick={() => setFormStatus("idle")} className="text-sm font-semibold text-[#4A6741] underline">Place another order</button>
+                  </div>
+                ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
                   {/* Name & Company */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -770,20 +795,18 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
 
                     <div>
                       <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                        Target Volume Range
+                        Quantity (pieces)
                       </label>
-                      <select
+                      <input
+                        type="number"
                         name="quantity"
+                        min="1"
+                        step="1"
+                        required
                         value={form.quantity}
                         onChange={handleFormChange}
-                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] focus:outline-none focus:border-[#C29B5D] transition-colors cursor-pointer"
-                      >
-                        <option>50 – 100 units (Pilot Trial)</option>
-                        <option>100 – 500 units (Tier I)</option>
-                        <option>500 – 1,000 units (Tier II)</option>
-                        <option>1,000 – 2,500 units (Tier III)</option>
-                        <option>2,500+ units (Full Container Load)</option>
-                      </select>
+                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                      />
                     </div>
                   </div>
 
@@ -817,6 +840,8 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
                     />
                   </div>
 
+                  {formError && <p role="alert" className="p-3 text-xs bg-rose-50 border border-rose-200 text-rose-800 rounded-[2px]">{formError}</p>}
+
                   {/* Submit Button */}
                   <button
                     type="submit"
@@ -837,25 +862,8 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
                     Locked pricing quotation &amp; sample tracking sent within 24–48 working hours.
                   </p>
 
-                  <AnimatePresence>
-                    {formStatus === "sent" && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        className="p-4 bg-[#F4EFE6] border border-[#3E634A]/40 text-[#141E17] rounded-[2px] text-xs space-y-1"
-                      >
-                        <p className="font-bold text-[#3E634A] flex items-center gap-1.5">
-                          <CheckCircle2 size={14} />
-                          RFQ Dispatched Successfully
-                        </p>
-                        <p className="text-[11px] text-[#6B6560]">
-                          Our team has received your inquiry and WhatsApp has been launched with your exact specification breakdown.
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
                 </form>
+                )}
               </div>
             </FadeUp>
           </div>

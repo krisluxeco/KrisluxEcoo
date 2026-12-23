@@ -1,10 +1,16 @@
 "use client";
+
+import { MessageCircle } from "lucide-react";
+import { Chips, DataTable, FilterBar, PageHead, Pager, btn, fmtDay, hasText, inPeriod, pageOf, td, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Loader2, ExternalLink, Settings2, Plus, Trash2, Factory, CheckCircle2, X } from "lucide-react";
+import { Loader2, Settings2, Plus, Trash2, Factory, CheckCircle2, X } from "lucide-react";
+
+const FILTERS = { q: "", status: "", category: "", moved: "", period: "", from: "", to: "", sort: "newest", page: "1" };
 
 export default function AdminCustomDesigns() {
+  const [f, set] = useUrlFilters(FILTERS);
   const [requests, setRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -156,6 +162,13 @@ export default function AdminCustomDesigns() {
     }
   };
 
+  const found = requests.filter(
+    (r) => hasText(f.q, r.name, r.email, r.phone, r.productName, r.category, r.material) && (!f.category || r.category === f.category) && (!f.moved || !!r.linkedQuoteId === (f.moved === "yes")) && inPeriod(r.createdAt, f)
+  );
+  const rows = found.filter((r) => !f.status || r.status === f.status);
+  if (f.sort === "oldest") rows.reverse();
+  const p = pageOf(rows, f);
+
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -169,151 +182,45 @@ export default function AdminCustomDesigns() {
   }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1
-            className="text-2xl font-semibold text-[#1C1C1A]"
-            style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
-          >
-            Custom Design Requests
-          </h1>
-          <p className="text-xs text-[#6B6560] mt-1">
-            Review bespoke commissions, configure material &amp; preparation day ranges, and promote to Supply Chain.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={openConfigModal}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-[#E8DDD0] hover:border-[#4A6741] text-[#1C1C1A] text-xs font-semibold uppercase tracking-wider rounded-lg shadow-xs transition-colors"
-          >
-            <Settings2 size={15} className="text-[#4A6741]" />
-            Form &amp; Lead-Time Settings
-          </button>
-          <Link
-            href="/admin/production?view=custom_designs"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#4A6741] hover:bg-[#3d5636] text-white text-xs font-semibold uppercase tracking-wider rounded-lg transition-colors"
-          >
-            <Factory size={15} />
-            Supply Chain View
-          </Link>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-2xl shadow-sm border border-[#ECE6DF] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#FAF7F2] text-[#9E9088] text-xs uppercase tracking-wider border-b border-[#ECE6DF]">
-                <th className="px-5 py-4 font-semibold">Date</th>
-                <th className="px-5 py-4 font-semibold">Customer</th>
-                <th className="px-5 py-4 font-semibold">Product &amp; Category</th>
-                <th className="px-5 py-4 font-semibold">Material &amp; Qty</th>
-                <th className="px-5 py-4 font-semibold">Prep Range</th>
-                <th className="px-5 py-4 font-semibold">Status</th>
-                <th className="px-5 py-4 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="text-sm">
-              {requests.map((req) => (
-                <tr key={req._id} className="border-b border-[#ECE6DF] hover:bg-[#FAF7F2]/50 transition-colors">
-                  <td className="px-5 py-4 text-[#6B6560] whitespace-nowrap">
-                    {new Date(req.createdAt).toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="font-medium text-[#1C1C1A]">{req.name}</div>
-                    <div className="text-xs text-[#6B6560] truncate max-w-[160px]">{req.email}</div>
-                    <div className="text-xs text-[#9E9088]">{req.phone || "No phone"}</div>
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="font-medium text-[#1C1C1A] max-w-[200px] truncate">
-                      {req.productName || "Bespoke Commission"}
-                    </div>
-                    <div className="text-xs text-[#6B6560] max-w-[200px] truncate">
-                      {req.category || "—"}
-                    </div>
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="text-xs text-[#1C1C1A] max-w-[180px] truncate" title={req.material}>
-                      {req.material || "—"}
-                    </div>
-                    <div className="text-xs text-[#9E9088] max-w-[180px] truncate">
-                      {req.quantity || "—"}
-                    </div>
-                  </td>
-                  <td className="px-5 py-4 whitespace-nowrap">
-                    {req.prepDayRange ? (
-                      <span className="inline-block text-xs font-semibold px-2.5 py-1 rounded-md bg-[#F4EFE6] text-[#4A6741] border border-[#E8DDD0]">
-                        {req.prepDayRange}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-[#9E9088]">—</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-4">
-                    <select
-                      value={req.status}
-                      onChange={(e) => updateStatus(req._id, e.target.value)}
-                      className={`text-xs font-semibold px-2.5 py-1 rounded-full outline-none cursor-pointer border ${
-                        req.status === "Pending"
-                          ? "bg-amber-100 text-amber-800 border-amber-200"
-                          : req.status === "Reviewed"
-                          ? "bg-blue-100 text-blue-800 border-blue-200"
-                          : "bg-green-100 text-green-800 border-green-200"
-                      }`}
-                    >
-                      <option value="Pending">Pending</option>
-                      <option value="Reviewed">Reviewed</option>
-                      <option value="Completed">Completed</option>
-                    </select>
-                  </td>
-                  <td className="px-5 py-4 text-right whitespace-nowrap space-x-3">
-                    {req.linkedQuoteId ? (
-                      <Link
-                        href="/admin/production?view=custom_designs"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
-                      >
-                        <CheckCircle2 size={14} /> In Supply Chain
-                      </Link>
-                    ) : (
-                      <button
-                        onClick={() => promoteToSupplyChain(req._id)}
-                        disabled={promotingId === req._id}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#8C6D3B] hover:text-[#1C1C1A] disabled:opacity-50"
-                      >
-                        {promotingId === req._id ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          <Factory size={13} />
-                        )}
-                        Send to Supply Chain
-                      </button>
-                    )}
-                    <button
-                      onClick={() => setSelectedRequest(req)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#4A6741] hover:text-[#3a5233] transition-colors"
-                    >
-                      View <ExternalLink size={13} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {requests.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-[#9E9088]">
-                    No custom design requests found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+    <div className="space-y-3">
+      <PageHead title="Custom Designs" text="Requests for special products. Review one, then move it to your orders.">
+        <button onClick={openConfigModal} className={btn.ghost}><Settings2 size={15} /> Form settings</button>
+        <Link href="/admin/production?type=custom_design" className={btn.primary}><Factory size={15} /> Running custom orders</Link>
+      </PageHead>
+      <Chips value={f.status} onChange={(status) => set({ status })} items={[["", "All", found.length], ...["Pending", "Reviewed", "Completed"].map((s) => [s, s === "Pending" ? "New" : s, found.filter((r) => r.status === s).length, s === "Pending"])]} />
+      <FilterBar f={f} set={set} dates total={rows.length} search="Name, email, phone, product or material"
+        selects={[
+          ["category", "Category", [["", "All categories"], ...[...new Set(requests.map((r) => r.category).filter(Boolean))].sort().map((c) => [c, c])]],
+          ["moved", "Order", [["", "Moved or not"], ["no", "Not moved to orders"], ["yes", "Moved to orders"]]],
+        ]}
+        sort={[["newest", "Newest first"], ["oldest", "Oldest first"]]} />
+      <DataTable cols={[["Date"], ["Customer"], ["Product"], ["Material and quantity"], ["Days to make"], ["Status"], ["Actions", "right"]]} minWidth={1040} empty="No requests match these filters." footer={<Pager {...p} onPage={(page) => set({ page })} />}>
+        {p.rows.map((req) => (
+          <tr key={req._id} className="hover:bg-[#FCFAF7]">
+            <td className={`${td} whitespace-nowrap`}>{fmtDay(req.createdAt)}</td>
+            <td className={td}><p className="font-medium">{req.name}</p><p className="text-xs text-[#6B6560]">{[req.phone, req.email].filter(Boolean).join(" · ")}</p></td>
+            <td className={`${td} max-w-[220px]`}><p className="font-medium">{req.productName || "Custom product"}</p><p className="text-xs text-[#6B6560]">{req.category}</p></td>
+            <td className={`${td} max-w-[200px]`}><p>{req.material || "-"}</p><p className="text-xs text-[#6B6560]">{req.quantity}</p></td>
+            <td className={`${td} whitespace-nowrap`}>{req.prepDayRange || "-"}</td>
+            <td className={td}>
+              <select value={req.status} onChange={(e) => updateStatus(req._id, e.target.value)} aria-label="Status" className={`h-8 px-2 rounded-lg border text-xs font-semibold ${req.status === "Pending" ? "bg-amber-50 border-amber-300 text-amber-900" : req.status === "Reviewed" ? "bg-blue-50 border-blue-200 text-blue-900" : "bg-emerald-50 border-emerald-200 text-emerald-900"}`}>
+                <option value="Pending">New</option><option value="Reviewed">Reviewed</option><option value="Completed">Completed</option>
+              </select>
+            </td>
+            <td className={td}>
+              <div className="flex justify-end gap-1.5">
+                {req.linkedQuoteId ? (
+                  <Link href={`/admin/production?view=all&order=${req.linkedQuoteId}`} className={btn.small}><CheckCircle2 size={14} className="text-emerald-700" /> Open order</Link>
+                ) : (
+                  <button onClick={() => promoteToSupplyChain(req._id)} disabled={promotingId === req._id} className={btn.act}>{promotingId === req._id ? <Loader2 size={14} className="animate-spin" /> : <Factory size={14} />} Move to orders</button>
+                )}
+                {req.phone && <a href={whatsappUrl(req.phone, `Hello ${req.name}, this is KrisluxECO about your custom design request${req.productName ? ` for ${req.productName}` : ""}.`)} target="_blank" rel="noopener noreferrer" className={btn.small} aria-label={`WhatsApp ${req.name}`} title="WhatsApp"><MessageCircle size={14} className="text-[#1f7a43]" /></a>}
+                <button onClick={() => setSelectedRequest(req)} className={btn.small}>View</button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </DataTable>
 
       {/* Modal for viewing request details */}
       {selectedRequest && (
