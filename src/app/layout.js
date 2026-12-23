@@ -22,11 +22,11 @@ const montserrat = Montserrat({
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "KrisluxECO | Handmade Water Hyacinth Products from Bihar, India",
+    default: "KrisluxECO | Handcrafted Natural Fiber & Eco-Luxury Products from India",
     template: "%s | KrisluxECO",
   },
   description:
-    "Handcrafted water hyacinth baskets, planters, storage, trays, hotel décor and eco-friendly corporate gifts — woven by women artisans in Begusarai, Bihar and delivered across India. Bulk & custom orders.",
+    "Handcrafted eco-luxury baskets, planters, storage, trays, hotel décor and corporate gifts across 10 natural fibers — Water Hyacinth, Kauna Grass, Sitalpati, Bamboo, Cane, Hemp, Sabai, Jute, Banana Fiber & Milkweed — woven by rural artisans in Bihar, India.",
   keywords: CORE_KEYWORDS,
   applicationName: "KrisluxECO",
   authors: [{ name: "KrisluxECO" }],
@@ -39,20 +39,20 @@ export const metadata = {
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
   openGraph: {
-    title: "KrisluxECO | Handmade Water Hyacinth Products from Bihar, India",
+    title: "KrisluxECO | Handcrafted Natural Fiber & Eco-Luxury Products from India",
     description:
-      "Handwoven water hyacinth baskets, planters, hotel décor and corporate gifts by women artisans in Bihar. Delivered across India.",
+      "Handwoven baskets, planters, hotel décor and corporate gifts across 10 natural fibers by rural artisans in Bihar. Delivered across India.",
     url: SITE_URL,
     siteName: "KrisluxECO",
-    images: [{ url: "/images/hero_hotel.png", width: 1200, height: 630, alt: "KrisluxECO handmade water hyacinth products" }],
+    images: [{ url: "/images/hero/hero_hover_quality.jpg", width: 1200, height: 630, alt: "KrisluxECO handcrafted natural fiber eco-luxury interiors" }],
     locale: "en_IN",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "KrisluxECO | Handmade Water Hyacinth Products from Bihar, India",
-    description: "Handwoven water hyacinth baskets, planters, hotel décor and corporate gifts, delivered across India.",
-    images: ["/images/hero_hotel.png"],
+    title: "KrisluxECO | Handcrafted Natural Fiber & Eco-Luxury Products from India",
+    description: "Handwoven baskets, planters, hotel décor and corporate gifts across 10 natural fibers, delivered across India.",
+    images: ["/images/hero/hero_hover_quality.jpg"],
   },
   verification: {
     // Add these in your hosting environment after claiming the site in each console

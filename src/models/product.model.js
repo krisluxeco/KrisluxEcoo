@@ -29,6 +29,7 @@ const productSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     brand: { type: String, trim: true, default: "" },
     category: { type: String, required: true, trim: true },
+    material: { type: String, trim: true, default: "" },
     description: { type: String, required: true },
 
     images: {

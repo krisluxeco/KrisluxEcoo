@@ -191,18 +191,6 @@ export const wallGalleryImages = [
     alt: "Artisan Craft Workshop Circle",
     aspect: "aspect-[16/10]",
   },
-  {
-    id: 20,
-    src: "/walloffame/WhatsApp Image 2026-11-09 at 6.21.15 PM.jpeg",
-    alt: "Artisan Community Showcase",
-    aspect: "aspect-[16/10]",
-  },
-  {
-    id: 21,
-    src: "/walloffame/WhatsApp Image 2026-11-09 at 6.21.17 PM.jpeg",
-    alt: "Artisan Cooperative Milestone",
-    aspect: "aspect-[16/10]",
-  },
 ];
 
 // Combined list of all photos for seamless lightbox navigation

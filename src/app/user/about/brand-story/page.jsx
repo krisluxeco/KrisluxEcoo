@@ -32,14 +32,10 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
     beat), that's a good place to reach for @react-three/fiber — doing it
     for every photo would fight the film's slow pace.
 
-  IMAGES — READ THIS BEFORE SHIPPING
+  IMAGES
   ───────────────────────────────────
-  Each chapter below points at a loremflickr.com keyword search so you can
-  see the section working immediately with roughly-on-theme photography.
-  These are NOT licensed for production use — swap `img` for real photos
-  of your own harvest, artisans, and product (your strongest asset for a
-  story like this anyway) before this goes live. The `lock` query param
-  just keeps the same placeholder photo across reloads while you build.
+  Uses verified local editorial photography & authentic KrisluxECO workshop
+  images stored under /public/images/ and /public/walloffame/.
   ─────────────────────────────────────────────────────────────────────────
 */
 
@@ -53,7 +49,7 @@ const CHAPTERS = [
     eyebrow: "Chapter One — The Crisis",
     title: "A silent ecological emergency",
     line: "In Bihar, our waterways faced a disaster. Over 2.5 lakh hectares of vital wetlands became choked by invasive water hyacinth—killing local fish populations, destroying the livelihoods of traditional fishermen, and releasing harmful methane as it decayed.",
-    img: "/walloffame/fame-12.jpeg",
+    img: "/images/hero/hero_hover_sustainable.jpg",
     align: "left",
   },
   {
@@ -61,48 +57,56 @@ const CHAPTERS = [
     eyebrow: "Chapter Two — The Human Cost",
     title: "Exploited and marginalized",
     line: "Simultaneously, traditional craft was dying due to a lack of market access. Rural artisans—80% of whom are economically vulnerable women—earned below subsistence levels while middlemen captured over 80% of the value they created.",
-    img: "/walloffame/fame-03.jpeg",
+    img: "/walloffame/fame-15.jpeg",
     align: "right",
   },
   {
     id: "innovation",
-    eyebrow: "Chapter Three — The Innovation",
+    eyebrow: "Chapter Three — The Breakthrough",
     title: "Turning pollution into premium",
-    line: "We saw a bridge between these two crises. By harvesting the free, abundant water hyacinth directly from dying wetlands, we eliminated raw material costs and turned a climate threat into a sustainable design solution.",
-    img: "/walloffame/fame-05.jpeg",
+    line: "We saw a bridge between these two crises. By harvesting abundant water hyacinth directly from dying wetlands, we proved an ecological nuisance could become a biodegradable, design-forward material.",
+    img: "/images/sustainable_harvest.jpg",
     align: "left",
+  },
+  {
+    id: "fibers",
+    eyebrow: "Chapter Four — Ten Natural Fibers",
+    title: "Beyond a single material",
+    line: "What began with water hyacinth evolved into a ten-fiber craft house uniting Kauna Grass, Sitalpati, Bamboo, Cane (Rattan), Hemp, Sabai Grass, Jute, upcycled Banana Fiber, and cruelty-free Milkweed Fiber under one traceable standard.",
+    img: "/raw_materials.png",
+    align: "right",
   },
   {
     id: "craft",
-    eyebrow: "Chapter Four — The Craft",
+    eyebrow: "Chapter Five — The Craft",
     title: "Heritage meets modern design",
     line: "Collaborating with master artisans and IIT Patna engineers, we combined traditional weaving heritage with modern ergonomics to craft export-ready, Eco-Luxury products.",
     img: "/images/artisan_craft_workshop.jpg",
-    align: "right",
+    align: "left",
   },
   {
     id: "restoration",
-    eyebrow: "Chapter Five — Restoring Nature",
-    title: "Healing our wetlands",
-    line: "Today, we actively remove methane-emitting hyacinth, helping restore wetland biodiversity and clean up Bihar's aquatic ecosystems.",
-    img: "/walloffame/fame-10.jpeg",
-    align: "left",
-  },
-  {
-    id: "empowerment",
-    eyebrow: "Chapter Six — Empowering Creators",
-    title: "Independence and prosperity",
-    line: "By eliminating middlemen, we ensure artisans earn over three times more income, transforming rural weavers into independent entrepreneurs.",
-    img: "/walloffame/fame-17.jpeg",
+    eyebrow: "Chapter Six — Restoring Nature",
+    title: "Healing ecosystems & cutting waste",
+    line: "From clearing methane-emitting waterways to upcycling agricultural banana stems and sun-curing zero-chemical grasses, every batch displaces synthetic plastics.",
+    img: "/images/sustainable_fiber_curing.jpg",
     align: "right",
   },
   {
-    id: "heritage",
-    eyebrow: "Chapter Seven — Global Heritage",
-    title: "Bihar’s greatest export story",
-    line: "We are taking authentic Bihar handicraft—backed by sustainable artisan cooperatives—from local wetlands to world shelves.",
-    img: "/achivements/ach-01.jpeg",
+    id: "empowerment",
+    eyebrow: "Chapter Seven — Empowering Creators",
+    title: "Independence and prosperity",
+    line: "By eliminating middlemen, we ensure artisans earn over three times more income, transforming rural weavers into independent entrepreneurs.",
+    img: "/walloffame/fame-17.jpeg",
     align: "left",
+  },
+  {
+    id: "heritage",
+    eyebrow: "Chapter Eight — Global Heritage",
+    title: "India’s natural-fiber export story",
+    line: "We are taking authentic Bihar and regional Indian handicraft—backed by sustainable artisan cooperatives across ten natural fibers—to global homes, resorts, and shelves.",
+    img: "/achivements/ach-01.jpeg",
+    align: "right",
   },
 ];
 
@@ -275,8 +279,8 @@ export default function BrandStoryPage() {
       <section className="relative w-full h-screen flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <Image
-            src="/images/brand_Story_hero.png"
-            alt="Brand Story Hero"
+            src="/images/sustainability_hero_2.png"
+            alt="Artisan hands weaving natural cane and rattan fiber in a sunlit workshop"
             fill
             className="object-cover opacity-80"
             priority

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Leaf } from "lucide-react";
 import { NATURAL_FIBERS } from "@/content/naturalFibers";
@@ -58,46 +59,60 @@ export default function NaturalFibersShowcase({ dark = false }) {
           {NATURAL_FIBERS.map((fiber) => (
             <div
               key={fiber.num}
-              className={`p-5 rounded-[2px] border flex flex-col justify-between transition-all duration-300 ${
+              className={`group overflow-hidden rounded-[2px] border flex flex-col justify-between transition-all duration-300 ${
                 dark
                   ? "bg-[#141E17] border-white/10 hover:border-[#C29B5D]/50"
                   : "bg-white border-[#EAE3D6] hover:border-[#C29B5D] shadow-xs"
               }`}
             >
               <div>
-                <div className="flex items-center justify-between gap-2 mb-2.5">
-                  <span className="text-[10px] font-mono font-bold tracking-widest text-[#C29B5D]">
-                    {fiber.num}
-                  </span>
-                  <span
-                    className={`text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-[2px] ${
-                      dark
-                        ? "bg-white/5 text-[#FAF8F5]/75"
-                        : "bg-[#F4EFE6] text-[#3E634A] font-semibold"
+                {fiber.image && (
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F4EFE6]">
+                    <Image
+                      src={fiber.image}
+                      alt={`${fiber.name} (${fiber.localName}) natural fiber`}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 20vw"
+                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                    />
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-[2px] bg-[#0D140F]/80 text-[10px] font-mono font-bold tracking-widest text-[#C29B5D] backdrop-blur-xs">
+                      {fiber.num}
+                    </span>
+                  </div>
+                )}
+
+                <div className="p-5 pb-0">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span
+                      className={`text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-[2px] ${
+                        dark
+                          ? "bg-white/5 text-[#FAF8F5]/75"
+                          : "bg-[#F4EFE6] text-[#3E634A] font-semibold"
+                      }`}
+                    >
+                      {fiber.localName}
+                    </span>
+                  </div>
+
+                  <h3
+                    className="text-lg font-medium leading-snug mb-2"
+                    style={{ fontFamily: serif }}
+                  >
+                    {fiber.name}
+                  </h3>
+
+                  <p
+                    className={`text-xs leading-relaxed font-light ${
+                      dark ? "text-[#FAF8F5]/70" : "text-[#5C665F]"
                     }`}
                   >
-                    {fiber.localName}
-                  </span>
+                    {fiber.description}
+                  </p>
                 </div>
-
-                <h3
-                  className="text-lg font-medium leading-snug mb-2"
-                  style={{ fontFamily: serif }}
-                >
-                  {fiber.name}
-                </h3>
-
-                <p
-                  className={`text-xs leading-relaxed font-light ${
-                    dark ? "text-[#FAF8F5]/70" : "text-[#5C665F]"
-                  }`}
-                >
-                  {fiber.description}
-                </p>
               </div>
 
               <div
-                className={`mt-4 pt-3 border-t text-[10px] font-mono ${
+                className={`mx-5 mb-5 mt-4 pt-3 border-t text-[10px] font-mono ${
                   dark
                     ? "border-white/10 text-[#C29B5D]"
                     : "border-[#F0ECE3] text-[#8C6D3B] font-semibold"

@@ -531,7 +531,7 @@ export default function ShareCatalogPage() {
               className="absolute inset-0 bg-cover bg-center"
               style={{
                 backgroundImage:
-                  "url(/images/BrandStory4.png)",
+                  "url(/images/hero/hero_hover_quality.jpg)",
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1A] via-[#1C1C1A]/75 to-[#1C1C1A]/35" />

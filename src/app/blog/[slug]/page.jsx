@@ -130,7 +130,7 @@ export default async function BlogArticlePage({ params }) {
         <aside className="mt-16 bg-[#1C1C1A] text-white p-8 sm:p-10 text-center">
           <p className="text-xs tracking-[0.3em] uppercase text-[#C8A97A] mb-3">Handmade in Bihar · Delivered across India</p>
           <h2 className="text-2xl sm:text-3xl mb-4" style={{ fontFamily: serif }}>
-            Looking for water hyacinth products in bulk?
+            Looking for natural fiber &amp; handcrafted products in bulk?
           </h2>
           <p className="text-white/70 mb-7 max-w-xl mx-auto">
             Baskets, planters, trays, hotel décor and corporate gifts — with custom designs and live order tracking.

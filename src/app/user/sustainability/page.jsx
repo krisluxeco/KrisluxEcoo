@@ -85,20 +85,20 @@ function Counter({ value, suffix = "", duration = 1.4 }) {
 const PILLARS_DATA = [
   {
     num: "01",
-    tag: "AQUATIC ECOSYSTEM RESTORATION",
-    title: "Invasive Water Hyacinth Eradication",
-    desc: "Water hyacinth is known as the 'Terror of Bengal' — an aggressive invasive weed that doubles in volume every 12 days, choking waterways, blocking sunlight, and depleting dissolved oxygen for fish. By manually harvesting mature hyacinth stems, we physically restore sunlight to Bihar's wetlands while preventing thousands of tons of rotting methane from polluting our atmosphere.",
-    img: "/walloffame/fame-04.jpeg",
+    tag: "WETLAND & AGRI-WASTE REGENERATION",
+    title: "Multi-Fiber Circular Sourcing",
+    desc: "Alongside manually harvesting invasive water hyacinth from Bihar's wetlands, our cooperatives craft with renewable kauna grass, sitalpati, bamboo, cane (rattan), hemp, sabai grass, jute, upcycled banana pseudostems, and cruelty-free milkweed floss — turning ecological threats and farm waste into durable objects.",
+    img: "/images/hero/hero_hover_sustainable.jpg",
     objectPosition: "object-center",
-    stat: "12.2+ Tons Diverted",
-    statLabel: "Invasive Biomass Harvested",
+    stat: "10 Natural Fibers",
+    statLabel: "Wetland & Upcycled Biomass",
   },
   {
     num: "02",
     tag: "CHEMICAL-FREE SOLAR CURING",
     title: "Bio-Enzyme Fermentation & Sunlight",
     desc: "Conventional straw and commercial wicker often rely on toxic sulfur fumigation or formaldehyde dips to prevent mold during export. KrisluxECO pioneered a 100% organic bio-enzyme bath derived from local botanical extracts, followed by 72 hours of open-air solar curing to maintain moisture below 10% — ensuring complete mold resistance with zero chemical run-off.",
-    img: "/walloffame/fame-02.jpeg",
+    img: "/images/sustainable_fiber_curing.jpg",
     objectPosition: "object-center",
     stat: "<10% Moisture",
     statLabel: "ASTM D4236 Certified Non-Toxic",
@@ -108,7 +108,7 @@ const PILLARS_DATA = [
     tag: "GENDER-LENS ECONOMIC INCLUSION",
     title: "Empowering Rural Women Artisans",
     desc: "Over 80% of our artisanal workforce consists of rural mothers and daughters across Begusarai, Madhubani, and Gaya. Through Ministry of Textiles partnerships and official Pehchan identification cards, we ensure transparent, bank-disbursed piece-rate earnings that triple traditional household incomes and foster generational financial independence.",
-    img: "/walloffame/fame-14.jpeg",
+    img: "/images/artisan_craft_workshop.jpg",
     objectPosition: "object-center",
     stat: "3x Higher Incomes",
     statLabel: "Direct Bank Disbursals",
@@ -118,8 +118,8 @@ const PILLARS_DATA = [
     tag: "CIRCULAR PACKAGING PHILOSOPHY",
     title: "100% Zero-Single-Use Plastics",
     desc: "Our environmental responsibility doesn't stop at product manufacture. From our artisan cooperative workshops to global freight loading docks, we completely prohibit single-use bubble wraps and petrochemical plastics. Every order is secured using natural unbleached kraft cartons, cornstarch liners, and organic cotton dust bags.",
-    img: "/achivements/ach-06.jpeg",
-    objectPosition: "object-[center_20%]",
+    img: "/images/hero/hero_quality.jpg",
+    objectPosition: "object-center",
     stat: "0% Plastic Waste",
     statLabel: "Biodegradable Crating",
   },
@@ -195,7 +195,7 @@ export default function SustainabilityPage() {
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-[2px] bg-white/5 border border-[#C29B5D]/30 backdrop-blur-sm mb-6">
               <span className="w-2 h-2 rounded-full bg-[#3E634A] animate-pulse" />
               <span className="text-[10px] font-mono tracking-[0.24em] uppercase text-[#C29B5D] font-medium">
-                ESG Impact Assessment · Bihar Wetland Restoration
+                ESG Impact Assessment · Multi-Fiber Circular Craft
               </span>
             </div>
 
@@ -215,7 +215,7 @@ export default function SustainabilityPage() {
 
             {/* Executive Subtitle */}
             <p className="text-sm sm:text-base text-[#FAF8F5]/75 max-w-2xl mx-auto font-light leading-relaxed">
-              True Eco-Luxury should regenerate the earth, not deplete it. Discover how KrisluxECO transforms noxious aquatic weeds into certified export-grade homeware through circular bio-design and fair-wage rural employment.
+              True Eco-Luxury should regenerate the earth, not deplete it. Discover how KrisluxECO transforms ten natural, wetland, and upcycled agricultural fibers into certified export-grade homeware through circular bio-design and fair-wage rural employment.
             </p>
 
             {/* Quick Hero Actions */}
@@ -445,7 +445,7 @@ export default function SustainabilityPage() {
               Transform Your Organization&apos;s Procurement
             </span>
             <h2 className="text-[clamp(1.8rem,4vw,2.8rem)] font-light leading-tight text-white" style={{ fontFamily: serif }}>
-              Every Object You Source Restores a Wetland.
+              Every Object You Source Regenerates Nature.
               <span className="italic font-normal text-[#C29B5D] block"> Join Our Movement for Real Eco-Luxury.</span>
             </h2>
             <p className="text-xs sm:text-sm text-[#FAF8F5]/70 max-w-xl mx-auto leading-relaxed font-light">

@@ -16,10 +16,10 @@ const archetypes = [
     title: "Home & Living Storage",
     category: "Interior Architecture",
     description:
-      "Sculptural laundry hampers, bread trays, vanity organizers, and nesting baskets woven with tight herringbone braids. Naturally moisture-resistant and breathable.",
-    image: "/walloffame/fame-08.jpeg",
-    objectPosition: "object-[center_60%]",
-    specs: ["Water hyacinth stalk fiber", "Zero synthetics or plastics", "Natural sun-cured finish"],
+      "Sculptural laundry hampers, bread trays, vanity organizers, and nesting baskets woven in tight herringbone and coiled patterns. Naturally moisture-resistant and breathable.",
+    image: "/images/home_storage.png",
+    objectPosition: "object-center",
+    specs: ["Water hyacinth, sabai & kauna grass", "Zero synthetics or plastics", "Natural sun-cured finish"],
     link: "/user/products?category=Storage",
   },
   {
@@ -27,10 +27,10 @@ const archetypes = [
     title: "Fashion & Tote Bags",
     category: "Sustainable Apparel",
     description:
-      "Ergonomic everyday shoulder totes, clutches, and structured weekenders pairing biological hyacinth canvas with vegetable-tanned accents and brass hardware.",
-    image: "/achivements/ach-07.jpeg",
-    objectPosition: "object-[20%_center]",
-    specs: ["Reinforced botanical weave", "Up to 12kg tensile capacity", "Naturally lightweight"],
+      "Ergonomic everyday shoulder totes, clutches, and structured weekenders crafted from natural reeds, hemp, jute, and banana fiber with vegetable-tanned accents.",
+    image: "/images/fashion_bags.png",
+    objectPosition: "object-center",
+    specs: ["Kauna, jute, hemp & hyacinth weaves", "Up to 12kg tensile capacity", "Naturally lightweight"],
     link: "/user/products?category=Fashion",
   },
   {
@@ -38,10 +38,10 @@ const archetypes = [
     title: "Furniture & Statement Décor",
     category: "Lounge & Hospitality",
     description:
-      "Solid reclaimed teak and powder-coated steel frames hand-wrapped in dense biological hyacinth cordage. Ideal for five-star eco-resorts and luxury residences.",
-    image: "/walloffame/fame-13.jpeg",
-    objectPosition: "object-[center_65%]",
-    specs: ["Custom architectural dimensions", "Commercial durability rating", "ASTM non-toxic finish"],
+      "Solid reclaimed teak, seasoned bamboo, and cane (rattan) frames hand-wrapped in natural cordage. Ideal for five-star eco-resorts and luxury residences.",
+    image: "/images/hero/hero_hover_quality.jpg",
+    objectPosition: "object-center",
+    specs: ["Bamboo, cane, rattan & natural cordage", "Commercial durability rating", "ASTM non-toxic finish"],
     link: "/user/custom-design",
   },
   {
@@ -49,10 +49,10 @@ const archetypes = [
     title: "Bespoke Corporate Gifting",
     category: "Institutional & ESG",
     description:
-      "Sustainable desk organizers, journal covers, executive coasters, and festive hampers customized with discreet debossed logos for global ESG alignment.",
-    image: "/walloffame/fame-01.jpeg",
+      "Sustainable desk organizers, sitalpati wraps, bamboo tableware, and festive hampers customized with discreet debossed logos for global ESG alignment.",
+    image: "/images/hero/hero_quality.jpg",
     objectPosition: "object-center",
-    specs: ["Custom corporate branding", "Verified ESG impact certificate", "Zero single-use packaging"],
+    specs: ["Sitalpati, bamboo, jute & milkweed fills", "Verified ESG impact certificate", "Zero single-use packaging"],
     link: "/user/bulk-order",
   },
 ];
@@ -70,22 +70,22 @@ const milestones = [
   },
   {
     year: "2025",
-    title: "Official Product Launch",
-    desc: "Commercial debut of KrisluxECO's flagship handcrafted collection, officially launched last year to bring sustainable circular design directly to consumers.",
+    title: "Multi-Fiber Product Launch",
+    desc: "Commercial debut expanding beyond water hyacinth into bamboo, cane, kauna grass, sitalpati, hemp, sabai, jute, banana fiber, and milkweed.",
   },
   {
     year: "2026",
     title: "Growth & Expanding Horizons",
-    desc: "Bootstrapped early-stage growth—scaling artisan clusters, refining zero-chemical curing, and building verified ethical supply corridors.",
+    desc: "Scaling multi-fiber artisan clusters, refining zero-chemical curing, and building verified traceable supply corridors.",
   },
 ];
 
 const pillars = [
   {
     number: "01",
-    title: "Ecological Regeneration",
-    desc: "Water hyacinth multiplies exponentially, blocking sunlight and depleting oxygen in freshwater wetlands. We harvest over 100 tons annually, revitalizing native aquatic habitats.",
-    metric: "100+ Tons Biomass Harvested",
+    title: "Ecological Regeneration & Circular Fibers",
+    desc: "From clearing invasive water hyacinth in Bihar wetlands to upcycling banana pseudostems and harvesting renewable bamboo, kauna, sabai, sitalpati, cane, hemp, jute, and milkweed, every piece replaces synthetic waste.",
+    metric: "10 Natural & Upcycled Fibers",
   },
   {
     number: "02",
@@ -140,7 +140,7 @@ export default function AboutPage() {
               className="text-4xl sm:text-6xl lg:text-7xl font-light tracking-tight leading-[1.08] text-white mb-8"
               style={{ fontFamily: serif }}
             >
-              Transforming Wetland Crisis into <br className="hidden sm:block" />
+              Transforming Natural Fibers into <br className="hidden sm:block" />
               <span className="text-[#C29B5D] italic font-serif">Collectible Eco-Luxury</span>.
             </h1>
 
@@ -148,7 +148,7 @@ export default function AboutPage() {
               className="text-white/75 text-lg sm:text-xl font-light leading-relaxed max-w-3xl mb-12"
               style={{ fontFamily: sans }}
             >
-              KrisluxECO was founded by innovators from IIT Patna to solve an acute ecological threat. We harvest invasive water hyacinth choking Bihar&apos;s freshwater riverways, empowering over 200 rural women master weavers to craft heirloom homeware and sustainable corporate artifacts.
+              KrisluxECO began at IIT Patna rescuing invasive water hyacinth from Bihar&apos;s wetlands — and grew into a ten-fiber artisan house working with Kauna Grass, Sitalpati, Bamboo, Cane, Hemp, Sabai Grass, Jute, Banana Fiber, and Milkweed to craft heirloom homeware and B2B corporate artifacts.
             </p>
 
             <div className="flex flex-wrap items-center gap-4">

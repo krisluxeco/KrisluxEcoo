@@ -140,7 +140,7 @@ export default function LiveCarbonFootprint({ impactStats, detailedStats, recent
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#8FBD84] opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-[#8FBD84]" />
                 </span>
-                <span>Live Wetland Telemetry</span>
+                <span>Live Circular Impact Telemetry</span>
               </span>
 
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-white/5 border border-white/10 text-[10px] font-mono tracking-widest uppercase text-white/70">
@@ -161,7 +161,7 @@ export default function LiveCarbonFootprint({ impactStats, detailedStats, recent
             </h2>
 
             <p className="max-w-xl text-white/70 text-sm sm:text-base leading-relaxed font-light mb-8">
-              Every contract procurement order directly extracts wild, suffocating water hyacinth from vulnerable river basins. These telemetry figures represent verified, third-party audited carbon and plastic avoidance.
+              Every contract procurement order turns invasive aquatic plants and agricultural waste into heirloom natural-fiber goods across ten regional fibers. These telemetry figures represent verified carbon and plastic avoidance.
             </p>
 
             {/* Interactive Timeframe Toggle Tabs */}

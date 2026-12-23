@@ -60,6 +60,13 @@ export default function LocationsIndexPage() {
             Handwoven by women artisans in Begusarai, Bihar, our baskets, planters, trays, hotel décor and corporate gifts reach
             homes, hotels and offices in every state and union territory. Choose your region for local details.
           </p>
+          <p className="mt-4 text-sm text-[#6B6560]">
+            Exploring beyond Water Hyacinth? See our{" "}
+            <Link href="/#natural-fibers" className="text-[#3E634A] font-semibold underline underline-offset-4 hover:text-[#1C1C1A]">
+              10 Core Handwoven &amp; Natural Fibers
+            </Link>{" "}
+            including Kauna Grass, Sitalpati, Bamboo, Cane, Hemp, Sabai, Jute, Banana Fiber &amp; Milkweed.
+          </p>
         </header>
 
         {bihar && (

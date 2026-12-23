@@ -50,7 +50,7 @@ export default function TermsAndConditionsPage() {
               2. Handcrafted Nature &amp; Natural Variations
             </h2>
             <p className="mb-3">
-              All KrisluxECO products are artisan-crafted by hand using natural, sun-cured water hyacinth stalks (*Eichhornia crassipes*), bamboo, and natural fibers. Because our products are 100% biological and woven by human hands:
+              All KrisluxECO products are artisan-crafted by hand using natural, sun-cured plant fibers — including water hyacinth stalks (*Eichhornia crassipes*), kauna grass, sitalpati, bamboo, cane (rattan), hemp, sabai grass, jute, banana fiber, and milkweed fiber. Because our products are 100% biological and woven by human hands:
             </p>
             <ul className="list-disc pl-6 space-y-2">
               <li>

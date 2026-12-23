@@ -134,7 +134,7 @@ function ProductCard({ product, isLiked = false, onToggleSaved }) {
               </span>
             ) : (
               <span className="text-[9px] uppercase tracking-widest font-mono px-2.5 py-1 rounded-[2px] bg-white/95 text-[#141E17] font-semibold shadow-sm border border-black/5 backdrop-blur-md">
-                100% Water Hyacinth
+                {product.material || "Natural Handwoven"}
               </span>
             )}
 
@@ -326,7 +326,7 @@ export default function FeaturedProducts({
           {/* Right Description, Category Chips & Action Navigation */}
           <div className="flex flex-col lg:items-end gap-3">
             <p className="text-xs sm:text-sm text-[#5C665F] font-light leading-relaxed max-w-lg lg:text-right">
-              Behind every eco-luxury piece lies a certified wetland regeneration story and verifiable artisan lineage.
+              Behind every eco-luxury piece lies a natural, upcycled fiber story and verifiable rural artisan lineage.
             </p>
 
             <div className="flex flex-wrap items-center lg:justify-end gap-3 sm:gap-5">

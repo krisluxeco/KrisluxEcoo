@@ -107,7 +107,7 @@ const PARTNERS_DATA = [
     category: "Hospitality",
     tier: "Barefoot Eco-Luxury",
     location: "Baa Atoll, Maldives",
-    scope: "Overwater villa bread baskets, sun-cured water hyacinth floor trunks, and private dining mats.",
+    scope: "Overwater villa bread baskets, sun-cured cane and water hyacinth floor trunks, and sitalpati dining mats.",
     metric: "100% Biodegradable",
     highlight: "Zero Ocean Plastic",
   },
@@ -375,7 +375,7 @@ export default function PartnersPage() {
               {
                 num: "04",
                 title: "Documented ESG Statement",
-                desc: "Receive audited metrics on wetland water cleared, methane emissions diverted, and artisan hours paid for your annual sustainability reports.",
+                desc: "Receive audited metrics on natural biomass upcycled, methane emissions diverted, plastics replaced, and artisan hours paid for your annual sustainability reports.",
               },
             ].map((p, i) => (
               <FadeUp key={p.num} delay={i * 0.1}>

@@ -120,7 +120,7 @@ function TrackingContent() {
             Track Your Order
           </h1>
           <p className="text-xs sm:text-sm text-[#7A7369] max-w-md mx-auto">
-            Experience real-time transparency from wetland harvest to artisanal weaving and direct delivery.
+            Experience real-time transparency from natural-fiber sourcing to artisanal weaving and direct delivery.
           </p>
         </div>
 
@@ -355,7 +355,7 @@ function TrackingContent() {
             <div className="p-4 rounded-xl bg-[#4A6741]/10 border border-[#4A6741]/20 flex items-center gap-3 text-xs text-[#2E4229]">
               <Leaf size={18} className="text-[#4A6741] shrink-0" />
               <span>
-                <strong>Verified Eco-Impact:</strong> This batch utilizes ~100% natural sun-cured water hyacinth from Bihar river basins with zero toxic chemical dyes.
+                <strong>Verified Eco-Impact:</strong> This batch utilizes 100% natural, sun-cured plant fibers sourced through rural artisan clusters with zero toxic chemical dyes.
               </span>
             </div>
           </motion.div>

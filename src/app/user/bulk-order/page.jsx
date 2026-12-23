@@ -314,7 +314,7 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
 
             {/* Executive Subtitle */}
             <p className="text-sm sm:text-base text-[#FAF8F5]/75 max-w-2xl mx-auto font-light leading-relaxed">
-              Traceable water hyacinth, wild river reeds, and seasoned natural timber handcrafted by certified co-operatives. Engineered for luxury resorts, ethical retailers, and ESG-mandated corporate procurement.
+              Traceable water hyacinth, kauna grass, sitalpati, bamboo, cane, hemp, sabai grass, jute, banana fiber, and milkweed — handcrafted by certified co-operatives for luxury resorts, ethical retailers, and ESG-mandated corporate procurement.
             </p>
 
             {/* Hero Quick Action Buttons */}
@@ -548,27 +548,27 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
             {[
               {
                 num: "01",
-                title: "Water Hyacinth Stems",
-                feature: "High Tensile Braiding",
-                desc: "Invasive wetland flora transformed into pliable, sun-cured fibre. Zero pesticides, mold-inhibited through natural bio-enzyme baths.",
+                title: "Water Hyacinth & Kauna",
+                feature: "Wetland Reeds & Braiding",
+                desc: "Invasive aquatic flora and spongy wetland reeds transformed into pliable, sun-cured fibre. Zero pesticides, mold-inhibited through natural bio-enzyme baths.",
               },
               {
                 num: "02",
-                title: "River Siki Golden Grass",
-                feature: "Ancestral Fine Weaving",
-                desc: "Indigenous golden reed native to Mithila riverbeds. Naturally aromatic, moisture-resistant, and woven into intricate heritage boxes.",
+                title: "Sitalpati & Sabai Grass",
+                feature: "Cooling Mats & Coiling",
+                desc: "Finely split murta cane stems and tough long-staple perennial grasses woven into naturally cooling mats, runners, planters, rugs, and wall decor.",
               },
               {
                 num: "03",
                 title: "Seasoned Cane & Bamboo",
                 feature: "Structural Durability",
-                desc: "Harvested from cultivated North Bihar groves. Precision turned, kiln-dried, and finished with food-grade botanical sealants.",
+                desc: "Fast-growing zero-waste grass and high-tensile climbing palm for structural frames, woven lampshades, furniture, handles, and architectural accents.",
               },
               {
                 num: "04",
-                title: "Organic Handloom Liners",
-                feature: "GOTS & OEKO-TEX Cotton",
-                desc: "Unbleached natural canvas and organic jute linings. Custom silk-screen or embossed vegan leather badging for corporate branding.",
+                title: "Hemp, Jute, Banana & Milkweed",
+                feature: "Textiles, Linings & Fill",
+                desc: "Breathable bast textiles, biodegradable golden fiber linings, upcycled vegan banana yarns, and cruelty-free hollow milkweed cushion fill.",
               },
             ].map((mat, i) => (
               <FadeUp key={mat.num} delay={i * 0.08}>

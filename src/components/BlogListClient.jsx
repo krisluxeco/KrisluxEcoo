@@ -10,9 +10,9 @@ const sans = "var(--font-montserrat), sans-serif";
 
 // ─── Hero Slideshow ────────────────────────────────────────────────────────────
 const blogSlides = [
-  { url: "/images/HeroSection3.png", caption: "Sustaining The Earth" },
-  { url: "/images/HeroSection2.png", caption: "Handcrafted Luxury" },
-  { url: "/images/brand_Story_hero.png", caption: "Natural Spaces" },
+  { url: "/images/hero/hero_hover_quality.jpg", caption: "Multi-Fiber Craft & Living" },
+  { url: "/images/sustainability_hero_2.png", caption: "Handcrafted Heritage" },
+  { url: "/images/hero/hero_quality.jpg", caption: "Natural Spaces" },
 ];
 
 function BlogSlideshow() {

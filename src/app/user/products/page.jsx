@@ -7,11 +7,11 @@ import { Suspense } from "react";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Shop Water Hyacinth Baskets, Planters, Trays & Eco Décor",
+  title: "Shop Handwoven Natural Fiber Baskets, Planters, Trays & Eco Décor",
   description:
-    "Browse handmade water hyacinth storage baskets, laundry baskets, planters, trays, hotel décor and gift hampers — woven by women artisans in Bihar. Bulk pricing, custom designs and delivery across India.",
+    "Browse handmade baskets, planters, trays, furniture accents, hotel décor and gift hampers across 10 natural fibers — water hyacinth, bamboo, cane, kauna, sitalpati, hemp, sabai, jute, banana fiber & milkweed.",
   path: "/user/products",
-  keywords: ["buy water hyacinth basket online", "water hyacinth storage basket", "water hyacinth planter", "handmade baskets online India"],
+  keywords: ["handmade natural fiber baskets India", "buy water hyacinth basket online", "bamboo cane baskets India", "eco home decor India"],
 });
 
 export const revalidate = 60;

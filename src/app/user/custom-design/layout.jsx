@@ -1,10 +1,10 @@
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Custom Designs — Made-to-Order Water Hyacinth Products",
-  description: "Request custom sizes, shapes and designs in handwoven water hyacinth for hotels, retail and corporate gifting. Upload your reference and get a quote.",
+  title: "Custom Designs — Made-to-Order Natural Fiber Products",
+  description: "Request custom sizes, shapes and designs across 10 natural fibers — water hyacinth, kauna, sitalpati, bamboo, cane, hemp, sabai, jute, banana fiber & milkweed — for hotels, retail and corporate gifting.",
   path: "/user/custom-design",
-  keywords: ["custom water hyacinth basket", "made to order handicrafts", "custom hotel decor"],
+  keywords: ["custom natural fiber basket", "custom water hyacinth basket", "made to order handicrafts", "custom hotel decor"],
 });
 
 export default function Layout({ children }) {

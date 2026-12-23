@@ -4,11 +4,11 @@ import { FAQ_SECTIONS, ALL_FAQS } from "@/content/faqs";
 import { pageMetadata, faqJsonLd, breadcrumbJsonLd, BUSINESS } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "FAQ — Water Hyacinth Products, Bulk Orders, Delivery & Care",
+  title: "FAQ — Natural Fiber Products, Bulk Orders, Delivery & Care",
   description:
-    "Answers about KrisluxECO water hyacinth products: what they are made of, bulk and custom orders, MOQ, delivery across India, order tracking, care and hotel or corporate supply.",
+    "Answers about KrisluxECO products across 10 natural fibers (water hyacinth, kauna, sitalpati, bamboo, cane, hemp, sabai, jute, banana fiber & milkweed): bulk and custom orders, MOQ, pan-India delivery, tracking and care.",
   path: "/faq",
-  keywords: ["water hyacinth FAQ", "how to clean water hyacinth basket", "bulk order handmade baskets", "water hyacinth delivery India"],
+  keywords: ["natural fiber FAQ", "water hyacinth FAQ", "how to clean water hyacinth basket", "bulk order handmade baskets", "handicraft delivery India"],
 });
 
 const serif = "var(--font-playfair), Georgia, serif";
@@ -33,7 +33,7 @@ export default function FaqPage() {
             Frequently asked questions
           </h1>
           <p className="mt-5 text-[#6B6560] max-w-2xl mx-auto leading-relaxed">
-            Everything about our handmade water hyacinth products, bulk and custom orders, delivery across India and care.
+            Everything about our handcrafted natural-fiber products across ten regional fibers, bulk and custom orders, delivery across India and care.
           </p>
         </header>
 

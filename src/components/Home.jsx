@@ -47,8 +47,8 @@ const impactMetrics = [
   {
     value: "120+",
     unit: "Tons",
-    title: "Invasive Hyacinth Cleared",
-    desc: "Restoring biodiversity across Bihar wetlands",
+    title: "Natural Biomass Upcycled",
+    desc: "Wetland weeds & agri-fibers turned into craft",
   },
   {
     value: "200+",
@@ -87,9 +87,9 @@ const sectorArchetypes = [
   {
     sectorNum: "01",
     title: "Hotels & Wellness Spas",
-    subtitle: "Turn-down trays, acoustic water hyacinth wall panels, bespoke spa hampers, and sanitizable tissue vessels.",
-    image: "/walloffame/fame-18.jpeg",
-    objectPosition: "object-[center_78%]",
+    subtitle: "Turn-down trays, cane & water hyacinth wall panels, bespoke spa hampers, and sanitizable tissue vessels.",
+    image: "/images/hero/hero_hover_quality.jpg",
+    objectPosition: "object-center",
     moq: "50 units",
     leadTime: "3–4 wks",
     specName: "Hospitality Spec Sheet",
@@ -98,8 +98,8 @@ const sectorArchetypes = [
   {
     sectorNum: "02",
     title: "Artisanal Living & Retail",
-    subtitle: "Sculptural floor baskets, bell pendant luminaires, twill woven dining placemats, and modular storage vessels.",
-    image: "/achivements/ach-07.jpeg",
+    subtitle: "Sculptural floor baskets, bamboo & cane pendant luminaires, sitalpati dining mats, and modular storage vessels.",
+    image: "/images/home_storage.png",
     objectPosition: "object-center",
     moq: "30 units",
     leadTime: "4–5 wks",
@@ -109,9 +109,9 @@ const sectorArchetypes = [
   {
     sectorNum: "03",
     title: "Corporate Gifting & ESG",
-    subtitle: "Executive botanical keepsakes, custom laser-etched brass plaques, desk caddies, and verifiable impact tokens.",
-    image: "/walloffame/fame-09.jpeg",
-    objectPosition: "object-[center_65%]",
+    subtitle: "Executive botanical keepsakes, bamboo & jute desk sets, custom brass plaques, and verifiable impact tokens.",
+    image: "/images/hero/hero_quality.jpg",
+    objectPosition: "object-center",
     moq: "100 units",
     leadTime: "3 wks",
     specName: "ESG Executive Deck",
@@ -120,9 +120,9 @@ const sectorArchetypes = [
   {
     sectorNum: "04",
     title: "Millwork & Acoustic Panels",
-    subtitle: "Custom woven spatial dividers, NRC 0.65 acoustic wall inserts, and integrated architectural millwork panels.",
-    image: "/walloffame/fame-11.jpeg",
-    objectPosition: "object-[center_75%]",
+    subtitle: "Custom woven spatial dividers, bamboo & sabai acoustic inserts, and integrated architectural millwork.",
+    image: "/premium_furniture.png",
+    objectPosition: "object-center",
     moq: "Custom Sqm",
     leadTime: "5–6 wks",
     specName: "Architectural CAD / BIM",
@@ -130,14 +130,14 @@ const sectorArchetypes = [
   },
 ];
 
-// ─── 4-Stage "River-to-Resort" Provenance Protocol ──────────────────────────
+// ─── 4-Stage "Source-to-Space" Provenance Protocol ──────────────────────────
 const provenanceStages = [
   {
     stage: "STAGE 01 • REGENERATION",
-    title: "Ecological River Harvesting",
-    location: "Kamala-Balan Basin, Bihar",
-    desc: "Manual extraction of overgrown water hyacinth choking freshwater wetlands. Clearing restores oxygen levels for aquatic life, unblocks navigation channels, and captures biomass before anaerobic decay.",
-    metrics: ["Grade-A Stems: 75–110cm", "Harvest: 100% Zero Machinery", "Methane Prevented: 1.2kg/kg"],
+    title: "Responsible Multi-Fiber Sourcing",
+    location: "Bihar River Basins & Rural Groves",
+    desc: "Manual harvesting of invasive water hyacinth and kauna grass alongside sustainably gathered bamboo, cane, sabai grass, jute, sitalpati, hemp, banana pseudostems, and milkweed.",
+    metrics: ["10 Natural & Upcycled Fibers", "Harvest: 100% Zero Machinery", "Methane Prevented: 1.2kg/kg"],
   },
   {
     stage: "STAGE 02 • DEHYDRATION & TONE",
@@ -150,8 +150,8 @@ const provenanceStages = [
     stage: "STAGE 03 • HERITAGE GUILD",
     title: "Generational Master Weaving",
     location: "Mithila Artisan Collective",
-    desc: "Intertwined over bespoke wooden jigs by 1,420+ accredited women artisans receiving direct living wages. Ancient Mithila wicker and herringbone patterns create high tensile-strength commercial structures.",
-    metrics: ["Fair Living Wage: 2.3x Local Min", "Banking: Direct Digital Transfers", "1,420+ Women Artisans"],
+    desc: "Intertwined over bespoke wooden jigs by 200+ accredited women artisans receiving direct living wages. Ancient Mithila wicker, coiling, and herringbone patterns create durable commercial structures.",
+    metrics: ["Fair Living Wage: 3.2x Regional Avg", "Banking: Direct Digital Transfers", "200+ Women Artisans"],
   },
   {
     stage: "STAGE 04 • RESORT READINESS",
@@ -230,7 +230,7 @@ export default function Home({
 
   // Calculated ESG figures with resilient fallback
   const biomassTons = detailedStats?.hyacinthRemovedTons ? Number(detailedStats.hyacinthRemovedTons).toFixed(1) : "18.4";
-  const artisanCount = detailedStats?.ruralWomenEmployed || "1,420+";
+  const artisanCount = detailedStats?.ruralWomenEmployed || "200+";
   const wetlandsCleaned = detailedStats?.waterBodiesCleaned || "38";
 
   return (
@@ -245,11 +245,11 @@ export default function Home({
             <div className="flex items-center gap-2.5">
               <span className="w-2 h-2 rounded-full bg-[#3E634A] animate-pulse" />
               <span className="font-semibold text-[#141E17] tracking-tight">
-                Bihar Wetland Restoration
+                10 Natural &amp; Upcycled Fibers
               </span>
               <span className="text-[#C29B5D] font-mono font-bold">•</span>
               <span className="text-[#5C665F]">
-                Over <strong className="text-[#141E17] font-semibold">{biomassTons} Tons</strong> Invasive Hyacinth Diverted
+                Over <strong className="text-[#141E17] font-semibold">{biomassTons} Tons</strong> Botanical Biomass Upcycled
               </span>
             </div>
             <div className="flex items-center gap-5 sm:gap-6 font-mono text-[10px] sm:text-[11px] text-[#68736B] tracking-wider uppercase">
@@ -289,7 +289,7 @@ export default function Home({
               <span className="w-6 h-[1.5px] bg-[#C29B5D]" />
             </div>
             <h3 className="text-xl sm:text-2xl text-[#141E17] font-normal tracking-tight" style={{ fontFamily: serif }}>
-              Every product directly revives wetlands and empowers rural families
+              Every product directly restores ecosystems and empowers rural families
             </h3>
           </div>
 
@@ -442,7 +442,7 @@ export default function Home({
                 The River-to-Resort Protocol
               </h2>
               <p className="text-sm text-[#424843] leading-relaxed mb-8">
-                A four-tier closed-loop audit. Every KrisluxECO consignment is documented with its extraction wetland cluster, solar curing batch index, and artisan guild signature.
+                A four-tier closed-loop audit. Every KrisluxECO consignment is documented with its natural fiber origin cluster, solar curing batch index, and artisan guild signature.
               </p>
 
               <div className="p-5 bg-[#F5F3EE] border spec-hairline">
@@ -526,7 +526,7 @@ export default function Home({
               Behind the <span className="italic text-[#C29B5D]">Weave</span>
             </h2>
             <p className="text-xs sm:text-sm text-[#68736B] max-w-md mx-auto leading-relaxed">
-              Witness unedited documentation from our wetland extraction boats to master braiding guild circles across Bihar.
+              Witness unedited documentation from our natural fiber harvesting boats and curing yards to master braiding guild circles across Bihar.
             </p>
           </div>
 

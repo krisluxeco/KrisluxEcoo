@@ -6,11 +6,11 @@ import { pageMetadata, breadcrumbJsonLd, absoluteUrl, SITE_URL } from "@/lib/seo
 export const revalidate = 300;
 
 export const metadata = pageMetadata({
-  title: "Journal — Water Hyacinth Craft, Sustainable Décor & Buying Guides",
+  title: "Journal — Natural Fiber Craft, Sustainable Décor & Buying Guides",
   description:
-    "Guides and stories from KrisluxECO: what water hyacinth is, how to care for natural baskets, eco-friendly hotel décor, sustainable corporate gifting in India and bulk buying tips.",
+    "Guides and stories from KrisluxECO: natural & upcycled fibers (water hyacinth, kauna, sitalpati, bamboo, cane, hemp, sabai, jute, banana fiber & milkweed), basket care, eco-friendly hotel décor, corporate gifting and bulk buying tips.",
   path: "/blog",
-  keywords: ["water hyacinth blog", "sustainable living India", "eco-friendly decor guide", "handicraft buying guide"],
+  keywords: ["natural fiber blog", "water hyacinth blog", "sustainable living India", "eco-friendly decor guide", "handicraft buying guide"],
 });
 
 export default async function BlogPage() {

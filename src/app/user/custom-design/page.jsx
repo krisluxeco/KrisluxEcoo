@@ -932,7 +932,7 @@ ${formData.description}`;
                 num: "03",
                 title: "Twisted Cordage Upholstery",
                 useCase: "Benches & Stools",
-                desc: "Hand-spun multi-ply water hyacinth twine tension-woven across timber frames, offering natural elasticity and immense load-bearing durability.",
+                desc: "Hand-spun multi-ply water hyacinth, sabai grass, or hemp twine tension-woven across timber frames, offering natural elasticity and immense load-bearing durability.",
               },
               {
                 num: "04",

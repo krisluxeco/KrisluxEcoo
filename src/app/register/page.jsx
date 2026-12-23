@@ -383,7 +383,7 @@ export default function RegisterPage() {
               className="absolute inset-0 bg-cover bg-center"
               style={{
                 backgroundImage:
-                  "url(/images/artisan_empowerment.png)",
+                  "url(/images/sustainability_hero_2.png)",
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1A] via-[#1C1C1A]/60 to-transparent" />

@@ -24,7 +24,7 @@ export const BUSINESS = {
     addressCountry: "IN",
   },
   logo: "/logo.png",
-  image: "/images/hero_hotel.png",
+  image: "/images/hero/hero_hover_quality.jpg",
   sameAs: [
     "https://www.instagram.com/krisluxeco",
     "https://www.facebook.com/krisluxeco",

@@ -155,7 +155,7 @@ export const ARTICLES = [
     description:
       "Thoughtful eco-friendly corporate gift ideas for Indian companies — handmade water hyacinth hampers, desk organisers and home décor for Diwali, onboarding, client gifting and events.",
     keywords: ["sustainable corporate gifts India", "eco-friendly Diwali gifts", "corporate gifting ideas", "handmade corporate gifts"],
-    image: "/images/corporate_gifting.png",
+    image: "/images/hero/hero_quality.jpg",
     date: "2026-11-20",
     readMinutes: 5,
     content: `
@@ -248,7 +248,7 @@ export const ARTICLES = [
     description:
       "How water hyacinth from Bihar's rivers and wetlands is becoming handmade products — and creating skilled work for women artisans in Begusarai and surrounding districts.",
     keywords: ["Bihar handicrafts", "Begusarai artisans", "women artisans Bihar", "water hyacinth Bihar"],
-    image: "/images/artisan_empowerment.png",
+    image: "/images/sustainability_hero_2.png",
     date: "2026-11-20",
     readMinutes: 5,
     content: `
