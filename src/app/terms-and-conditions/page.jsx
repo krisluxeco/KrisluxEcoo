@@ -169,7 +169,7 @@ export default function TermsAndConditionsPage() {
             </p>
             <div className="bg-gray-50 border border-gray-200 p-5 rounded text-sm text-gray-800 space-y-1">
               <p><strong>KrisluxECO</strong></p>
-              <p>Teghra, Begusarai, Bihar, India - 851112</p>
+              <p>Teghra, Begusarai, Bihar, India - 851113</p>
               <p>Email: <a href="mailto:infokrisluxeco@gmail.com" className="text-gray-900 underline">infokrisluxeco@gmail.com</a></p>
               <p>Phone / WhatsApp: <a href="tel:+918893460358" className="text-gray-900 underline">+91 8893460358</a></p>
             </div>

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ShieldCheck, FileText, QrCode, Loader2 } from "lucide-react";
 import MasterClockBadge from "@/components/MasterClockBadge";
 import LiveCameraCapture from "@/components/LiveCameraCapture";
+import RegionalTrackingMap from "@/components/RegionalTrackingMap";
+import SlaCountdown from "@/components/SlaCountdown";
 
 export default function BuyerVerifyOrderPage({ params }) {
   const { id } = use(params);
@@ -62,7 +64,13 @@ export default function BuyerVerifyOrderPage({ params }) {
               Order {order.buyerOrderCode || order.trackingCode}
             </h1>
           </div>
-          <MasterClockBadge />
+          <div className="flex flex-wrap items-center gap-2">
+            <SlaCountdown
+              deadline={order.slaDispatchDeadline || order.targetCompletionDate}
+              completed={order.currentStage === "delivered"}
+            />
+            <MasterClockBadge />
+          </div>
         </div>
 
         <div className="bg-white border border-[#E8DDD0] rounded-2xl p-6 space-y-4 shadow-sm">
@@ -105,6 +113,8 @@ export default function BuyerVerifyOrderPage({ params }) {
           </div>
         </div>
 
+        <RegionalTrackingMap geoEvents={order.geoEvents} />
+
         <div className="bg-white border border-[#E8DDD0] rounded-2xl p-6 space-y-3 shadow-sm">
           <div className="flex items-center gap-2">
             <ShieldCheck className="text-[#4A6741]" size={18} />
@@ -113,7 +123,7 @@ export default function BuyerVerifyOrderPage({ params }) {
             </h2>
           </div>
           <p className="text-xs text-[#6B6560]">
-            Capture a live unboxing photo before opening the carton, enter the carton scale weight, and enter the Seal QR code. Weight variance above 2.5% or a Seal mismatch triggers an automatic Escrow Freeze &amp; Red Alert.
+            Capture a live unboxing photo or video before opening the carton, enter the carton scale weight, and scan/enter the Seal QR code. Weight variance above 2.5% or a Seal mismatch triggers an automatic Escrow Freeze &amp; Red Alert.
           </p>
 
           <LiveCameraCapture
@@ -121,6 +131,7 @@ export default function BuyerVerifyOrderPage({ params }) {
             checkpointStage="BUYER_UNBOXING"
             requireWeight
             requireSeal
+            allowVideo
             onSuccess={() => loadOrder()}
           />
         </div>

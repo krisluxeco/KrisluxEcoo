@@ -7,6 +7,10 @@ import Google from "next-auth/providers/google";
 import connectDb from "./lib/db";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.toLowerCase();
+const TEST_ADMIN_EMAIL =
+  process.env.NODE_ENV !== "production" ? process.env.TEST_ADMIN_EMAIL?.toLowerCase() : "";
+const isAdminEmail = (email) =>
+  Boolean(email && (email === ADMIN_EMAIL || (TEST_ADMIN_EMAIL && email === TEST_ADMIN_EMAIL)));
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -52,7 +56,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         // fixed admin email always gets admin role
-        const role = email === ADMIN_EMAIL ? "admin" : user.role;
+        const role = isAdminEmail(email) ? "admin" : user.role;
 
         if (role === "admin" && user.role !== "admin") {
           user.role = "admin";
@@ -90,14 +94,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               lastName: names.slice(1).join(" ") || "",
               email,
               image: user.image,
-              role: email === ADMIN_EMAIL ? "admin" : "user",
+              role: isAdminEmail(email) ? "admin" : "user",
             });
           } else {
             if (dbUser.isBlocked) {
               console.error("Blocked user attempted to login via Google:", email);
               return false; // Reject sign in
             }
-            if (email === ADMIN_EMAIL && dbUser.role !== "admin") {
+            if (isAdminEmail(email) && dbUser.role !== "admin") {
               dbUser.role = "admin";
             }
           }

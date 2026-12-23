@@ -193,7 +193,7 @@ export default function ContactSupportPage() {
                   <p className="font-bold text-[#141E17] uppercase tracking-wider text-[11px] mb-1">
                     Registered Atelier &amp; Hub
                   </p>
-                  <p>Teghra, Begusarai, Bihar, India — 851133</p>
+                  <p>Teghra, Begusarai, Bihar, India — 851113</p>
                 </div>
               </div>
               <div className="flex items-start gap-3 pt-3 border-t border-[#F4EFE6]">

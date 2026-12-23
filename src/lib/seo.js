@@ -20,7 +20,7 @@ export const BUSINESS = {
     streetAddress: "Teghra",
     addressLocality: "Begusarai",
     addressRegion: "Bihar",
-    postalCode: "851133", // Teghra PIN — confirm before launch
+    postalCode: "851113",
     addressCountry: "IN",
   },
   logo: "/logo.png",

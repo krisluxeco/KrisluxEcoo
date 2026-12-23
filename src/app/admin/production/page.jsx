@@ -33,6 +33,8 @@ import {
 import { STAGE_ORDER, STAGE_INFO, stageIndex } from "@/lib/trackingStages";
 import { COURIERS, findCourier, buildTrackingUrl } from "@/lib/couriers";
 import MasterClockBadge from "@/components/MasterClockBadge";
+import SlaCountdown from "@/components/SlaCountdown";
+import RegionalTrackingMap from "@/components/RegionalTrackingMap";
 
 /* ----------------------------- constants ----------------------------- */
 
@@ -1020,8 +1022,47 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
   const dispatched = sIdx >= stageIndex("dispatched");
   const [stageSel, setStageSel] = useState(stage);
   const [stageNote, setStageNote] = useState("");
+  const [escrowTranches, setEscrowTranches] = useState([]);
+  const [escrowTier, setEscrowTier] = useState(order.escrowTier || "SMALL_50_50");
+  const [orderVal, setOrderVal] = useState(String(order.totalOrderValue || 0));
+  const [escrowBusy, setEscrowBusy] = useState(false);
   const history = [...(order.stageHistory || [])].reverse();
   const c = order.carrierDetails || {};
+
+  useEffect(() => {
+    let ignore = false;
+    fetch(`/api/admin/escrow?orderId=${order._id}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!ignore && d?.tranches) setEscrowTranches(d.tranches);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [order._id]);
+
+  const updateEscrow = async (payload) => {
+    setEscrowBusy(true);
+    try {
+      const res = await fetch("/api/admin/escrow", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order._id, ...payload }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        if (d.tranches) setEscrowTranches(d.tranches);
+        else {
+          const r2 = await fetch(`/api/admin/escrow?orderId=${order._id}`, { cache: "no-store" });
+          const d2 = await r2.json();
+          if (r2.ok && d2.tranches) setEscrowTranches(d2.tranches);
+        }
+      }
+    } finally {
+      setEscrowBusy(false);
+    }
+  };
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -1049,6 +1090,7 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-mono font-semibold text-lg">{order.trackingCode}</p>
+              <SlaCountdown deadline={order.slaDispatchDeadline || order.targetCompletionDate} completed={stage === "delivered"} />
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${STAGE_TONE[stage]}`}>{STAGE_INFO[stage]?.label}</span>
               {isOverdue(order) && <span className="text-[11px] font-semibold text-rose-600">Overdue</span>}
             </div>
@@ -1173,7 +1215,71 @@ function OrderModal({ order, manufacturers, busy, onClose, onPatch, onDelivered,
                     Public QR DPP
                   </Link>
                 </div>
+
+                {/* Tiered Escrow Controls */}
+                <div className="mt-3 p-3.5 bg-[#FAF7F2] border border-[#E8DDD0] rounded-xl space-y-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={escrowTier}
+                      onChange={(e) => setEscrowTier(e.target.value)}
+                      className="text-xs px-2.5 py-1.5 bg-white border border-[#E8DDD0] rounded-lg"
+                    >
+                      <option value="SMALL_50_50">Small Order (50 / 50)</option>
+                      <option value="BIG_50_25_25">Big Order (50 / 25 / 25)</option>
+                      <option value="CUSTOM">Custom Split</option>
+                    </select>
+                    <input
+                      type="number"
+                      min={0}
+                      value={orderVal}
+                      onChange={(e) => setOrderVal(e.target.value)}
+                      placeholder="Order Value (INR)"
+                      className="w-32 text-xs px-2.5 py-1.5 bg-white border border-[#E8DDD0] rounded-lg"
+                    />
+                    <button
+                      type="button"
+                      disabled={escrowBusy}
+                      onClick={() => updateEscrow({ action: "configure", escrowTier, totalOrderValue: Number(orderVal) })}
+                      className="px-3 py-1.5 bg-[#4A6741] text-white font-semibold rounded-lg disabled:opacity-50"
+                    >
+                      Apply Tier
+                    </button>
+                    <button
+                      type="button"
+                      disabled={escrowBusy}
+                      onClick={() => updateEscrow({ action: "freeze", reason: "Frozen from Admin Command Center" })}
+                      className="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 font-semibold rounded-lg disabled:opacity-50"
+                    >
+                      Freeze Dispute
+                    </button>
+                  </div>
+
+                  {escrowTranches.length > 0 && (
+                    <div className="space-y-1.5">
+                      {escrowTranches.map((t) => (
+                        <div key={t.trancheNumber} className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-[#E8DDD0]">
+                          <span>
+                            <strong>T{t.trancheNumber}</strong> ({t.percentage}% · ₹{(t.amount || 0).toLocaleString("en-IN")}) —{" "}
+                            <span className="font-mono text-[10px]">{t.releaseStatus}</span>
+                          </span>
+                          {t.releaseStatus !== "RELEASED" && t.releaseStatus !== "FROZEN_DISPUTE" && t.percentage > 0 && (
+                            <button
+                              type="button"
+                              disabled={escrowBusy}
+                              onClick={() => updateEscrow({ action: "release", trancheNumber: t.trancheNumber })}
+                              className="px-2 py-0.5 bg-[#1C1C1A] text-white text-[10px] font-bold uppercase rounded"
+                            >
+                              Release
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </Section>
+
+              <RegionalTrackingMap geoEvents={order.geoEvents} />
 
               <Section title="Shipping">
                 {c.trackingNumber ? (
