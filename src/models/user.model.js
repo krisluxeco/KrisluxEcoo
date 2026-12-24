@@ -8,9 +8,10 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Google accounts can have a single name. The signup form still asks for both.
     lastName: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
 
@@ -38,6 +39,15 @@ const userSchema = new mongoose.Schema(
       default: "user",
     },
 
+    // How a customer said they use the site at signup. It gives no access.
+    // "customer" is no longer offered: older personal accounts, and suppliers who have not been invited yet.
+    // "ask" = new Google account that has not chosen yet. "" = older account.
+    accountType: {
+      type: String,
+      enum: ["", "ask", "customer", "buyer"],
+      default: "",
+    },
+
     // Zero-Trust KYC & Governance Gate
     maskedCode: {
       type: String,
@@ -56,6 +66,12 @@ const userSchema = new mongoose.Schema(
       iecCode: { type: String, trim: true, default: "" },
       pan: { type: String, trim: true, default: "" },
       address: { type: String, trim: true, default: "" },
+      email: { type: String, trim: true, lowercase: true, default: "" }, // business email
+      bank: {
+        accountName: { type: String, trim: true, default: "" },
+        accountNumber: { type: String, trim: true, default: "" },
+        ifsc: { type: String, trim: true, default: "" },
+      },
       country: { type: String, trim: true, default: "India" },
       docUrls: { type: [String], default: [] }, // legacy
       // Private files: only a storage reference is kept, never a public URL.
@@ -173,6 +189,13 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Partner role this account gets when its invite link is accepted. Until then the role does not change.
+    inviteRole: {
+      type: String,
+      enum: ["", "manufacturer", "exporter", "trader", "3pl"],
+      default: "",
+    },
+
     // Manufacturer invitation (only a SHA-256 hash of the token is stored)
     inviteTokenHash: {
       type: String,
@@ -197,7 +220,8 @@ if (mongoose.models.User) {
   if (
     !mongoose.models.User.schema.paths.savedProducts ||
     !mongoose.models.User.schema.paths.inviteTokenHash ||
-    !mongoose.models.User.schema.paths.kycLog
+    !mongoose.models.User.schema.paths.kycLog ||
+    !mongoose.models.User.schema.paths.inviteRole
   ) {
     delete mongoose.models.User;
   }

@@ -66,8 +66,8 @@ export default function PrivacyPolicyPage() {
             </p>
             <p>
               <strong>1.8.</strong> For any queries, concerns or requests related to the Services and this privacy policy, you may contact us at{" "}
-              <a href="mailto:krisluxeco@gmail.com" className="text-gray-900 underline">
-                krisluxeco@gmail.com
+              <a href="mailto:info@krisluxeco.com" className="text-gray-900 underline">
+                info@krisluxeco.com
               </a>{" "}
               or{" "}
               <a href="tel:+919798611931" className="text-gray-900 underline">

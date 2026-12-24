@@ -5,8 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { AlertTriangle, ArrowRight, ChevronDown, Download, FileText, Heart, Package, PackageCheck, Palette, Printer, ShoppingBag, Truck } from "lucide-react";
+import { AlertTriangle, ArrowRight, ChevronDown, Clock, Download, FileText, Heart, Package, PackageCheck, Palette, Printer, ShoppingBag, Truck } from "lucide-react";
 import PortalHeader from "@/components/PortalHeader";
+import ApprovedWelcome from "@/components/ApprovedWelcome";
 import OrderTrackingStrip from "@/components/OrderTrackingStrip";
 import AccountForm from "@/components/account/AccountForm";
 import VerificationCard from "@/components/account/VerificationCard";
@@ -141,6 +142,9 @@ function Overview({ user, kyc, orders, go }) {
       todo.push({ key: `q${o._id}`, icon: FileText, title: o.status === "Quoted" ? "Your price is ready" : "Your sample is sent", text: `${itemsText(o)}. ${o.status === "Quoted" && o.totalOrderValue > 0 ? `Total ${inr(o.totalOrderValue)} including GST. ` : ""}Reply to us to confirm the order.`, href: o.formalQuoteUrl || "", external: true, label: "Open quote" });
     }
   }
+  if (kyc.accountType === "buyer" && kyc.state === "not_submitted" && orders.some((o) => o.status !== "Rejected")) {
+    todo.push({ key: "kyc", icon: FileText, title: "Verify your business", text: "Add your business and GST details now, so you can check your delivery online when it arrives.", href: "/onboarding/kyc", label: "Verify my business" });
+  }
   if (kyc.state === "rejected") todo.unshift({ key: "kyc", icon: AlertTriangle, bad: true, title: "Your business details need changes", text: kyc.kycDocs.rejectionReason || "Please check and send them again.", href: "/onboarding/kyc", label: "Fix details" });
 
   const running = orders.filter((o) => !isDone(o));
@@ -150,6 +154,15 @@ function Overview({ user, kyc, orders, go }) {
         <h1 className="text-2xl font-serif font-bold">Hello, {user.firstName}</h1>
         <Link href="/user/bulk-order" className={primary}><ShoppingBag size={16} /> New bulk order</Link>
       </div>
+
+      {kyc.state === "approved" && <ApprovedWelcome code={kyc.maskedCode}>Your business is verified. You can now check your deliveries online and download your invoices here.</ApprovedWelcome>}
+      {kyc.state === "review" && (
+        <div role="status" className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+          <Clock size={22} className="shrink-0" aria-hidden="true" />
+          <p className="flex-1 text-sm"><strong className="block text-base">We are checking your business details</strong>We will email you when it is done. You can keep ordering.</p>
+          <Link href="/onboarding/kyc" className={`${secondary} shrink-0`}>View status</Link>
+        </div>
+      )}
 
       {todo.length > 0 && (
         <Card title="Needs your attention">

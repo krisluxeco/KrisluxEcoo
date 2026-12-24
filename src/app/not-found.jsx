@@ -83,8 +83,8 @@ export default function NotFound() {
       icon: Layers,
     },
     {
-      title: "Share Catalog Portal",
-      href: "/share-catalog",
+      title: "Become a Partner",
+      href: "/partners",
       icon: Send,
     },
   ];

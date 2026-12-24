@@ -4,9 +4,10 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import axios from "axios";
 import { signIn } from "next-auth/react";
+import StatusScreen from "@/components/StatusScreen";
+import AccountTypePicker, { SupplierNote } from "@/components/AccountTypePicker";
 import ContactSupportWidget from "@/components/ContactSupportWidget";
 
 // ─── Shared Typography Helpers ─────────────────────────────────────────────────
@@ -262,10 +263,10 @@ function EcoJokeAnimation() {
 }
 
 // ─── Google Button ──────────────────────────────────────────────────────────────
-function GoogleButton() {
+function GoogleButton({ type }) {
   return (
     <motion.button
-      onClick={() => signIn("google", { callbackUrl: "/post-login" })}
+      onClick={() => signIn("google", { callbackUrl: `/post-login${type ? `?type=${type}` : ""}` })}
       type="button"
       whileHover={{
         scale: 1.015,
@@ -301,15 +302,14 @@ function GoogleButton() {
 
 // ─── Main Register Page ────────────────────────────────────────────────────────
 export default function RegisterPage() {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [created, setCreated] = useState("");
+  const [type, setType] = useState("buyer"); // most people signing up here are buyers
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
-    setSuccess("");
     setLoading(true);
 
     const formData = new FormData(event.currentTarget);
@@ -318,7 +318,14 @@ export default function RegisterPage() {
       lastName: formData.get("lastName")?.toString().trim() ?? "",
       email: formData.get("email")?.toString().trim() ?? "",
       password: formData.get("password")?.toString() ?? "",
+      accountType: type,
     };
+
+    if (!type) {
+      setError("Choose what describes you.");
+      setLoading(false);
+      return;
+    }
 
     if (!body.firstName || !body.lastName || !body.email || !body.password) {
       setError("Please fill in all fields.");
@@ -336,8 +343,8 @@ export default function RegisterPage() {
         return;
       }
 
-      setSuccess("Account created successfully. Redirecting to login...");
-      window.setTimeout(() => router.push("/login"), 1200);
+      setCreated(body.firstName);
+      window.scrollTo({ top: 0, behavior: "instant" });
     } catch (err) {
       setLoading(false);
       const message =
@@ -349,6 +356,21 @@ export default function RegisterPage() {
       setError(message);
     }
   };
+  if (created) {
+    return (
+      <main className="min-h-screen bg-[#FAF7F2] flex items-center justify-center px-4 py-28" style={{ fontFamily: sans }}>
+        <StatusScreen
+          tone="welcome"
+          title={`Welcome, ${created}`}
+          className="w-full max-w-lg"
+          steps={type === "buyer" ? [["Account created", "done"], ["Sign in", "now"], ["Verify your business, any time before your first delivery", "next"]] : undefined}
+          actions={[{ label: "Sign in", href: type === "buyer" ? "/login?callbackUrl=/user/profile" : "/login" }]}
+        >
+          <p>Your KrisluxECO account is ready. Sign in to save products, ask for prices and follow your orders.</p>
+        </StatusScreen>
+      </main>
+    );
+  }
   return (
     <main
       className="relative min-h-screen bg-[#FAF7F2] text-[#1C1C1A] overflow-hidden"
@@ -553,8 +575,20 @@ export default function RegisterPage() {
               </Link>
             </p>
 
+            <div className="mb-5">
+              <AccountTypePicker value={type} onChange={(t) => { setType(t); setError(""); }} disabled={loading} />
+              {type === "supplier" && (
+                <SupplierNote>
+                  <Link href="/partners#apply" className="flex items-center justify-center min-h-11 px-4 rounded-lg bg-[#4A6741] hover:bg-[#3d5636] text-white font-semibold">
+                    Start partner application
+                  </Link>
+                </SupplierNote>
+              )}
+            </div>
+
+            {type !== "supplier" && (<>
             {/* Google Sign-up */}
-            <GoogleButton />
+            <GoogleButton type={type} />
 
             {/* Divider */}
             <div className="flex items-center gap-4 my-4">
@@ -641,11 +675,6 @@ export default function RegisterPage() {
                   {error}
                 </div>
               ) : null}
-              {success ? (
-                <div className="rounded-2xl bg-[#D7F2D0] px-4 py-3 text-sm text-[#2F5E20]">
-                  {success}
-                </div>
-              ) : null}
 
               {/* Terms checkbox */}
               <label className="flex items-start gap-3 pt-2 cursor-pointer select-none">
@@ -700,6 +729,7 @@ export default function RegisterPage() {
                 </svg>
               </motion.button>
             </form>
+            </>)}
 
             {/* Bottom gold rule, mirrors home section underlines */}
             <div className="flex items-center justify-center gap-3 mt-5">

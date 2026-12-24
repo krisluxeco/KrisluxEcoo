@@ -68,7 +68,7 @@ export const wallGalleryImages = [
   {
     id: "ach-2",
     src: "/achivements/ach-02.jpeg",
-    alt: "Achievement showcase 6",
+    alt: "Women artisans with their award",
     aspect: "aspect-[16/8]",
   },
   {
@@ -116,7 +116,7 @@ export const wallGalleryImages = [
   {
     id: 7,
     src: "/walloffame/fame-04.jpeg",
-    alt: "Wall of Fame Milestone 7",
+    alt: "Women artisans sorting fresh water hyacinth stems",
     aspect: "aspect-[16/9]",
   },
   {
@@ -128,7 +128,7 @@ export const wallGalleryImages = [
   {
     id: 9,
     src: "/walloffame/fame-05.jpeg",
-    alt: "Wall of Fame Milestone 9",
+    alt: "Women artisans weaving together at home",
     aspect: "aspect-[16/9]",
   },
   {
@@ -140,7 +140,7 @@ export const wallGalleryImages = [
   {
     id: 11,
     src: "/walloffame/fame-06.jpeg",
-    alt: "Wall of Fame Milestone 11",
+    alt: "Women artisans at a flag hoisting",
     aspect: "aspect-[16/9]",
   },
   {
@@ -170,13 +170,13 @@ export const wallGalleryImages = [
   {
     id: 16,
     src: "/walloffame/fame-14.jpeg",
-    alt: "Wall of Fame Milestone 16",
+    alt: "Women artisans at a training session",
     aspect: "aspect-[16/9]",
   },
   {
     id: 17,
     src: "/walloffame/fame-16.jpeg",
-    alt: "Wall of Fame Milestone 17",
+    alt: "Women artisans holding an award",
     aspect: "aspect-[16/9]",
   },
   {
@@ -201,6 +201,8 @@ const allLightboxImages = [
 ];
 
 const INITIAL_GRID_COUNT = 6;
+// Shown on phones and tablets before "View All": four of the women artisans, then the award.
+const MOBILE_IDS = ["ach-4", "ach-2", 7, 9, 17];
 
 function FramedPhoto({ item, onClick, sizes }) {
   return (
@@ -250,12 +252,7 @@ export default function AchievementsGallery() {
 
   const displayedGridImages = showAll
     ? wallGalleryImages
-    : wallGalleryImages.slice(0, INITIAL_GRID_COUNT);
-
-  // 3 balanced columns for desktop so the right side is always filled with images
-  const col1 = displayedGridImages.filter((_, idx) => idx % 3 === 0);
-  const col2 = displayedGridImages.filter((_, idx) => idx % 3 === 1);
-  const col3 = displayedGridImages.filter((_, idx) => idx % 3 === 2);
+    : wallGalleryImages.filter((item, idx) => idx < INITIAL_GRID_COUNT || MOBILE_IDS.includes(item.id));
 
   const openImageLightbox = (src) => {
     const idx = allLightboxImages.findIndex((img) => img.src === src);
@@ -384,7 +381,7 @@ export default function AchievementsGallery() {
           </div>
 
           <h2
-            className="text-3xl sm:text-4xl lg:text-5xl font-normal leading-tight tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.7)]"
+            className="text-4xl sm:text-5xl lg:text-6xl font-normal leading-tight tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.7)]"
             style={{ fontFamily: serif }}
           >
             Wall of <span className="italic text-[#C29B5D]">Fame</span>
@@ -400,13 +397,13 @@ export default function AchievementsGallery() {
         {/* ─── CENTERPIECE TRIPTYCH: SIDE ACHIEVEMENTS + CENTRAL LANDSCAPE VIDEO ─── */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mb-8 sm:mb-10">
           {/* Left Wing Achievement Images (3 cols) */}
-          <div className="lg:col-span-3 grid grid-cols-2 lg:grid-cols-1 gap-5 sm:gap-6 order-2 lg:order-1">
+          <div className={`lg:col-span-3 ${showAll ? "grid" : "hidden lg:grid"} grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5 sm:gap-6 order-2 lg:order-1`}>
             {sideAchievementsLeft.map((item) => (
               <FramedPhoto
                 key={item.id}
                 item={item}
                 onClick={() => openImageLightbox(item.src)}
-                sizes="(max-width: 1024px) 50vw, 25vw"
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               />
             ))}
           </div>
@@ -464,13 +461,13 @@ export default function AchievementsGallery() {
           </div>
 
           {/* Right Wing Achievement Images (3 cols) */}
-          <div className="lg:col-span-3 grid grid-cols-2 lg:grid-cols-1 gap-5 sm:gap-6 order-3">
+          <div className={`lg:col-span-3 ${showAll ? "grid" : "hidden lg:grid"} grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5 sm:gap-6 order-3`}>
             {sideAchievementsRight.map((item) => (
               <FramedPhoto
                 key={item.id}
                 item={item}
                 onClick={() => openImageLightbox(item.src)}
-                sizes="(max-width: 1024px) 50vw, 25vw"
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               />
             ))}
           </div>
@@ -479,11 +476,11 @@ export default function AchievementsGallery() {
         {/* ─── GALLERY WALL IMAGES: UNIFORM 3-COLUMN GRID (ZERO BLANK GAPS) ─── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {displayedGridImages.map((item, idx) => (
-            <div key={item.id} className={!showAll && idx >= 1 ? "hidden lg:block" : ""}>
+            <div key={item.id} className={`${idx === 0 ? `sm:col-span-2 lg:col-span-1 ${showAll ? "" : "order-last lg:order-none"}` : ""} ${showAll ? "" : !MOBILE_IDS.includes(item.id) ? "hidden lg:block" : idx >= INITIAL_GRID_COUNT ? "lg:hidden" : ""}`}>
               <FramedPhoto
                 item={item}
                 onClick={() => openImageLightbox(item.src)}
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                sizes={idx === 0 ? "(max-width: 1024px) 100vw, 33vw" : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"}
               />
             </div>
           ))}
@@ -508,9 +505,13 @@ export default function AchievementsGallery() {
               />
             </button>
             <span className="text-[11px] font-mono text-[#8C9890] tracking-wider">
-              {showAll
-                ? `Displaying all ${allLightboxImages.length} archived moments & featured film`
-                : `Showing ${4 + displayedGridImages.length} of ${allLightboxImages.length} moments & featured film`}
+              {showAll ? (
+                `Displaying all ${allLightboxImages.length} archived moments & featured film`
+              ) : (
+                <>
+                  Showing <span className="lg:hidden">{MOBILE_IDS.length}</span><span className="hidden lg:inline">{4 + INITIAL_GRID_COUNT}</span>{` of ${allLightboxImages.length} moments & featured film`}
+                </>
+              )}
             </span>
           </div>
         )}

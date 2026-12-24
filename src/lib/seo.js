@@ -12,7 +12,7 @@ export const BUSINESS = {
     "KrisluxECO is an Indian sustainable brand crafting bespoke eco-luxury products — baskets, planters, storage, trays, furniture, lighting, hotel room décor and corporate gifts — from water hyacinth, bamboo, cane, river siki grass, jute and other natural fibres, woven by women artisans in Begusarai, Bihar.",
   foundingDate: "2023",
   founder: "Krishna Singh",
-  email: "infokrisluxeco@gmail.com",
+  email: "info@krisluxeco.com",
   phone: "+91 8893460358",
   phoneE164: "+918893460358",
   whatsapp: "https://wa.me/918893460358",

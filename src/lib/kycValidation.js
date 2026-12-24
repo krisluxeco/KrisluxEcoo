@@ -1,25 +1,35 @@
 // KYC rules shared by the form (instant feedback) and the API (enforcement).
 
+import { VENDOR_ROLES } from "@/lib/roles";
+
 export const DOC_KINDS = {
   gst_certificate: "GST certificate",
   pan_card: "Business PAN card",
   iec_certificate: "Import Export Code (IEC) certificate",
   address_proof: "Factory / business address proof",
   import_id: "Import / business registration document",
+  bank_proof: "Cancelled cheque or bank statement",
+  compliance_certificate: "Udyam, ISO or other certificate",
 };
+
+/** Suppliers are paid by KrisluxECO, so their bank details are part of KYC. */
+export const needsBank = (role) => VENDOR_ROLES.includes(role);
+export const optionalDocs = (role) => (needsBank(role) ? ["compliance_certificate"] : []);
 
 const isIndia = (country) => !country || country.trim().toLowerCase() === "india";
 
 export const requiredDocs = (role, country = "India") => {
   if (!isIndia(country)) return ["import_id"];
-  if (role === "exporter") return ["gst_certificate", "pan_card", "iec_certificate", "address_proof"];
-  if (role === "manufacturer" || role === "trader") return ["gst_certificate", "pan_card", "address_proof"];
+  if (role === "exporter") return ["gst_certificate", "pan_card", "iec_certificate", "address_proof", "bank_proof"];
+  if (role === "manufacturer" || role === "trader") return ["gst_certificate", "pan_card", "address_proof", "bank_proof"];
   return ["gst_certificate"];
 };
 
 const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
 const IEC_RE = /^[A-Z0-9]{10}$/;
+const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /** Validates structure and the official mod-36 check digit, so typos are caught. */
@@ -45,11 +55,21 @@ export const validateKyc = (body, role) => {
     iecCode: s(body.iecCode, 20).toUpperCase(),
     address: s(body.address, 500),
     mobile: s(body.mobile, 20),
+    email: s(body.email, 120).toLowerCase(),
+    accountName: needsBank(role) ? s(body.accountName, 200) : "",
+    accountNumber: needsBank(role) ? s(body.accountNumber, 30).replace(/[\s-]/g, "") : "",
+    ifsc: needsBank(role) ? s(body.ifsc, 20).toUpperCase() : "",
   };
   const errors = {};
   if (values.companyName.length < 2) errors.companyName = "Enter the legal business name.";
   if (values.address.length < 10) errors.address = "Enter the full address with city, state and PIN code.";
   if (!/^\+?[\d\s-]{10,17}$/.test(values.mobile)) errors.mobile = "Enter a valid mobile number.";
+  if (!EMAIL_RE.test(values.email)) errors.email = "Enter a valid email address.";
+  if (needsBank(role)) {
+    if (values.accountName.length < 2) errors.accountName = "Enter the name on the bank account.";
+    if (!/^\d{9,18}$/.test(values.accountNumber)) errors.accountNumber = "Enter the account number, 9 to 18 digits.";
+    if (!IFSC_RE.test(values.ifsc)) errors.ifsc = "IFSC looks like SBIN0001234.";
+  }
 
   if (isIndia(values.country)) {
     if (!isValidGstin(values.gstin)) errors.gstin = "This GSTIN is not valid. Check all 15 characters.";

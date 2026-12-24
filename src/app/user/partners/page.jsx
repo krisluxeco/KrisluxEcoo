@@ -27,7 +27,7 @@ const sans = "var(--font-montserrat), sans-serif";
 const COMPANY = {
   phone: "+91 8893460358",
   whatsapp: "918893460358",
-  email: "infokrisluxeco@gmail.com",
+  email: "info@krisluxeco.com",
 };
 
 function FadeUp({ children, delay = 0, className = "" }) {
@@ -208,11 +208,11 @@ export default function PartnersPage() {
               </Link>
 
               <Link
-                href="/share-catalog"
+                href="/partners"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-[#FAF8F5] border border-white/20 hover:border-[#C29B5D]/60 text-xs uppercase font-medium tracking-[0.16em] px-7 py-4 rounded-[2px] transition-all duration-300"
               >
                 <FileText size={14} className="text-[#C29B5D]" />
-                Download Partner Catalog
+                Apply as a Manufacturer
               </Link>
             </div>
           </FadeUp>

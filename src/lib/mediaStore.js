@@ -51,3 +51,35 @@ export const temporaryUrl = ({ publicId, resourceType, format }) =>
     type: "authenticated",
     expires_at: Math.floor(Date.now() / 1000) + 300,
   });
+
+const CATALOGUE_ID_RE = /^krisluxeco\/catalogues\/[0-9a-f-]{36}\.(pdf|pptx|zip)$/;
+
+/**
+ * Permission for the browser to send one private file straight to storage.
+ * Catalogues can be 25 MB, which is more than the hosting accepts in a request to our own API.
+ */
+export const signCatalogueUpload = (ext) => {
+  const params = {
+    public_id: `krisluxeco/catalogues/${crypto.randomUUID()}.${ext}`,
+    type: "authenticated",
+    overwrite: "false",
+    timestamp: Math.floor(Date.now() / 1000),
+  };
+  const { cloud_name, api_key, api_secret } = cloudinary.config();
+  return {
+    url: `https://api.cloudinary.com/v1_1/${cloud_name}/raw/upload`,
+    fields: { ...params, api_key, signature: cloudinary.utils.api_sign_request(params, api_secret) },
+  };
+};
+
+/** Looks up a finished catalogue upload. Returns null if it is not there, so the browser's claim is never trusted. */
+export const findCatalogue = async (publicId) => {
+  if (!CATALOGUE_ID_RE.test(String(publicId || ""))) return null;
+  try {
+    const r = await cloudinary.api.resource(publicId, { resource_type: "raw", type: "authenticated" });
+    return { publicId, resourceType: "raw", format: publicId.split(".").pop(), size: r.bytes };
+  } catch (err) {
+    if ((err?.error?.http_code || err?.http_code) === 404) return null;
+    throw err;
+  }
+};

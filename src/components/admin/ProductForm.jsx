@@ -32,13 +32,13 @@ const defaultCategories = [
 
 const emptySpec = () => ({ id: crypto.randomUUID(), key: "", value: "" });
 
-export default function ProductForm({ initialData = null, mode = "add", onSuccess, onCancel, existingCategories = [] }) {
+export default function ProductForm({ initialData = null, mode = "add", onSuccess, onCancel, existingCategories = [], managedCategories = null }) {
   const router = useRouter();
 
   const categories = React.useMemo(() => {
-    const merged = new Set([...defaultCategories, ...existingCategories]);
+    const merged = new Set([...(managedCategories || defaultCategories), ...existingCategories]);
     return Array.from(merged);
-  }, [existingCategories]);
+  }, [existingCategories, managedCategories]);
 
   // Convert initial images (which are `{ url }` from DB) to our state format
   const initialImagesState = initialData?.images

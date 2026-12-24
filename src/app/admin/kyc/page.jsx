@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MessageCircle, RefreshCw, X } from "lucide-react";
-import { Chips, DataTable, FilterBar, PageHead, Pager, btn, hasText, inPeriod, pageOf, td, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
+import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MessageCircle, RefreshCw, Send, X } from "lucide-react";
+import { Chips, DataTable, FilterBar, Modal, PageHead, Pager, api, btn, input, hasText, inPeriod, pageOf, td, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
+import InviteResult from "@/components/admin/InviteResult";
 import { DOC_KINDS } from "@/lib/kycValidation";
 import { PARTNER_ROLES, ROLE_LABELS } from "@/lib/roles";
 
@@ -30,6 +31,7 @@ export default function AdminKycPage() {
   const [f, set] = useUrlFilters(FILTERS);
   const [openId, setOpenId] = useState(null);
   const [notice, setNotice] = useState("");
+  const [inviting, setInviting] = useState(null); // {} for a new partner, or the invited account
 
   const load = useCallback(async () => {
     try {
@@ -61,6 +63,7 @@ export default function AdminKycPage() {
     <div className="w-full space-y-3 text-[#1C1C1A]">
       <PageHead title="KYC Approvals" text="Partners cannot see orders, payments or shipments until you approve them.">
         <button onClick={load} className={btn.ghost} aria-label="Refresh"><RefreshCw size={16} /></button>
+        <button onClick={() => setInviting({})} className={btn.primary}><Send size={15} /> Invite logistics partner</button>
       </PageHead>
 
       {notice && <p role="status" className="text-sm p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800">{notice} {notice.includes("approved as") && <a href="/admin/production" className="font-semibold underline">Give them an order</a>}</p>}
@@ -78,10 +81,11 @@ export default function AdminKycPage() {
             <td className={td}>{ROLE_LABELS[u.role]}</td>
             <td className={`${td} font-mono`}>{u.maskedCode || "-"}</td>
             <td className={`${td} whitespace-nowrap`}>{u.kycDocs?.submittedAt ? fmt(u.kycDocs.submittedAt) : "-"}</td>
-            <td className={td}><span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${TONE[u.state]}`}>{TABS.find((t) => t[0] === u.state)?.[1]}</span>{u.missing?.length > 0 && <span className="block text-xs text-amber-800 mt-0.5">{u.missing.length} document{u.missing.length > 1 ? "s" : ""} missing</span>}</td>
+            <td className={td}><span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${TONE[u.state]}`}>{TABS.find((t) => t[0] === u.state)?.[1]}</span>{u.invited && <span className="block text-xs text-[#6B6560] mt-0.5">Invite not accepted yet</span>}{u.missing?.length > 0 && <span className="block text-xs text-amber-800 mt-0.5">{u.missing.length} document{u.missing.length > 1 ? "s" : ""} missing</span>}</td>
             <td className={td}>
               <div className="flex justify-end gap-1.5">
-                {u.mobile && <a href={whatsappUrl(u.mobile, u.state === "approved" ? `Hello ${u.firstName}, this is KrisluxECO.` : `Hello ${u.firstName}, please complete your KrisluxECO business KYC here: ${window.location.origin}/onboarding/kyc`)} target="_blank" rel="noopener noreferrer" className={btn.small}><MessageCircle size={14} className="text-[#1f7a43]" /> {["rejected", "not_submitted"].includes(u.state) ? "Remind" : "WhatsApp"}</a>}
+                {u.invited && u.role === "3pl" && <button onClick={() => setInviting(u)} className={btn.small}><Send size={14} /> Send invite again</button>}
+                {u.mobile && !u.invited && <a href={whatsappUrl(u.mobile, u.state === "approved" ? `Hello ${u.firstName}, this is KrisluxECO.` : `Hello ${u.firstName}, please complete your KrisluxECO business KYC here: ${window.location.origin}/onboarding/kyc`)} target="_blank" rel="noopener noreferrer" className={btn.small}><MessageCircle size={14} className="text-[#1f7a43]" /> {["rejected", "not_submitted"].includes(u.state) ? "Remind" : "WhatsApp"}</a>}
                 <button onClick={() => { setOpenId(u._id); setNotice(""); }} className={u.state === "review" ? btn.act : btn.small}>{u.state === "review" ? "Review and approve" : "View"}</button>
               </div>
             </td>
@@ -89,11 +93,57 @@ export default function AdminKycPage() {
         ))}
       </DataTable>
 
+      {inviting && <InviteModal account={inviting} onClose={() => setInviting(null)} onSent={load} />}
       {open && (
         <ReviewPanel key={open._id} user={open} onClose={() => setOpenId(null)}
           onDone={(updated, msg) => { setUsers((prev) => prev.map((u) => (u._id === updated._id ? updated : u))); setOpenId(null); setNotice(msg); }} />
       )}
     </div>
+  );
+}
+
+/** Logistics partners cannot sign up on the website. */
+function InviteModal({ account, onClose, onSent }) {
+  const again = Boolean(account._id);
+  const [form, setForm] = useState({ companyName: account.companyName || "", firstName: account.firstName || "", lastName: account.lastName || "", email: account.email || "", mobile: account.mobile || "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(null);
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      setSent(await api("/api/admin/partner-invite", "POST", form));
+      onSent();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const field = (key, label, props = {}) => (
+    <label className="block text-sm font-medium space-y-1"><span>{label}</span><input {...props} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={`${input} w-full font-normal read-only:bg-[#FAF7F2]`} /></label>
+  );
+  return (
+    <Modal title={again ? "Send the invite again" : "Invite a logistics partner"} onClose={onClose}>
+      {sent ? (
+        <div className="p-5 space-y-3 text-sm">
+          <InviteResult {...sent} email={form.email} />
+          <button onClick={onClose} className={btn.primary}>Done</button>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="p-5 space-y-3">
+          <p className="text-sm text-[#6B6560]">They get a private link to set a password and complete the logistics KYC.</p>
+          {field("companyName", "Company name", { required: true })}
+          <div className="grid sm:grid-cols-2 gap-3">{field("firstName", "First name", { required: true })}{field("lastName", "Last name")}</div>
+          {field("email", "Email", { type: "email", required: true, readOnly: again })}
+          {field("mobile", "Mobile", { type: "tel" })}
+          {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+          <button disabled={busy} className={btn.primary}>{busy && <Loader2 size={15} className="animate-spin" />} Send invite</button>
+        </form>
+      )}
+    </Modal>
   );
 }
 
@@ -131,8 +181,9 @@ function ReviewPanel({ user, onClose, onDone }) {
   };
 
   const facts = [
-    ["Contact", `${user.firstName} ${user.lastName}`], ["Mobile", user.mobile], ["Country", k.country], ["GSTIN / tax ID", k.gstin], ["PAN", k.pan], ["IEC", k.iecCode],
+    ["Contact", `${user.firstName} ${user.lastName}`], ["Account email", user.email], ["Business email", k.email], ["Mobile", user.mobile], ["Country", k.country], ["GSTIN / tax ID", k.gstin], ["PAN", k.pan], ["IEC", k.iecCode],
     ["Partner code", user.maskedCode], ["Trust score", user.state === "approved" ? `${user.trustScore ?? 100} of 100` : ""], ["Address", k.address],
+    ["Bank account", k.bank?.accountNumber && `${k.bank.accountName}, ${k.bank.accountNumber}, IFSC ${k.bank.ifsc}`],
   ].filter(([, v]) => v);
 
   return (

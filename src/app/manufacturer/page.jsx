@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Camera, CheckCircle2, ChevronDown, Clock, Factory, FileText, Loader2, Printer, RefreshCw, Search, ShieldAlert, Truck } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import PortalHeader from "@/components/PortalHeader";
+import ApprovedWelcome from "@/components/ApprovedWelcome";
 import LiveCameraCapture from "@/components/LiveCameraCapture";
 import DriverLinkForm from "@/components/DriverLinkForm";
 import SlaCountdown from "@/components/SlaCountdown";
@@ -92,6 +93,7 @@ export default function ManufacturerPage() {
       <PortalHeader title={data?.workshop?.workshopName || "Workshop portal"} name={data?.supervisor} code={data?.code} home="/manufacturer" nav={portalNav("/manufacturer")} />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5">
         {data?.isAdminPreview && <p className="text-sm p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">Admin preview of every workshop&apos;s orders. Read-only.</p>}
+        {data && !data.isAdminPreview && <ApprovedWelcome code={data.code}>New orders will appear on this page. We will also email you when one comes in.</ApprovedWelcome>}
 
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

@@ -8,12 +8,12 @@ import {
   MapPin,
   Clock,
   Send,
-  CheckCircle2,
   Loader2,
   MessageCircle,
   ArrowRight,
   LifeBuoy,
 } from "lucide-react";
+import StatusScreen from "@/components/StatusScreen";
 
 const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
@@ -23,7 +23,7 @@ export default function ContactSupportPage() {
     showContact: true,
     showSupport: true,
     contactPhone: "+91 8893460358",
-    contactEmail: "infokrisluxeco@gmail.com",
+    contactEmail: "info@krisluxeco.com",
   });
   const [form, setForm] = useState({
     name: "",
@@ -50,7 +50,7 @@ export default function ContactSupportPage() {
   }, []);
 
   const phone = settings.contactPhone || "+91 8893460358";
-  const email = settings.contactEmail || "infokrisluxeco@gmail.com";
+  const email = settings.contactEmail || "info@krisluxeco.com";
   const cleanTel = phone.replace(/\s+/g, "");
   const waNumber = cleanTel.replace(/^\+/, "");
 
@@ -106,9 +106,9 @@ export default function ContactSupportPage() {
       <section className="py-16 px-4 sm:px-8 lg:px-12 max-w-[1440px] mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column: Direct Contact Channels & Atelier Info */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="contents lg:block lg:col-span-5 lg:space-y-6">
             {settings.showContact && (
-              <div className="bg-white border border-[#EAE3D6] border-t-2 border-t-[#C29B5D] rounded-[2px] p-6 sm:p-8 shadow-sm space-y-5">
+              <div className="bg-white border border-[#EAE3D6] border-t-2 border-t-[#C29B5D] rounded-[2px] p-6 sm:p-8 shadow-sm space-y-5 order-1">
                 <div>
                   <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#C29B5D] font-bold block mb-1">
                     Direct Channels
@@ -186,7 +186,7 @@ export default function ContactSupportPage() {
               </div>
             )}
 
-            <div className="bg-white border border-[#EAE3D6] rounded-[2px] p-6 sm:p-8 shadow-sm space-y-4 text-xs text-[#424843]">
+            <div className="bg-white border border-[#EAE3D6] rounded-[2px] p-6 sm:p-8 shadow-sm space-y-4 text-xs text-[#424843] order-3">
               <div className="flex items-start gap-3">
                 <MapPin size={16} className="text-[#C29B5D] shrink-0 mt-0.5" />
                 <div>
@@ -207,7 +207,7 @@ export default function ContactSupportPage() {
               </div>
             </div>
 
-            <div className="bg-[#0D140F] text-[#FAF8F5] rounded-[2px] p-6 border border-[#C29B5D]/25 space-y-3">
+            <div className="bg-[#0D140F] text-[#FAF8F5] rounded-[2px] p-6 border border-[#C29B5D]/25 space-y-3 order-4">
               <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#C29B5D] font-bold">
                 Quick Self-Service
               </p>
@@ -233,7 +233,7 @@ export default function ContactSupportPage() {
           </div>
 
           {/* Right Column: Support Ticket Form */}
-          <div className="lg:col-span-7">
+          <div className="order-2 lg:order-none lg:col-span-7">
             <div className="bg-white border border-[#EAE3D6] border-t-2 border-t-[#C29B5D] rounded-[2px] p-6 sm:p-10 shadow-sm">
               <div className="flex items-center justify-between border-b border-[#F4EFE6] pb-4 mb-6">
                 <div>
@@ -252,22 +252,14 @@ export default function ContactSupportPage() {
                   Online support form is currently disabled by Admin. Please use our direct phone or email channels.
                 </p>
               ) : submitted ? (
-                <div className="py-12 text-center space-y-3">
-                  <CheckCircle2 size={38} className="text-[#3E634A] mx-auto" />
-                  <h3 className="text-xl font-medium text-[#141E17]" style={{ fontFamily: serif }}>
-                    Support Request Received
-                  </h3>
-                  <p className="text-xs text-[#6B6560] max-w-md mx-auto">
-                    Thank you for reaching out. Your ticket has been logged with our support desk and we will reply shortly.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setSubmitted(false)}
-                    className="mt-4 px-6 py-2.5 bg-[#141E17] text-white text-xs font-semibold uppercase tracking-wider rounded-[2px]"
-                  >
-                    Submit Another Inquiry
-                  </button>
-                </div>
+                <StatusScreen
+                  plain
+                  title="Message received"
+                  steps={[["Message sent", "done"], ["Our team reads it", "now"], ["Reply by email within 24 business hours", "next"]]}
+                  actions={[{ label: "Back to home", href: "/" }, { label: "Send another message", onClick: () => setSubmitted(false) }]}
+                >
+                  <p>Thank you for writing to us. We also emailed you a copy.</p>
+                </StatusScreen>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

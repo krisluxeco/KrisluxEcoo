@@ -86,6 +86,17 @@ export const manufacturerInviteEmail = ({ firstName, workshopName, inviteUrl, ex
   `),
 });
 
+export const kycInviteEmail = ({ firstName, companyName, inviteUrl, expiresHours }) => ({
+  subject: "Complete your E-KYC with KrisluxECO",
+  html: layout(`
+    <h2 style="color:#4A6741; font-size:24px; margin:0 0 16px;">Welcome, ${escapeHtml(firstName)}</h2>
+    <p style="font-size:15px; line-height:1.6;"><strong>${escapeHtml(companyName)}</strong> is invited to complete E-KYC with KrisluxECO. This link is private. Please do not share it.</p>
+    <p style="font-size:15px; line-height:1.6;">Set your password first. Then fill in your business details and upload your documents.</p>
+    <p style="margin:28px 0;">${button(inviteUrl, "START MY E-KYC")}</p>
+    <p style="font-size:12px; color:#7A7369; line-height:1.6;">This link works once and expires in ${expiresHours} hours. If it expires, ask the KrisluxECO team to resend it.<br/>Link not working? Copy this into your browser:<br/><span style="word-break:break-all;">${inviteUrl}</span></p>
+  `),
+});
+
 export const orderStageEmail = ({ contactPerson, trackingCode, stage, trackUrl, carrier }) => {
   const info = STAGE_INFO[stage];
   const subjects = {

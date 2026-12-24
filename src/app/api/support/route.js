@@ -69,7 +69,7 @@ export async function POST(req) {
               <span style="white-space: pre-wrap;">${message}</span>
             </div>
             <p style="font-size: 12px; color: #7A7369; margin-top: 24px;">
-              Need urgent assistance? Call us at <strong>+91 8893460358</strong> or email <strong>infokrisluxeco@gmail.com</strong>.<br/><br/>
+              Need urgent assistance? Call us at <strong>+91 8893460358</strong> or email <strong>info@krisluxeco.com</strong>.<br/><br/>
               Warm regards,<br/>
               <strong>Krislux Eco Private Limited</strong>
             </p>

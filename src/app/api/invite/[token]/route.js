@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import connectDb from "@/lib/db";
 import User from "@/models/user.model";
-import { VENDOR_ROLES } from "@/lib/roles";
+import PartnerApplication from "@/models/partnerApplication.model";
+import { INVITED_ROLES, homeForRole } from "@/lib/roles";
 import { hashToken } from "@/lib/manufacturerAuth";
 
 const findInvitedUser = async (token) => {
@@ -11,7 +12,7 @@ const findInvitedUser = async (token) => {
   return User.findOne({
     inviteTokenHash: hashToken(token),
     inviteTokenExpires: { $gt: new Date() },
-    role: { $in: VENDOR_ROLES },
+    $or: [{ role: { $in: INVITED_ROLES } }, { role: "user", inviteRole: { $in: INVITED_ROLES } }],
     isBlocked: { $ne: true },
   });
 };
@@ -30,8 +31,9 @@ export async function GET(req, { params }) {
         success: true,
         firstName: user.firstName,
         email: user.email,
-        workshopName: user.workshopDetails?.workshopName || "",
-        isReset: !!user.password,
+        workshopName: user.companyName || user.workshopDetails?.workshopName || "",
+        // An existing customer accepting a partner invite is activating it, not only resetting a password.
+        isReset: !!user.password && !user.inviteRole,
       },
       { status: 200 }
     );
@@ -60,6 +62,18 @@ export async function POST(req, { params }) {
     const user = await findInvitedUser(token);
     if (!user) return NextResponse.json({ message: INVALID }, { status: 404 });
 
+    // An existing customer who accepts gets the details from their application, so KYC starts filled in.
+    const app = user.inviteRole ? await PartnerApplication.findOne({ userId: user._id, status: "invited" }).lean() : null;
+    const details = app
+      ? {
+          companyName: app.organisationName,
+          mobile: app.mobile,
+          "workshopDetails.workshopName": app.organisationName,
+          "workshopDetails.artisanCluster": `${app.district}, ${app.state}`,
+          "workshopDetails.specialization": app.fibres.join(", "),
+        }
+      : {};
+
     // Consume atomically so the same link can't be used twice in parallel
     const consumed = await User.findOneAndUpdate(
       { _id: user._id, inviteTokenHash: user.inviteTokenHash },
@@ -69,13 +83,16 @@ export async function POST(req, { params }) {
           isVerified: true,
           inviteTokenHash: null,
           inviteTokenExpires: null,
+          inviteRole: "",
+          ...details,
+          ...(user.inviteRole && { role: user.inviteRole }),
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!consumed) return NextResponse.json({ message: INVALID }, { status: 404 });
 
-    return NextResponse.json({ success: true, email: consumed.email }, { status: 200 });
+    return NextResponse.json({ success: true, email: consumed.email, home: homeForRole(consumed.role) }, { status: 200 });
   } catch (error) {
     console.error("Invite accept error:", error);
     return NextResponse.json({ message: "Failed to set password" }, { status: 500 });

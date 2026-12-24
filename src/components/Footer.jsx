@@ -31,7 +31,7 @@ const footerColumns = [
     links: [
       { label: "Contact & Support", href: "/user/contact-support" },
       { label: "Track Order", href: "/track" },
-      { label: "Share Catalog", href: "/share-catalog" },
+      { label: "Become a Partner", href: "/partners" },
       { label: "FAQs", href: "/faq" },
     ],
   },
@@ -214,8 +214,8 @@ export default function Footer() {
             </div>
             <ul className="flex flex-col gap-3 text-sm text-white/65">
               <li>
-                <a href="mailto:infokrisluxeco@gmail.com" className="hover:text-white transition-colors">
-                  infokrisluxeco@gmail.com
+                <a href="mailto:info@krisluxeco.com" className="hover:text-white transition-colors">
+                  info@krisluxeco.com
                 </a>
               </li>
               <li>

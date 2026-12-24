@@ -95,6 +95,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               email,
               image: user.image,
               role: isAdminEmail(email) ? "admin" : "user",
+              accountType: "ask",
             });
           } else {
             if (dbUser.isBlocked) {

@@ -11,16 +11,18 @@ const STATE = {
   review: [Clock, "text-amber-800", "Being checked", "KrisluxECO is checking your documents. We will email you."],
   rejected: [ShieldAlert, "text-rose-700", "Changes needed", ""],
   suspended: [ShieldAlert, "text-rose-700", "Account suspended", "Contact KrisluxECO for help."],
-  not_submitted: [ShieldQuestion, "text-[#6B6560]", "Not verified yet", "Add your GST and business details if you buy for a company or want to work with us as a partner."],
+  not_submitted: [ShieldQuestion, "text-[#6B6560]", "Not verified yet", "Add your GST and business details if you buy for a company."],
 };
 
 /** Business (KYC) details. Read-only here: changes go through the KYC form and review. */
 export default function VerificationCard({ kyc }) {
+  // Older personal accounts have nothing to verify.
+  if (kyc.accountType === "customer" && kyc.state === "not_submitted") return null;
   const [Icon, tone, title, text] = STATE[kyc.state] || STATE.not_submitted;
   const d = kyc.kycDocs;
   const rows = [
     ["Business name", kyc.companyName], ["Registered as", kyc.role === "user" ? "" : ROLE_LABELS[kyc.role]], ["Partner code", kyc.maskedCode],
-    ["GSTIN / tax ID", d.gstin], ["PAN", d.pan], ["IEC", d.iecCode], ["Address", d.address], ["Submitted", day(d.submittedAt)],
+    ["Business email", d.email], ["GSTIN / tax ID", d.gstin], ["PAN", d.pan], ["IEC", d.iecCode], ["Address", d.address], ["Bank account", d.bank.accountNumber && `ending ${d.bank.accountNumber.slice(-4)}`], ["Submitted", day(d.submittedAt)],
   ].filter(([, v]) => v);
 
   return (

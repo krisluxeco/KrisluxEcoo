@@ -3,6 +3,7 @@
 import React, { useRef, useState, useEffect, useMemo } from "react";
 import { sendQuote } from "@/lib/sendQuote";
 import OrderSuccessLinks from "@/components/OrderSuccessLinks";
+import StatusScreen from "@/components/StatusScreen";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence, useInView } from "framer-motion";
@@ -33,7 +34,7 @@ const COMPANY = {
   phone: "+91 8893460358",
   rawPhone: "+918893460358",
   whatsapp: "918893460358",
-  email: "infokrisluxeco@gmail.com",
+  email: "info@krisluxeco.com",
 };
 
 // ─── Animation Wrapper ────────────────────────────────────────────────────────
@@ -338,7 +339,7 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
               </a>
 
               <Link
-                href="/share-catalog"
+                href="/user/products"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs uppercase text-[#C29B5D] hover:text-white tracking-[0.16em] px-4 py-4 transition-colors font-mono"
               >
                 <FileText size={14} />
@@ -698,12 +699,9 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
 
                 {formStatus === "sent" ? (
                   <div ref={successRef} role="status" className="py-10 text-center space-y-6">
-                    <CheckCircle2 size={56} className="mx-auto text-[#4A6741]" />
-                    <div className="space-y-2">
-                      <h3 className="text-2xl" style={{ fontFamily: serif }}>Order request received</h3>
-                      <p className="text-sm text-[#6B6560] max-w-md mx-auto">Thank you, {form.name}. We have saved your request for {form.quantity} pieces and will send your quote within 24 to 48 working hours.</p>
-                    </div>
-                    <OrderSuccessLinks trackingCode={trackingCode} whatsappUrl={whatsappUrl} />
+                    <StatusScreen plain title="Order request received" steps={[["Request sent", "done"], ["We prepare your price", "now"], ["You confirm the order", "next"], ["Making and delivery", "next"]]} extra={<OrderSuccessLinks trackingCode={trackingCode} whatsappUrl={whatsappUrl} />}>
+                      <p>Thank you, {form.name}. We have saved your request for {form.quantity} pieces and will send your quote within 24 to 48 working hours.</p>
+                    </StatusScreen>
                     <button type="button" onClick={() => setFormStatus("idle")} className="text-sm font-semibold text-[#4A6741] underline">Place another order</button>
                   </div>
                 ) : (

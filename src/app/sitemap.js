@@ -19,7 +19,7 @@ const STATIC_PAGES = [
   { path: "/user/sustainability", changeFrequency: "monthly", priority: 0.7 },
   { path: "/user/partners", changeFrequency: "monthly", priority: 0.5 },
   { path: "/track", changeFrequency: "yearly", priority: 0.5 },
-  { path: "/share-catalog", changeFrequency: "yearly", priority: 0.4 },
+  { path: "/partners", changeFrequency: "monthly", priority: 0.6 },
   { path: "/privacy-policy", changeFrequency: "yearly", priority: 0.2 },
   { path: "/terms-and-conditions", changeFrequency: "yearly", priority: 0.2 },
 ];

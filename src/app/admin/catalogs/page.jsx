@@ -47,7 +47,7 @@ export default function AdminCatalogs() {
   return (
     <div className="space-y-3">
       {toast}
-      <PageHead title="Partner Catalogues" text="PDFs sent by artisans and suppliers from the website." />
+      <PageHead title="Older Catalogues" text="PDFs sent before partner applications started. New ones arrive in Partner Applications." />
       <Chips value={f.status} onChange={(status) => set({ status })} items={[["", "All", all.length], ...Object.keys(LABEL).map((k) => [k, LABEL[k], all.filter((c) => c.status === k).length, k === "Pending"])]} />
       <FilterBar f={f} set={set} dates total={rows.length} search="Company, owner, place, product or phone" sort={[["newest", "Newest first"], ["oldest", "Oldest first"], ["name", "Company A to Z"]]} />
       <DataTable cols={[["Company"], ["Makes"], ["Status"], ["Sent"], ["Actions", "right"]]} loading={!catalogs} minWidth={920} empty="No catalogues match these filters." footer={<Pager {...p} onPage={(page) => set({ page })} />}>

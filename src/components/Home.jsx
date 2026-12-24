@@ -24,6 +24,8 @@ import {
 import dynamic from "next/dynamic";
 import FeaturedProducts from "./Featuredproducts";
 import TrackOrderBox from "./TrackOrderBox";
+import FeedbackCard from "./FeedbackCard";
+import ProductCategories from "./ProductCategories";
 import ThreeImageEditorialHero from "./ThreeImageEditorialHero";
 import ArtisanReelCard from "./ArtisanReelCard";
 import TrustedMarketplaces from "./TrustedMarketplaces";
@@ -205,28 +207,30 @@ const artisanReels = [
 
 export default function Home({
   featuredProducts = [],
+  categories = [],
+  fibers,
   savedProductIds = [],
   impactStats = {},
   detailedStats = {},
   recentItems = [],
 }) {
   const [activeStage, setActiveStage] = useState(0);
-  const [customLayers, setCustomLayers] = useState([]);
+  const [customLayers, setCustomLayers] = useState(null); // null while loading
 
   useEffect(() => {
     let ignore = false;
     fetch("/api/home-layers", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (!ignore && Array.isArray(data?.layers)) {
-          setCustomLayers(data.layers);
-        }
+        if (!ignore) setCustomLayers(Array.isArray(data?.layers) ? data.layers : []);
       })
-      .catch(() => {});
+      .catch(() => !ignore && setCustomLayers([]));
     return () => {
       ignore = true;
     };
   }, []);
+
+  const [firstLayer, ...otherLayers] = customLayers || [];
 
   // Calculated ESG figures with resilient fallback
   const biomassTons = detailedStats?.hyacinthRemovedTons ? Number(detailedStats.hyacinthRemovedTons).toFixed(1) : "18.4";
@@ -237,6 +241,38 @@ export default function Home({
     <div className="bg-[#FAF8F5] text-[#141E17] selection:bg-[#EAE3D6] selection:text-[#141E17] antialiased" style={{ fontFamily: sans }}>
       {/* ─── 1. FULL-SCREEN EDITORIAL THREE-IMAGE HERO SECTION (No Gap, Single Hairline Divider, Zero Border Radius) ─── */}
       <ThreeImageEditorialHero />
+
+      <ProductCategories categories={categories} />
+
+      {/* ─── FIRST ADMIN HOME LAYER (OR DEFAULT COLLECTION) ──────── */}
+      <div className="border-b spec-hairline" id="collections">
+        {customLayers === null ? (
+          <div className="min-h-[660px]" aria-hidden="true" />
+        ) : (
+          <FeaturedProducts
+            products={firstLayer ? firstLayer.products : featuredProducts}
+            savedProductIds={savedProductIds}
+            pretitle={firstLayer?.pretitle || "Contract Procurement"}
+            title={firstLayer ? firstLayer.title : "Wholesale Architectural"}
+            subtitle={firstLayer ? firstLayer.subtitle || "" : "Collection"}
+            compact={Boolean(firstLayer)}
+          />
+        )}
+      </div>
+
+      {/* ─── OTHER ADMIN HOME LAYERS ──────── */}
+      {otherLayers.map((layer) => (
+        <div key={layer._id} className="border-b spec-hairline" id={`collection-${layer._id}`}>
+          <FeaturedProducts
+            products={layer.products}
+            savedProductIds={savedProductIds}
+            pretitle={layer.pretitle || "Contract Procurement"}
+            title={layer.title}
+            subtitle={layer.subtitle || ""}
+            compact
+          />
+        </div>
+      ))}
 
       {/* Clean Provenance & Contract Procurement Strip below Hero */}
       <section className="bg-white py-3.5 border-b border-[#EAE3D6] shadow-xs">
@@ -270,11 +306,6 @@ export default function Home({
             </div>
           </div>
         </div>
-      </section>
-
-      {/* ─── TRACK YOUR ORDER ─────────────────────────────────────────────── */}
-      <section className="bg-white px-4 sm:px-6 py-4 border-b border-[#EAE3D6]">
-        <TrackOrderBox />
       </section>
 
       {/* ─── 3. MEASURABLE ECOLOGICAL & SOCIAL FOOTPRINT RIBBON ─────────────────── */}
@@ -403,32 +434,6 @@ export default function Home({
         </div>
       </section>
 
-      {/* ─── 5. DYNAMIC ADMIN HOME LAYERS (OR DEFAULT COLLECTION) ──────── */}
-      {customLayers.length > 0 ? (
-        customLayers.map((layer, idx) => (
-          <div key={layer._id} className="border-b spec-hairline" id={idx === 0 ? "collections" : `collection-${layer._id}`}>
-            <FeaturedProducts
-              products={layer.products}
-              savedProductIds={savedProductIds}
-              pretitle={layer.pretitle || "Contract Procurement"}
-              title={layer.title}
-              subtitle={layer.subtitle || ""}
-              compact
-            />
-          </div>
-        ))
-      ) : (
-        <div className="border-b spec-hairline" id="collections">
-          <FeaturedProducts
-            products={featuredProducts}
-            savedProductIds={savedProductIds}
-            pretitle="Contract Procurement"
-            title="Wholesale Architectural"
-            subtitle="Collection"
-          />
-        </div>
-      )}
-
       {/* ─── 6. "RIVER-TO-RESORT" PROVENANCE & TECHNICAL PROTOCOL ─────────── */}
       <section className="max-w-[1520px] mx-auto px-6 sm:px-10 lg:px-16 py-20 lg:py-28 border-b spec-hairline" id="provenance">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
@@ -507,7 +512,7 @@ export default function Home({
       </section>
 
       {/* ─── 6B. CORE HANDWOVEN & NATURAL FIBERS SHOWCASE ────────────────── */}
-      <NaturalFibersShowcase />
+      <NaturalFibersShowcase fibers={fibers} />
 
       {/* ─── 7. ACHIEVEMENTS & MILESTONES GALLERY ───────────────────────── */}
       <AchievementsGallery />
@@ -561,6 +566,14 @@ export default function Home({
 
       {/* ─── 9. LIVE CARBON FOOTPRINT & AUDITED METRICS ────────────────────── */}
       <LiveCarbonFootprint impactStats={impactStats} detailedStats={detailedStats} recentItems={recentItems} />
+
+      {/* ─── 10. TRACK YOUR ORDER AND FEEDBACK, SIDE BY SIDE ───────────────── */}
+      <section className="bg-[#EFE8DC] px-4 sm:px-6 lg:px-12 py-12 lg:py-16">
+        <div className="max-w-[1520px] mx-auto grid lg:grid-cols-[2fr_3fr] gap-5">
+          <TrackOrderBox />
+          <FeedbackCard />
+        </div>
+      </section>
     </div>
   );
 }

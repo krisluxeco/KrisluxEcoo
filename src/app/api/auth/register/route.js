@@ -13,6 +13,13 @@ export async function POST(req) {
     const email = str(body.email, 120).toLowerCase();
     const password = typeof body.password === "string" ? body.password : "";
 
+    // Suppliers and logistics partners cannot sign up here: they get a private invite.
+    // KrisluxECO sells to businesses only, so every new account is a business buyer.
+    const accountType = body.accountType;
+
+    if (accountType !== "buyer") {
+      return NextResponse.json({ message: "Choose what describes you." }, { status: 400 });
+    }
     if (!firstName || !lastName || !email || !password) {
       return NextResponse.json({ message: "All fields are required" }, { status: 400 });
     }
@@ -28,7 +35,7 @@ export async function POST(req) {
       return NextResponse.json({ message: "Email already exists!" }, { status: 400 });
     }
 
-    const user = await User.create({ firstName, lastName, email, password: await bcrypt.hash(password, 10), role: "user" });
+    const user = await User.create({ firstName, lastName, email, password: await bcrypt.hash(password, 10), role: "user", accountType });
     // Never return the document itself: it contains the password hash.
     return NextResponse.json({ success: true, user: { id: user._id, firstName, lastName, email, role: "user" } }, { status: 201 });
   } catch (error) {

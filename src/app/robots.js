@@ -6,6 +6,7 @@ const PRIVATE = [
   "/api/",
   "/manufacturer",
   "/invite/",
+  "/onboarding",
   "/user/profile",
   "/user/saved",
   "/user/quote-cart",

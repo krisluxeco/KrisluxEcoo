@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Truck } from "lucide-react";
 import PortalHeader from "@/components/PortalHeader";
+import ApprovedWelcome from "@/components/ApprovedWelcome";
 import ShipmentCard from "@/components/ShipmentCard";
 import DriverLinkForm from "@/components/DriverLinkForm";
 import RegionalTrackingMap from "@/components/RegionalTrackingMap";
@@ -39,6 +40,7 @@ export default function LogisticsPage() {
       <PortalHeader title="Logistics portal" name={data?.company} code={data?.code} home="/logistics" nav={portalNav("/logistics")} />
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-5">
         {data?.isAdminPreview && <p className="text-sm p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">Admin preview of all partner shipments. Read-only.</p>}
+        {data && !data.isAdminPreview && <ApprovedWelcome code={data.code}>Shipments given to you will appear on this page.</ApprovedWelcome>}
         <div className="flex gap-2 overflow-x-auto">
           {TABS.map(([key, label]) => (
             <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)} className={`px-4 py-2 rounded-full text-sm font-medium border whitespace-nowrap ${tab === key ? "bg-[#1C1C1A] text-white border-[#1C1C1A]" : "bg-white border-[#E8DDD0]"}`}>

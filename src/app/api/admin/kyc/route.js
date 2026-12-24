@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectDb from "@/lib/db";
 import User from "@/models/user.model";
+import PartnerApplication from "@/models/partnerApplication.model";
 import { auth } from "@/auth";
 import { requireAdmin } from "@/lib/adminAuth";
 import { assignMaskedCode, maskedPrefix } from "@/lib/kycGuard";
 import { DOC_KINDS, kycState, requiredDocs } from "@/lib/kycValidation";
-import { PARTNER_ROLES, homeForRole } from "@/lib/roles";
+import { INVITED_ROLES, PARTNER_ROLES, homeForRole } from "@/lib/roles";
 import { fail, handleError } from "@/lib/apiError";
 import { text } from "@/lib/supplyChain";
 import { escapeHtml, getSiteUrl, sendMail, simpleEmail } from "@/lib/mailer";
@@ -14,18 +15,23 @@ import { escapeHtml, getSiteUrl, sendMail, simpleEmail } from "@/lib/mailer";
 export const dynamic = "force-dynamic";
 
 const FIELDS =
-  "firstName lastName email mobile role kycStatus maskedCode kycDocs companyName workshopDetails.workshopName trustScore isBlocked approvedAt createdAt kycLog";
+  "firstName lastName email mobile role kycStatus maskedCode kycDocs companyName workshopDetails.workshopName trustScore isBlocked approvedAt createdAt kycLog inviteRole";
 
 const present = (u) => {
   const files = (u.kycDocs?.files || []).map(({ kind, name, uploadedAt }) => ({ kind, name, uploadedAt }));
   const missing = u.kycDocs?.submittedAt
-    ? requiredDocs(u.role, u.kycDocs?.country).filter((k) => !files.some((f) => f.kind === k)).map((k) => DOC_KINDS[k])
+    ? requiredDocs(u.role, u.kycDocs?.country)
+        // Partners who submitted before bank details were part of the form can still be approved.
+        .filter((k) => k !== "bank_proof" || u.kycDocs.bank?.accountNumber)
+        .filter((k) => !files.some((f) => f.kind === k))
+        .map((k) => DOC_KINDS[k])
     : [];
-  return { ...u, kycDocs: { ...u.kycDocs, files }, state: kycState(u), missing };
+  const invited = u.role === "user" && Boolean(u.inviteRole);
+  return { ...u, role: invited ? u.inviteRole : u.role, invited, kycDocs: { ...u.kycDocs, files }, state: kycState(u), missing };
 };
 
 // Plain storefront customers who never applied are not partners, so they are left out.
-const PARTNER_SCOPE = { $or: [{ role: { $in: PARTNER_ROLES } }, { role: "user", "kycDocs.submittedAt": { $ne: null } }] };
+const PARTNER_SCOPE = { $or: [{ role: { $in: PARTNER_ROLES } }, { role: "user", "kycDocs.submittedAt": { $ne: null } }, { role: "user", inviteRole: { $in: INVITED_ROLES } }] };
 
 export async function GET() {
   try {
@@ -84,6 +90,13 @@ export async function PATCH(req) {
       } catch (err) {
         if (err.code !== 11000 || attempt >= 4) throw err; // another approval took the code: retry
       }
+    }
+
+    if (kycStatus === "APPROVED") {
+      await PartnerApplication.updateOne(
+        { userId: target._id, status: "invited" },
+        { $set: { status: "approved" }, $push: { log: { status: "approved", note: `Partner code ${target.maskedCode}`, by: session.user.name || session.user.email, at: new Date() } } }
+      );
     }
 
     const site = getSiteUrl(req);

@@ -1,12 +1,15 @@
 import mongoose from "mongoose";
 
+// Settings saved before the move to our own address still hold this one. It is never shown again.
+const OLD_EMAIL = "infokrisluxeco@gmail.com";
+
 const siteSettingsSchema = new mongoose.Schema(
   {
     key: { type: String, unique: true, default: "default" },
     showContact: { type: Boolean, default: true },
     showSupport: { type: Boolean, default: true },
     contactPhone: { type: String, trim: true, default: "+91 8893460358" },
-    contactEmail: { type: String, trim: true, default: "infokrisluxeco@gmail.com" },
+    contactEmail: { type: String, trim: true, default: "info@krisluxeco.com" },
     // Printed on invoices. Admin only: never return this from a public API.
     company: {
       legalName: { type: String, trim: true, default: "" },
@@ -32,9 +35,10 @@ siteSettingsSchema.statics.getOrCreate = async function () {
       showContact: true,
       showSupport: true,
       contactPhone: "+91 8893460358",
-      contactEmail: "infokrisluxeco@gmail.com",
+      contactEmail: "info@krisluxeco.com",
     });
   }
+  if (settings.contactEmail === OLD_EMAIL) settings.contactEmail = "info@krisluxeco.com";
   return settings;
 };
 

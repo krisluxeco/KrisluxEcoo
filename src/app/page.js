@@ -1,5 +1,6 @@
 import Home from '@/components/Home';
 import connectDb from "@/lib/db";
+import { publicCategories, publicFibers } from "@/lib/homeSections";
 import Product from "@/models/product.model";
 import User from "@/models/user.model";
 import { auth } from "@/auth";
@@ -25,6 +26,9 @@ const page = async () => {
     .lean();
 
   const serializedProducts = JSON.parse(JSON.stringify(products));
+
+  // Both lists are managed in Admin > Home Sections
+  const [categories, fibers] = await Promise.all([publicCategories(), publicFibers()]);
 
   // ─── Calculate Environmental Impact from DB ──────────────────────────────────
   // Fetch all quotes except rejected ones so impact updates immediately upon request
@@ -86,6 +90,8 @@ const page = async () => {
     <>
       <Home
         featuredProducts={serializedProducts}
+        categories={categories}
+        fibers={JSON.parse(JSON.stringify(fibers))}
         savedProductIds={savedProductIds}
         impactStats={impactStats}
         detailedStats={detailedStats}

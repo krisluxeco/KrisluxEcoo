@@ -12,7 +12,7 @@ export async function GET() {
       showContact: settings.showContact !== false,
       showSupport: settings.showSupport !== false,
       contactPhone: settings.contactPhone || "+91 8893460358",
-      contactEmail: settings.contactEmail || "infokrisluxeco@gmail.com",
+      contactEmail: settings.contactEmail || "info@krisluxeco.com",
     });
   } catch (error) {
     console.error("Error fetching site settings:", error);
@@ -20,7 +20,7 @@ export async function GET() {
       showContact: true,
       showSupport: true,
       contactPhone: "+91 8893460358",
-      contactEmail: "infokrisluxeco@gmail.com",
+      contactEmail: "info@krisluxeco.com",
     });
   }
 }

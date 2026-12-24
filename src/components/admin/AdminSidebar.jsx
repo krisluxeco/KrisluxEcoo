@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   LayoutDashboard,
+  LayoutGrid,
   Package,
   ShoppingCart,
   Users,
@@ -23,6 +24,7 @@ import {
   Factory,
   ShieldCheck,
   Layers,
+  ClipboardList,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 
@@ -35,14 +37,16 @@ const NAV = [
     ["Running Orders", "/admin/production", Factory, ["disputes", "unassigned", "qc_review", "payout_due"]],
   ]],
   ["People", [
+    ["Applications", "/admin/applications", ClipboardList, ["applications", "invites_due"]],
     ["KYC Approvals", "/admin/kyc", ShieldCheck, ["kyc_review"]],
     ["Customers", "/admin/customers", Users],
     ["B2B Leads", "/admin/leads", Activity, ["leads"]],
-    ["Catalogs", "/admin/catalogs", Briefcase, ["catalogs"]],
+    ["Older Catalogs", "/admin/catalogs", Briefcase, ["catalogs"]],
   ]],
   ["Website", [
     ["Products", "/admin/products", Package],
     ["Home Layers", "/admin/home-layers", Layers],
+    ["Home Sections", "/admin/home-sections", LayoutGrid],
     ["Blog", "/admin/blog", FileText],
     ["Reviews", "/admin/reviews", Star],
     ["Promos", "/admin/promos", Tags],

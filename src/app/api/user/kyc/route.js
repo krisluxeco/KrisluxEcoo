@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import connectDb from "@/lib/db";
 import User from "@/models/user.model";
 import { auth } from "@/auth";
-import { PARTNER_ROLES, ROLE_LABELS } from "@/lib/roles";
+import { ROLE_LABELS } from "@/lib/roles";
 import { DOC_KINDS, kycState, requiredDocs, validateKyc } from "@/lib/kycValidation";
 import { fail, handleError } from "@/lib/apiError";
 import { notifyAdmin } from "@/lib/supplyChain";
@@ -15,6 +15,7 @@ const safeUser = (u) => ({
   email: u.email,
   mobile: u.mobile,
   role: u.role,
+  accountType: u.accountType || "",
   companyName: u.companyName,
   kycStatus: u.kycStatus,
   state: kycState(u),
@@ -25,6 +26,12 @@ const safeUser = (u) => ({
     pan: u.kycDocs?.pan || "",
     iecCode: u.kycDocs?.iecCode || "",
     address: u.kycDocs?.address || "",
+    email: u.kycDocs?.email || "",
+    bank: {
+      accountName: u.kycDocs?.bank?.accountName || "",
+      accountNumber: u.kycDocs?.bank?.accountNumber || "",
+      ifsc: u.kycDocs?.bank?.ifsc || "",
+    },
     country: u.kycDocs?.country || "India",
     submittedAt: u.kycDocs?.submittedAt || null,
     rejectionReason: u.kycDocs?.rejectionReason || "",
@@ -58,9 +65,9 @@ export async function POST(req) {
     if (user.isBlocked || user.kycStatus === "SUSPENDED") return fail("Your account is suspended. Contact KrisluxECO.", 403);
     if (user.kycStatus === "APPROVED") return fail("Your KYC is already approved. Contact KrisluxECO to change your details.", 409);
 
-    // Customers choose what they register as. Accounts created by an admin keep their role.
-    const role = user.role === "user" ? body.role : user.role;
-    if (!PARTNER_ROLES.includes(role)) return fail("Choose what you are registering as.", 400, { errors: { role: "Choose one." } });
+    // The form never decides the role. Customers can only verify as buyers; suppliers and
+    // logistics partners get their role from an admin invite.
+    const role = user.role === "user" ? "buyer" : user.role;
 
     const { errors, values } = validateKyc(body, role);
     const have = new Set((user.kycDocs?.files || []).map((f) => f.kind));
@@ -88,6 +95,8 @@ export async function POST(req) {
           "kycDocs.pan": values.pan,
           "kycDocs.iecCode": values.iecCode,
           "kycDocs.address": values.address,
+          "kycDocs.email": values.email,
+          "kycDocs.bank": { accountName: values.accountName, accountNumber: values.accountNumber, ifsc: values.ifsc },
           "kycDocs.country": values.country,
           "kycDocs.submittedAt": new Date(),
           "kycDocs.rejectionReason": "",

@@ -3,6 +3,8 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import FeedbackCard from "@/components/FeedbackCard";
+import StatusScreen from "@/components/StatusScreen";
 import { STAGE_ORDER, STAGE_INFO, progressPercent } from "@/lib/trackingStages";
 import {
   Search,
@@ -31,6 +33,17 @@ const STAGE_ICONS = {
 
 const fmtDateTime = (d) =>
   new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** What the customer should know first, by order status. Orders in production only need the steps below it. */
+const headline = ({ status, currentStage }) => {
+  if (status === "Rejected") return ["problem", "This order was cancelled", "Please contact us if you have any questions."];
+  if (currentStage === "delivered") return ["welcome", "Your order is delivered", "Thank you for choosing handmade. We would love to hear how it went."];
+  if (currentStage !== "order_received") return null;
+  if (status === "Pending") return ["waiting", "We have your order request", "Our team is preparing your price. Work starts after you confirm it."];
+  if (status === "Quoted") return ["success", "Your price is ready", "Reply to us to confirm the order."];
+  if (status === "Sample Sent") return ["success", "Your sample is on the way", "Tell us what you think and we will start the full order."];
+  return ["success", "Your order is confirmed", "Our makers will start soon. Each step will show here."];
+};
 
 function TrackingContent() {
   const searchParams = useSearchParams();
@@ -102,10 +115,11 @@ function TrackingContent() {
 
   const progressPercentage = trackingData ? progressPercent(trackingData.currentStage) : 0;
   const isCancelled = trackingData?.status === "Rejected";
+  const top = trackingData && headline(trackingData);
   const history = trackingData ? [...(trackingData.stageHistory || [])].reverse() : [];
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#141E17] pt-28 pb-20 px-4 sm:px-6">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#141E17] pt-28 lg:pt-44 pb-20 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
@@ -165,6 +179,12 @@ function TrackingContent() {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-6"
           >
+            {top && (
+              <StatusScreen tone={top[0]} title={top[1]} actions={isCancelled || trackingData.status === "Quoted" ? [{ label: "Contact us", href: "/user/contact-support" }] : []}>
+                <p>{top[2]}</p>
+              </StatusScreen>
+            )}
+
             {/* Top Status Card */}
             <div className="bg-white border border-[#EAE3D6] p-6 sm:p-8 rounded-2xl shadow-sm space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#F4EFE6]">
@@ -251,13 +271,6 @@ function TrackingContent() {
                 })}
               </ol>
             </div>
-
-            {isCancelled && (
-              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2.5">
-                <AlertCircle size={16} className="shrink-0" />
-                <span>This order has been cancelled. Please contact KrisluxECO if you have any questions.</span>
-              </div>
-            )}
 
             {/* Carrier & Shipment Dispatch Card (If Available) */}
             {trackingData.carrierDetails?.trackingNumber && (
@@ -360,6 +373,8 @@ function TrackingContent() {
             </div>
           </motion.div>
         )}
+
+        <FeedbackCard />
       </div>
     </div>
   );

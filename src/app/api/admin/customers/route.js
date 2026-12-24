@@ -42,7 +42,7 @@ export async function GET(req) {
     const skip = (page - 1) * limit;
 
     const [users, total] = await Promise.all([
-      User.find(query).select("-password -resetOtp -resetOtpExpires -inviteTokenHash -kycDocs.files").sort(sort).skip(skip).limit(limit).lean(),
+      User.find(query).select("-password -resetOtp -resetOtpExpires -inviteTokenHash -kycDocs.files -kycDocs.bank").sort(sort).skip(skip).limit(limit).lean(),
       User.countDocuments(query),
     ]);
 

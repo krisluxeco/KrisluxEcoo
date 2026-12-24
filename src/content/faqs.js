@@ -117,7 +117,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: "Can manufacturers or artisan groups partner with KrisluxECO?",
-        a: "Yes. Artisan groups, workshops and sustainable brands can share their catalogue with us through the Share Catalog page, and our team will get in touch.",
+        a: "Yes. Artisan groups, workshops and sustainable brands can apply on our Partners page (krisluxeco.com/partners) with their catalogue. Our team screens each application, tests samples, and then invites selected partners to complete E-KYC.",
       },
     ],
   },

@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Phone, Mail, LifeBuoy, Send, CheckCircle2, Loader2, X } from "lucide-react";
+import { Phone, Mail, LifeBuoy, Send, Loader2, X } from "lucide-react";
+import StatusScreen from "@/components/StatusScreen";
 
 const DEFAULT_SETTINGS = {
   showContact: true,
   showSupport: true,
   contactPhone: "+91 8893460358",
-  contactEmail: "infokrisluxeco@gmail.com",
+  contactEmail: "info@krisluxeco.com",
 };
 
 export default function ContactSupportWidget({ variant = "auth", settings: externalSettings = null }) {
@@ -92,20 +93,6 @@ export default function ContactSupportWidget({ variant = "auth", settings: exter
             ? "Direct Contact"
             : "Customer Support"}
         </p>
-        {showSupport && (
-          <button
-            type="button"
-            onClick={() => {
-              setSupportOpen(true);
-              setSubmitted(false);
-              setError("");
-            }}
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4A6741] hover:text-[#1C1C1A] transition-colors cursor-pointer"
-          >
-            <LifeBuoy size={14} className="text-[#C29B5D]" />
-            <span>Support Form</span>
-          </button>
-        )}
       </div>
 
       {showContact && (
@@ -131,6 +118,20 @@ export default function ContactSupportWidget({ variant = "auth", settings: exter
             <span className="truncate">{email}</span>
           </a>
         </div>
+      )}
+
+      {showSupport && (
+        <button
+          type="button"
+          onClick={() => {
+            setSupportOpen(true);
+            setSubmitted(false);
+            setError("");
+          }}
+          className="mt-3 w-full min-h-11 inline-flex items-center justify-center gap-2 rounded-lg border border-[#4A6741]/40 text-sm font-semibold text-[#4A6741] hover:bg-[#4A6741] hover:text-white transition-colors cursor-pointer"
+        >
+          <LifeBuoy size={16} aria-hidden="true" /> Contact &amp; Support form
+        </button>
       )}
 
       {showSupport &&
@@ -164,20 +165,9 @@ export default function ContactSupportWidget({ variant = "auth", settings: exter
 
               <div className="p-6">
                 {submitted ? (
-                  <div className="flex flex-col items-center text-center gap-2.5 py-4 text-xs text-[#1C1C1A]">
-                    <CheckCircle2 size={30} className="text-[#4A6741]" />
-                    <p className="font-semibold text-sm text-[#4A6741]">Support request sent</p>
-                    <p className="text-[#6B6560]">
-                      Our team has received your message and will reply shortly.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setSupportOpen(false)}
-                      className="mt-2 px-5 py-2 bg-[#1C1C1A] text-white text-[11px] font-semibold uppercase tracking-wider rounded-lg cursor-pointer"
-                    >
-                      Close
-                    </button>
-                  </div>
+                  <StatusScreen plain title="Message received" actions={[{ label: "Close", onClick: () => setSupportOpen(false) }]}>
+                    <p>Our team will reply by email within 24 business hours.</p>
+                  </StatusScreen>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -22,7 +22,7 @@ import ProductForm from "./ProductForm";
 const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
 
-export default function ProductsDashboardClient({ initialProducts = [] }) {
+export default function ProductsDashboardClient({ initialProducts = [], managedCategories = null }) {
   const [products, setProducts] = useState(initialProducts);
   const [activeTab, setActiveTab] = useState("list"); // "list" | "add"
   const [editingProduct, setEditingProduct] = useState(null);
@@ -228,7 +228,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
             <ProductForm
               mode="edit"
               initialData={editingProduct}
-              existingCategories={dynamicCategories}
+              existingCategories={dynamicCategories} managedCategories={managedCategories}
               onCancel={() => setEditingProduct(null)}
               onSuccess={handleUpdateSuccess}
             />
@@ -237,7 +237,7 @@ export default function ProductsDashboardClient({ initialProducts = [] }) {
           <div className="bg-white rounded-2xl border border-[#ECE6DF] p-6 shadow-sm">
             <ProductForm
               mode="add"
-              existingCategories={dynamicCategories}
+              existingCategories={dynamicCategories} managedCategories={managedCategories}
               onCancel={() => setActiveTab("list")}
               onSuccess={handleAddSuccess}
             />

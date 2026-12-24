@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Eye, EyeOff, Lock, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
+import StatusScreen from "@/components/StatusScreen";
+
 const serif = "var(--font-playfair), Georgia, serif";
 
 export default function InvitePage({ params }) {
@@ -64,9 +66,9 @@ export default function InvitePage({ params }) {
       setDone(true);
       const result = await signIn("credentials", { redirect: false, email: data.email, password });
       if (result?.error) {
-        router.replace("/login?callbackUrl=/manufacturer");
+        router.replace(`/login?callbackUrl=${data.home}`);
       } else {
-        router.replace("/manufacturer");
+        router.replace(data.home);
         router.refresh();
       }
     } catch {
@@ -84,7 +86,7 @@ export default function InvitePage({ params }) {
             <p className="text-lg font-bold" style={{ fontFamily: serif }}>
               Krislux<span className="text-[#C29B5D]">ECO</span>
             </p>
-            <p className="text-[10px] font-mono uppercase tracking-widest text-[#C29B5D]">Artisan Workshop Portal</p>
+            <p className="text-[10px] font-mono uppercase tracking-widest text-[#C29B5D]">Partner Portal</p>
           </div>
         </div>
 
@@ -109,17 +111,23 @@ export default function InvitePage({ params }) {
           </div>
         )}
 
-        {invite && (
+        {done && (
+          <StatusScreen tone="welcome" title={invite.isReset ? "Password saved" : `Welcome, ${invite.firstName}`}>
+            <p>{invite.isReset ? "Signing you in…" : "Your account is active. We are opening your next step…"}</p>
+          </StatusScreen>
+        )}
+
+        {invite && !done && (
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <h1 className="text-2xl font-bold" style={{ fontFamily: serif }}>
                 {invite.isReset ? "Reset your password" : `Welcome, ${invite.firstName}`}
               </h1>
               <p className="text-sm text-white/60 mt-1.5 leading-relaxed">
-                {invite.workshopName ? <strong className="text-white/80">{invite.workshopName}</strong> : "Your workshop"}{" "}
+                {invite.workshopName ? <strong className="text-white/80">{invite.workshopName}</strong> : "Your business"}{" "}
                 · {invite.email}
                 <br />
-                Set a password to {invite.isReset ? "regain access to" : "activate"} your workshop account.
+                Set a password to {invite.isReset ? "regain access to" : "activate"} your partner account.
               </p>
             </div>
 
@@ -179,7 +187,7 @@ export default function InvitePage({ params }) {
               className="w-full bg-[#C29B5D] hover:bg-[#D4AD6F] text-[#0D140F] font-bold text-xs uppercase tracking-widest py-3.5 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
             >
               {submitting && <Loader2 size={14} className="animate-spin" />}
-              {done ? "Signing you in…" : submitting ? "Saving…" : invite.isReset ? "Save new password" : "Activate my account"}
+              {submitting ? "Saving…" : invite.isReset ? "Save new password" : "Activate my account"}
             </button>
           </form>
         )}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, PackageSearch } from "lucide-react";
 
-const field = "w-full h-11 px-3 text-base sm:text-sm bg-white border border-[#D8CFBF] rounded-lg text-[#1C1C1A] placeholder:text-[#7A7369]";
+const field = "w-full h-12 px-3 text-base sm:text-sm bg-white border border-[#D8CFBF] rounded-lg text-[#1C1C1A] placeholder:text-[#7A7369]";
 
 /** Order ID + phone number, then on to the tracking page. */
 export default function TrackOrderBox({ variant = "default" }) {
@@ -80,18 +80,21 @@ export default function TrackOrderBox({ variant = "default" }) {
   }
 
   return (
-    <form onSubmit={submit} aria-label="Track your order" className="max-w-4xl mx-auto bg-[#FAF8F5] border border-[#EAE3D6] rounded-xl p-4">
-      <div className="grid sm:grid-cols-[auto_1fr_1fr_auto] gap-3 sm:items-end">
-        <h2 className="flex items-center gap-2 sm:h-11 font-semibold text-[#141E17] sm:pr-2"><PackageSearch size={20} className="text-[#4A6741]" /> Track your order</h2>
-        <label className="text-xs font-medium text-[#5C665F] space-y-1"><span className="block">Order ID</span>
+    <form onSubmit={submit} aria-label="Track your order" className="@container w-full h-full bg-white border border-[#E8DDD0] border-t-4 border-t-[#4A6741] rounded-2xl shadow-[0_12px_32px_rgba(20,30,23,0.08)] p-5 sm:p-8 text-left">
+      <h2 className="flex items-center gap-3 text-2xl sm:text-3xl text-[#141E17]" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
+        <PackageSearch size={30} className="shrink-0 text-[#4A6741]" aria-hidden="true" /> Track your order
+      </h2>
+      <p className="mt-2 text-sm sm:text-base text-[#5C665F]">See where your order is right now. Use the order ID you got when you ordered.</p>
+      <div className="mt-6 grid @md:grid-cols-2 gap-4">
+        <label className="text-sm font-medium text-[#141E17] space-y-1.5"><span className="block">Order ID</span>
           <input required value={code} onChange={(e) => setCode(e.target.value)} placeholder="KLX-7QH4M2XA" autoCapitalize="characters" autoComplete="off" spellCheck={false} className={field} />
         </label>
-        <label className="text-xs font-medium text-[#5C665F] space-y-1"><span className="block">Phone number</span>
+        <label className="text-sm font-medium text-[#141E17] space-y-1.5"><span className="block">Phone number</span>
           <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Number used for the order" autoComplete="tel" className={field} />
         </label>
-        <button disabled={busy} className="h-11 px-6 inline-flex items-center justify-center gap-2 rounded-lg bg-[#4A6741] hover:bg-[#3d5636] text-white text-sm font-semibold disabled:opacity-60">{busy && <Loader2 size={15} className="animate-spin" />} Track</button>
+        <button disabled={busy} className="h-12 px-8 @md:col-span-2 inline-flex items-center justify-center gap-2 rounded-lg bg-[#4A6741] hover:bg-[#3d5636] text-white font-semibold disabled:opacity-60">{busy && <Loader2 size={16} className="animate-spin" />} Track</button>
       </div>
-      {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
+      {error && <p role="alert" className="mt-4 text-sm text-rose-700">{error}</p>}
     </form>
   );
 }

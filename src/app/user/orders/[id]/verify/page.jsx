@@ -2,8 +2,9 @@
 
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, FileText, Loader2, QrCode, ShieldAlert } from "lucide-react";
+import { FileText, Loader2, QrCode } from "lucide-react";
 import PortalHeader from "@/components/PortalHeader";
+import StatusScreen from "@/components/StatusScreen";
 import LiveCameraCapture from "@/components/LiveCameraCapture";
 import RegionalTrackingMap from "@/components/RegionalTrackingMap";
 import { usePolling } from "@/lib/useServerClock";
@@ -68,13 +69,13 @@ export default function BuyerVerifyOrderPage({ params }) {
             </section>
 
             {order.verified ? (
-              <section className="rounded-2xl p-5 bg-emerald-50 border border-emerald-200 text-emerald-900 flex gap-3">
-                <CheckCircle2 className="shrink-0" size={20} /><p className="text-sm font-medium">This delivery is verified. Thank you!</p>
-              </section>
+              <StatusScreen tone="welcome" title="Delivery checked" actions={[{ label: "Back to my orders", href: "/user/profile?tab=orders" }]}>
+                <p>The seal and weight match. Thank you, your order is complete. Enjoy your handmade products.</p>
+              </StatusScreen>
             ) : order.underReview ? (
-              <section className="rounded-2xl p-5 bg-rose-50 border border-rose-200 text-rose-900 flex gap-3">
-                <ShieldAlert className="shrink-0" size={20} /><p className="text-sm font-medium">This delivery is under review. Please keep the cartons and packaging as they are. Our team will contact you.</p>
-              </section>
+              <StatusScreen tone="problem" title="We are checking this delivery" actions={[{ label: "Contact us", href: "/user/contact-support" }]}>
+                <p>Please keep the cartons and packaging as they are. Our team will contact you.</p>
+              </StatusScreen>
             ) : (
               <section className="bg-white border border-[#E8DDD0] rounded-2xl p-5 space-y-4">
                 <h2 className="font-semibold">Verify your delivery before opening</h2>

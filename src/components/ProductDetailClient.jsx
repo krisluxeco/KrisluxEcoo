@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { StorefrontProductCard } from "./ProductsListClient";
 import FeaturedProducts from "./Featuredproducts";
+import StatusScreen from "./StatusScreen";
 import { useCart } from "@/context/CartContext";
 
 const serif = "var(--font-playfair), Georgia, serif";
@@ -117,6 +118,7 @@ export default function ProductDetailClient({ product, similarProducts = [], isL
   // Reviews states
   const [reviews, setReviews] = useState([]);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewSent, setReviewSent] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "" });
 
@@ -140,7 +142,7 @@ export default function ProductDetailClient({ product, similarProducts = [], isL
       if (res.ok) {
         const newReview = await res.json();
         setReviews([newReview, ...reviews]);
-        setShowReviewModal(false);
+        setReviewSent(true);
         setReviewForm({ rating: 5, comment: "" });
       } else {
         const data = await res.json();
@@ -741,6 +743,7 @@ _Sent via KrisluxECO B2B Portal_`;
                   if (status !== "authenticated") {
                     router.push("/login");
                   } else {
+                    setReviewSent(false);
                     setShowReviewModal(true);
                   }
                 }}
@@ -962,6 +965,12 @@ _Sent via KrisluxECO B2B Portal_`;
                 <X size={20} />
               </button>
 
+              {reviewSent ? (
+                <StatusScreen plain title="Thank you for your review" actions={[{ label: "Close", onClick: () => setShowReviewModal(false) }]}>
+                  <p>It is now on this product page and helps other buyers choose.</p>
+                </StatusScreen>
+              ) : (
+              <>
               <h3 className="text-2xl mb-6 text-[#1C1C1A]" style={{ fontFamily: serif }}>
                 Write a Review
               </h3>
@@ -1006,6 +1015,8 @@ _Sent via KrisluxECO B2B Portal_`;
                   {submittingReview ? "Submitting..." : "Submit Review"}
                 </button>
               </form>
+              </>
+              )}
             </motion.div>
           </div>
         )}

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import { useSession, signOut } from "next-auth/react";
-import { ShoppingCart, Heart, User, Phone, LogIn } from "lucide-react";
+import { ShoppingCart, Heart, User, Phone, LogIn, LifeBuoy } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { homeForRole, profileForRole } from "@/lib/roles";
 import ContactSupportWidget from "@/components/ContactSupportWidget";
@@ -14,7 +14,7 @@ import ContactSupportWidget from "@/components/ContactSupportWidget";
 const initialNavLinks = [
   { label: "Home", href: "/" },
   {
-    label: "Products",
+    label: "Product",
     href: "/user/products",
     children: [
       {
@@ -24,6 +24,24 @@ const initialNavLinks = [
       },
     ]
   },
+  {
+    label: "Partner & Manufacturers",
+    href: "/user/partners",
+    children: [
+      {
+        label: "Partners Overview",
+        href: "/user/partners",
+        desc: "Learn about our partnerships",
+      },
+      {
+        label: "Join as Manufacturer / Partner",
+        href: "/partners",
+        desc: "See the 5 steps and apply with your catalogue",
+      },
+    ],
+  },
+  { label: "Custom Design", href: "/user/custom-design" },
+  { label: "Sustainability", href: "/user/sustainability" },
   {
     label: "About",
     href: "/user/about",
@@ -40,30 +58,7 @@ const initialNavLinks = [
       },
     ],
   },
-  { label: "Sustainability", href: "/user/sustainability" },
-  {
-    label: "Partners & Manufacturer",
-    href: "/user/partners",
-    children: [
-      {
-        label: "Partners Overview",
-        href: "/user/partners",
-        desc: "Learn about our partnerships",
-      },
-      {
-        label: "Join as Manufacturer / Partner",
-        href: "/onboarding/kyc",
-        desc: "Submit business KYC and start receiving orders",
-      },
-      {
-        label: "Manufacturer & Share Catalog",
-        href: "/share-catalog",
-        desc: "Share our product & manufacturer catalog",
-      },
-    ],
-  },
   { label: "Blog", href: "/blog" },
-  { label: "Custom Design", href: "/user/custom-design" },
   { label: "Contact & Support", href: "/user/contact-support" },
 ];
 
@@ -92,7 +87,7 @@ export default function NavBar() {
     showContact: true,
     showSupport: true,
     contactPhone: "+91 8893460358",
-    contactEmail: "infokrisluxeco@gmail.com",
+    contactEmail: "info@krisluxeco.com",
   });
   const drawerRef = useRef(null);
 
@@ -117,7 +112,7 @@ export default function NavBar() {
           const categories = await res.json();
           setNavLinks((prev) => {
             const newLinks = [...prev];
-            const productsLink = newLinks.find((link) => link.label === "Products");
+            const productsLink = newLinks.find((link) => link.label === "Product");
             if (productsLink) {
               productsLink.children = [
                 {
@@ -283,25 +278,27 @@ export default function NavBar() {
                       <Phone size={16} strokeWidth={1.75} />
                     </a>
                     <div className="flex flex-col leading-tight">
-                      <span
-                        className="text-[9.5px] tracking-[0.16em] uppercase text-[#C29B5D] font-semibold"
-                        style={{ fontFamily: "var(--font-montserrat), sans-serif" }}
-                      >
-                        Helpline
+                      <span className="flex items-baseline gap-2" style={{ fontFamily: "var(--font-montserrat), sans-serif" }}>
+                        <span className="text-[9.5px] tracking-[0.16em] uppercase text-[#C29B5D] font-semibold">Helpline</span>
+                        <a
+                          href={`tel:${(siteSettings.contactPhone || "+91 8893460358").replace(/\s+/g, "")}`}
+                          className="text-sm font-bold text-[#FAF8F5] hover:text-[#C29B5D] transition-colors"
+                        >
+                          {siteSettings.contactPhone}
+                        </a>
                       </span>
-                      <a
-                        href={`tel:${(siteSettings.contactPhone || "+91 8893460358").replace(/\s+/g, "")}`}
-                        className="text-sm font-bold text-[#FAF8F5] hover:text-[#C29B5D] transition-colors"
-                        style={{ fontFamily: "var(--font-montserrat), sans-serif" }}
-                      >
-                        {siteSettings.contactPhone}
-                      </a>
                       <a
                         href={`mailto:${siteSettings.contactEmail}`}
                         className="text-[10.5px] text-[#FAF8F5]/65 hover:text-[#C29B5D] transition-colors"
                       >
                         {siteSettings.contactEmail}
                       </a>
+                      <Link
+                        href="/user/contact-support"
+                        className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-[#C29B5D]/50 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#E4C590] hover:bg-[#C29B5D] hover:text-[#0D140F] transition-colors"
+                      >
+                        <LifeBuoy size={12} aria-hidden="true" /> Contact &amp; Support
+                      </Link>
                     </div>
                   </div>
 
@@ -384,7 +381,7 @@ export default function NavBar() {
         >
           <div className="max-w-[1560px] mx-auto px-6 lg:px-8 flex items-center justify-between gap-6">
             {/* Left: Desktop Nav Links */}
-            <ul className="flex items-center gap-5 xl:gap-7">
+            <ul className="flex items-center gap-3 xl:gap-5 2xl:gap-7">
               {navLinks.map((link) => {
                 const hasChildren = !!link.children;
                 const active =
@@ -400,7 +397,7 @@ export default function NavBar() {
                   >
                     <Link
                       href={link.href}
-                      className={`relative inline-flex items-center gap-1.5 text-[11.5px] xl:text-[12.5px] tracking-[0.12em] uppercase outline-none transition-colors duration-300 focus-visible:ring-1 focus-visible:ring-[#C29B5D]/50 rounded-[2px] whitespace-nowrap ${
+                      className={`relative inline-flex items-center gap-1.5 text-[10.5px] xl:text-[12px] 2xl:text-[12.5px] tracking-[0.05em] xl:tracking-[0.1em] 2xl:tracking-[0.12em] uppercase outline-none transition-colors duration-300 focus-visible:ring-1 focus-visible:ring-[#C29B5D]/50 rounded-[2px] whitespace-nowrap ${
                         active ? "text-[#C29B5D] font-semibold" : textToneMuted
                       } hover:text-[#C29B5D]`}
                       style={{ fontFamily: "var(--font-montserrat), sans-serif", fontWeight: active ? 600 : 500 }}

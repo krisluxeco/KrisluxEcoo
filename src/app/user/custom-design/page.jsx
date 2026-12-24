@@ -6,7 +6,6 @@ import Link from "next/link";
 import { motion, AnimatePresence, useInView } from "framer-motion";
 import {
   Send,
-  CheckCircle,
   Loader2,
   Upload,
   ArrowRight,
@@ -24,6 +23,7 @@ import {
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import imageCompression from "browser-image-compression";
+import StatusScreen from "@/components/StatusScreen";
 
 // ─── Shared Typography & Palette Tokens (Identical to Home.jsx) ───────────────
 const serif = "var(--font-playfair), Georgia, serif";
@@ -33,7 +33,7 @@ const COMPANY = {
   phone: "+91 8893460358",
   rawPhone: "+918893460358",
   whatsapp: "918893460358",
-  email: "infokrisluxeco@gmail.com",
+  email: "info@krisluxeco.com",
 };
 
 // ─── Animation Wrapper ────────────────────────────────────────────────────────
@@ -529,39 +529,18 @@ ${formData.description}`;
             <FadeUp delay={0.1} className="lg:col-span-8">
               <div className="bg-white border border-[#EAE3D6] border-t-2 border-t-[#C29B5D] rounded-[2px] p-6 sm:p-10 xl:p-12 shadow-[0_24px_60px_rgba(20,30,23,0.07)]">
                 {isSuccess ? (
-                  <div className="py-16 text-center flex flex-col items-center justify-center space-y-4">
-                    <div className="w-16 h-16 bg-[#F4EFE6] rounded-full flex items-center justify-center border border-[#3E634A]/30">
-                      <CheckCircle size={32} className="text-[#3E634A]" />
-                    </div>
-                    <h3 className="text-2xl font-normal text-[#141E17]" style={{ fontFamily: serif }}>
-                      Commission Brief Received
-                    </h3>
-                    <p className="text-xs sm:text-sm text-[#6B6560] max-w-md mx-auto leading-relaxed font-light">
-                      Thank you! Our master craft guild is reviewing your design specification. We will reach out within 24–48 hours with technical costing, weave advice, and prototype timelines.
-                    </p>
-
-                    <div className="pt-6 flex flex-col sm:flex-row gap-3">
-                      <a
-                        href={`https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(`Hi KrisluxECO team, I have submitted a bespoke custom inquiry under the name: ${formData.name}.`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-2 bg-[#C29B5D] text-[#0D140F] font-bold text-xs uppercase tracking-[0.16em] px-6 py-3.5 rounded-[2px] shadow-sm"
-                      >
-                        <Phone size={14} />
-                        Continue on WhatsApp
-                      </a>
-                      <button
-                        onClick={() => {
-                          setIsSuccess(false);
-                          setImageFile(null);
-                          setImagePreview(null);
-                        }}
-                        className="inline-flex items-center justify-center px-6 py-3.5 border border-[#EAE3D6] text-xs uppercase tracking-[0.16em] text-[#141E17] hover:bg-[#FAF8F5] rounded-[2px]"
-                      >
-                        Submit Another Brief
-                      </button>
-                    </div>
-                  </div>
+                  <StatusScreen
+                    plain
+                    title="We have your design request"
+                    steps={[["Request sent", "done"], ["Our makers study your design", "now"], ["We send cost, advice and timeline", "next"], ["You approve and we start a sample", "next"]]}
+                    actions={[
+                      session ? { label: "See my designs", href: "/user/profile?tab=designs" } : { label: "Browse products", href: "/user/products" },
+                      { label: "Continue on WhatsApp", href: `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(`Hi KrisluxECO team, I have submitted a bespoke custom inquiry under the name: ${formData.name}.`)}` },
+                      { label: "Send another request", onClick: () => { setIsSuccess(false); setImageFile(null); setImagePreview(null); } },
+                    ]}
+                  >
+                    <p>Thank you{formData.name && `, ${formData.name}`}. We will reply within 24 to 48 hours.</p>
+                  </StatusScreen>
                 ) : (
                   <>
                     <div className="flex items-center justify-between border-b border-[#F4EFE6] pb-4 mb-6">

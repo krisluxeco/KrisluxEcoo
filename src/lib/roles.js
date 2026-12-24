@@ -3,6 +3,9 @@ export const VENDOR_ROLES = ["manufacturer", "exporter", "trader"];
 export const BUYER_ROLES = ["user", "buyer"];
 export const PARTNER_ROLES = [...VENDOR_ROLES, "3pl", "buyer"];
 
+/** These partners cannot sign up by themselves: an admin invites them. */
+export const INVITED_ROLES = [...VENDOR_ROLES, "3pl"];
+
 export const ROLE_LABELS = {
   user: "Customer",
   buyer: "Buyer",

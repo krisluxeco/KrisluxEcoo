@@ -11,6 +11,8 @@ const TASKS = [
   ["overdue", "Late order", "Past the target date", run("overdue"), "Check", true],
   ["pending", "New request", "Send a price to the buyer", "/admin/orders?status=Pending", "Send price"],
   ["designs", "Custom design request", "Review it and reply", "/admin/custom-designs?status=Pending", "Review"],
+  ["applications", "New partner application", "Screen the products and catalogue", "/admin/applications?status=applied", "Screen"],
+  ["invites_due", "Samples passed", "Send the private KYC invite", "/admin/applications?status=passed", "Invite"],
   ["kyc_review", "Partner waiting for KYC", "Check the documents", "/admin/kyc", "Review"],
   ["unassigned", "Order without manufacturer", "Choose who makes it", run("unassigned"), "Assign"],
   ["terms", "Payment terms not set", "The manufacturer cannot accept yet", run("terms"), "Set terms"],
@@ -21,7 +23,7 @@ const TASKS = [
   ["payout_due", "Payment to make", "Pay the manufacturer, then add the bank reference", run("payout_due"), "Pay"],
   ["verify_pending", "Buyer has not checked delivery", "Ask them to verify", run("verify_pending"), "Ask"],
   ["leads", "New B2B lead", "Call or reply", "/admin/leads", "Open"],
-  ["catalogs", "Partner catalogue", "Review the PDF", "/admin/catalogs?status=Pending", "Review"],
+  ["catalogs", "Older partner catalogue", "Review the PDF", "/admin/catalogs?status=Pending", "Review"],
 ];
 
 const FLOW = [

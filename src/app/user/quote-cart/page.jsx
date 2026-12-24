@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { sendQuote } from "@/lib/sendQuote";
 import OrderSuccessLinks from "@/components/OrderSuccessLinks";
+import StatusScreen from "@/components/StatusScreen";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -9,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useCart } from "@/context/CartContext";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trash2, ShoppingCart, ArrowRight, Check } from "lucide-react";
+import { Trash2, ShoppingCart, ArrowRight } from "lucide-react";
 
 const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
@@ -165,22 +166,16 @@ _Sent via KrisluxECO B2B Portal_`;
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="border border-[#1C1C1A] p-12 md:p-20 text-center max-w-3xl mx-auto"
+            className="max-w-3xl mx-auto"
           >
-            <div className="w-20 h-20 rounded-full border border-[#1C1C1A] text-[#1C1C1A] flex items-center justify-center mx-auto mb-8">
-              <Check size={32} strokeWidth={1.5} />
-            </div>
-            <h2 className="text-4xl font-medium mb-6" style={{ fontFamily: serif }}>Inquiry Submitted</h2>
-            <p className="text-[#6B6560] leading-[1.8] font-light mb-10 text-sm md:text-base max-w-xl mx-auto">
-              Thank you for your bulk inquiry. The details have been forwarded to our WhatsApp business line and email. An artisan partnerships manager will reach out shortly with finalized pricing and lead times.
-            </p>
-            <div className="mb-8"><OrderSuccessLinks trackingCode={trackingCode} /></div>
-            <Link
-              href="/user/products"
-              className="inline-flex items-center justify-center bg-[#1C1C1A] text-white hover:bg-[#C8A97A] px-10 py-5 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors"
+            <StatusScreen
+              title="Quote request received"
+              steps={[["Request sent", "done"], ["We prepare your price", "now"], ["You confirm the order", "next"], ["Making and delivery", "next"]]}
+              extra={<OrderSuccessLinks trackingCode={trackingCode} />}
+              actions={[{ label: "Continue shopping", href: "/user/products" }]}
             >
-              Continue Sourcing
-            </Link>
+              <p>Thank you. Our team will send you the price and delivery time shortly.</p>
+            </StatusScreen>
           </motion.div>
         ) : cartItems.length === 0 ? (
           <div className="border border-[#ECE6DF] p-16 md:p-24 text-center max-w-3xl mx-auto flex flex-col items-center">

@@ -111,7 +111,7 @@ function StoreContact() {
           showContact: s.showContact !== false,
           showSupport: s.showSupport !== false,
           contactPhone: s.contactPhone || "+91 8893460358",
-          contactEmail: s.contactEmail || "infokrisluxeco@gmail.com",
+          contactEmail: s.contactEmail || "info@krisluxeco.com",
         });
       })
       .catch(() => setMessage({ bad: true, text: "Could not load the store contact settings. Please refresh." }));
