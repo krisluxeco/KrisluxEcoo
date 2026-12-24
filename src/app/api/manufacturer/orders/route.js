@@ -83,7 +83,8 @@ export async function PATCH(req) {
     try {
       // Customers see this photo. Re-encoding removes EXIF data such as the workshop's GPS.
       clean = await sharp(Buffer.from(await photo.arrayBuffer())).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
-    } catch {
+    } catch (err) {
+      console.error("Progress photo could not be processed:", err);
       return fail("This photo could not be read. Try a JPG or PNG.");
     }
     try {

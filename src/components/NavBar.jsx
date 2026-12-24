@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import { useSession, signOut } from "next-auth/react";
-import { ShoppingCart, Heart, User, Phone, LogIn } from "lucide-react";
+import { ShoppingCart, Heart, User, Phone, LogIn, PackageSearch } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { homeForRole, profileForRole } from "@/lib/roles";
 import ContactSupportWidget from "@/components/ContactSupportWidget";
@@ -266,6 +266,16 @@ export default function NavBar() {
 
             {/* Right: Helpline + Primary CTA (Desktop) & Mobile Actions */}
             <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 flex-shrink-0">
+              {/* Quick Track Order Link (Desktop) */}
+              <Link
+                href="/#track-order"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#141E17]/70 border border-[#C29B5D]/30 hover:border-[#C29B5D] hover:bg-[#1B2920] text-[#E9D9B8] hover:text-white text-[10px] font-medium uppercase tracking-[0.1em] transition-all duration-200 whitespace-nowrap"
+                style={{ fontFamily: "var(--font-montserrat), sans-serif" }}
+              >
+                <PackageSearch size={12} className="text-[#C29B5D]" aria-hidden="true" />
+                Track Order
+              </Link>
+
               {/* Helpline Block (Desktop) */}
               {siteSettings.showContact && (
                 <>

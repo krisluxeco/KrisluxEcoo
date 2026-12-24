@@ -1,5 +1,6 @@
 "use client";
 
+import { useToast } from "@/components/admin/ui";
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
@@ -43,6 +44,8 @@ export default function EditBlog() {
     if (id) fetchBlog();
   }, [id]);
 
+  const [toast, say] = useToast();
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -57,11 +60,11 @@ export default function EditBlog() {
         router.push("/admin/blog");
       } else {
         const errorData = await res.json();
-        alert(`Error: ${errorData.message}`);
+        say(errorData.message || "Could not save the post", true);
       }
     } catch (error) {
       console.error(error);
-      alert("Something went wrong");
+      say("Could not save. Check your connection and try again.", true);
     } finally {
       setLoading(false);
     }
@@ -71,6 +74,7 @@ export default function EditBlog() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
+      {toast}
       <div className="flex items-center gap-4">
         <Link href="/admin/blog" className="text-gray-500 hover:text-gray-900 transition-colors">
           <ArrowLeft size={20} />

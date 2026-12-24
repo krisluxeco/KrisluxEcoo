@@ -8,12 +8,14 @@ const run = (view) => `/admin/production?view=${view}`;
 // In the order the work happens. `bad` ones are shown first.
 const TASKS = [
   ["disputes", "Problem to solve", "Payments are on hold until you decide", run("disputes"), "Solve", true],
-  ["overdue", "Late order", "Past the target date", run("overdue"), "Check", true],
+  ["delivery_issue", "Delivery failed or returned", "Call the courier and the buyer", run("delivery_issue"), "Solve", true],
+  ["overdue", "Late order", "Past the target or dispatch date", run("overdue"), "Check", true],
   ["pending", "New request", "Send a price to the buyer", "/admin/orders?status=Pending", "Send price"],
   ["designs", "Custom design request", "Review it and reply", "/admin/custom-designs?status=Pending", "Review"],
   ["applications", "New partner application", "Screen the products and catalogue", "/admin/applications?status=applied", "Screen"],
   ["invites_due", "Samples passed", "Send the private KYC invite", "/admin/applications?status=passed", "Invite"],
   ["kyc_review", "Partner waiting for KYC", "Check the documents", "/admin/kyc", "Review"],
+  ["brief", "Buyer notes to check", "Remove names and logos before the manufacturer sees them", run("brief"), "Check"],
   ["unassigned", "Order without manufacturer", "Choose who makes it", run("unassigned"), "Assign"],
   ["terms", "Payment terms not set", "The manufacturer cannot accept yet", run("terms"), "Set terms"],
   ["waiting_accept", "Manufacturer has not accepted", "Remind them on WhatsApp", run("waiting_accept"), "Remind"],

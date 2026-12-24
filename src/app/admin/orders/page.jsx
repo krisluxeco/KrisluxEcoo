@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Download, ExternalLink, Eye, Factory, IndianRupee, Loader2, MessageCircle, Printer, RotateCcw, X } from "lucide-react";
+import { Check, Download, ExternalLink, Eye, Factory, IndianRupee, Loader2, MessageCircle, Printer, RotateCcw, Trash2, X } from "lucide-react";
 import { Chips, DataTable, FilterBar, Modal, PageHead, Pager, api, btn, downloadCsv, fmtDay, hasText, inPeriod, input, pageOf, td, useToast, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
 import { printSummary } from "@/lib/printSummary";
 import { PRODUCTION_STATUSES, SALES_STATUSES } from "@/lib/trackingStages";
@@ -25,6 +25,7 @@ const valueOf = (q) => q.totalOrderValue || estimateOf(q);
 const buyerOf = (q) => q.customerDetails?.companyName || q.customerDetails?.contactPerson || "-";
 const itemsText = (q) => q.items.map((i) => `${i.quantity} × ${i.productName}`).join(", ");
 const started = (q) => !!q.poAcceptedAt || (q.currentStage && q.currentStage !== "order_received") || ["In Production", "Shipped", "Delivered"].includes(q.status);
+const canDelete = (q) => !started(q) && !q.invoiceNumber;
 const runningHref = (q) => `/admin/production?view=all&order=${q._id}`;
 const Badge = ({ status }) => <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${STATUS[status]?.[1] || ""}`}>{STATUS[status]?.[0] || status}</span>;
 
@@ -66,6 +67,21 @@ export default function AdminQuotesPage() {
       say(done);
     } catch (e) {
       say(e.message, true);
+    }
+  };
+
+  const remove = async (q) => {
+    if (!window.confirm(`Delete order ${q.trackingCode || ""} from ${buyerOf(q)}? This cannot be undone. The buyer will no longer see it.`)) return;
+    setBusy(q._id);
+    try {
+      await api(`/api/admin/orders?id=${q._id}`, "DELETE");
+      setViewId("");
+      setQuotes((prev) => prev.filter((x) => x._id !== q._id));
+      say("Order deleted");
+    } catch (e) {
+      say(e.message, true);
+    } finally {
+      setBusy("");
     }
   };
 
@@ -127,19 +143,20 @@ export default function AdminQuotesPage() {
                 {actions(q)}
                 <a href={chat(q)} target="_blank" rel="noopener noreferrer" className={btn.small} aria-label={`WhatsApp ${buyerOf(q)}`} title="WhatsApp"><MessageCircle size={14} className="text-[#1f7a43]" /></a>
                 <button onClick={() => setViewId(q._id)} className={btn.small} aria-label={`View ${q.trackingCode || "order"}`} title="View"><Eye size={14} /></button>
+                {canDelete(q) && <button disabled={busy === q._id} onClick={() => remove(q)} className={btn.danger} aria-label={`Delete ${q.trackingCode || "order"}`} title="Delete"><Trash2 size={14} /></button>}
               </div>
             </td>
           </tr>
         ))}
       </DataTable>
 
-      {open && <Request q={open} actions={actions(open, true)} onClose={() => setViewId("")} onStatus={(s) => move(open, s, s === "Approved" ? "Approve this order? It moves to Running Orders." : "", "Status changed")} />}
+      {open && <Request q={open} actions={actions(open, true)} onDelete={canDelete(open) ? () => remove(open) : null} onClose={() => setViewId("")} onStatus={(s) => move(open, s, s === "Approved" ? "Approve this order? It moves to Running Orders." : "", "Status changed")} />}
       {priceFor && <PriceForm q={priceFor} onClose={() => setPriceFor(null)} onSend={(body) => patch(priceFor, { status: "Quoted", ...body })} />}
     </div>
   );
 }
 
-function Request({ q, actions, onClose, onStatus }) {
+function Request({ q, actions, onDelete, onClose, onStatus }) {
   const c = q.customerDetails || {};
   const estimate = estimateOf(q);
   return (
@@ -156,7 +173,7 @@ function Request({ q, actions, onClose, onStatus }) {
             return (
               <li key={n} className="flex items-center gap-3 p-2.5">
                 {i.productId?.images?.[0]?.url && <Image width={96} height={96} src={i.productId.images[0].url} alt="" className="w-11 h-11 rounded-lg object-cover" />}
-                <span className="flex-1 min-w-0"><span className="block font-medium">{i.productName}</span><span className="block text-xs text-[#6B6560]">{[i.material, i.targetBudget && "Buyer's target price"].filter(Boolean).join(" · ")}</span></span>
+                <span className="flex-1 min-w-0"><span className="block font-medium">{i.productName}</span><span className="block text-xs text-[#6B6560]">{[i.material, i.dimensions, i.targetBudget && "Buyer's target price"].filter(Boolean).join(" · ")}</span></span>
                 <span className="text-right tabular-nums whitespace-nowrap">{i.quantity} pcs{each > 0 && <span className="block text-xs text-[#6B6560]">{inr(each)} each</span>}</span>
               </li>
             );
@@ -171,6 +188,7 @@ function Request({ q, actions, onClose, onStatus }) {
         {actions}
         <a href={chat(q)} target="_blank" rel="noopener noreferrer" className={btn.small}><MessageCircle size={14} className="text-[#1f7a43]" /> WhatsApp</a>
         <button onClick={() => printSummary(q, { name: buyerOf(q), email: c.email, phone: c.phone }, estimate, STATUS[q.status]?.[0])} className={btn.small}><Printer size={14} /> Print</button>
+        {onDelete && <button onClick={onDelete} className={btn.danger}><Trash2 size={14} /> Delete</button>}
         {!started(q) && (
           <label className="ml-auto flex items-center gap-2 text-xs text-[#6B6560]">Status
             <select value={q.status} onChange={(e) => onStatus(e.target.value)} className={`${input} h-8`}>{SALES_STATUSES.map((s) => <option key={s} value={s}>{STATUS[s][0]}</option>)}</select>

@@ -24,6 +24,10 @@ export const COURIERS = [
 export const findCourier = (name = "") =>
   COURIERS.find((c) => c.name.toLowerCase() === String(name).trim().toLowerCase()) || null;
 
+/** True when a courier status means the parcel is coming back, lost, damaged or could not be delivered. */
+export const isDeliveryProblem = (status = "") =>
+  /(^|[^a-z])(rto|return|undeliver|not[ _-]delivered|delivery[ _-]exception|fail|lost|damage|ndr([^a-z]|$))/i.test(String(status));
+
 /** Best tracking link for a courier name + AWB. Returns "" when not applicable. */
 export const buildTrackingUrl = (courierName, awb) => {
   const code = String(awb || "").trim();

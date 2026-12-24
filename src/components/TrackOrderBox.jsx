@@ -128,21 +128,58 @@ export default function TrackOrderBox({ variant = "default" }) {
   }
 
   return (
-    <form onSubmit={submit} aria-label="Track your order" className="@container w-full h-full bg-white border border-[#E8DDD0] border-t-4 border-t-[#4A6741] rounded-2xl shadow-[0_12px_32px_rgba(20,30,23,0.08)] p-5 sm:p-8 text-left">
-      <h2 className="flex items-center gap-3 text-2xl sm:text-3xl text-[#141E17]" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
-        <PackageSearch size={30} className="shrink-0 text-[#4A6741]" aria-hidden="true" /> Track your order
-      </h2>
-      <p className="mt-2 text-sm sm:text-base text-[#5C665F]">See where your order is right now. Use the order ID you got when you ordered.</p>
-      <div className="mt-6 grid @md:grid-cols-2 gap-4">
-        <label className="text-sm font-medium text-[#141E17] space-y-1.5"><span className="block">Order ID</span>
-          <input required value={code} onChange={(e) => setCode(e.target.value)} placeholder="KLX-7QH4M2XA" autoCapitalize="characters" autoComplete="off" spellCheck={false} className={field} />
-        </label>
-        <label className="text-sm font-medium text-[#141E17] space-y-1.5"><span className="block">Phone number</span>
-          <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Number used for the order" autoComplete="tel" className={field} />
-        </label>
-        <button disabled={busy} className="h-12 px-8 @md:col-span-2 inline-flex items-center justify-center gap-2 rounded-lg bg-[#4A6741] hover:bg-[#3d5636] text-white font-semibold disabled:opacity-60">{busy && <Loader2 size={16} className="animate-spin" />} Track</button>
+    <form
+      onSubmit={submit}
+      aria-label="Track your order"
+      className="@container w-full h-full bg-[#141E17] text-[#FAF8F5] border border-[#C29B5D]/30 border-t-2 border-t-[#C29B5D] rounded-xl shadow-[0_12px_32px_rgba(13,20,15,0.12)] p-5 sm:p-6 flex flex-col justify-between text-left"
+    >
+      <div>
+        <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.22em] text-[#C29B5D] font-semibold mb-1.5">
+          <PackageSearch size={14} className="text-[#C29B5D] shrink-0" aria-hidden="true" />
+          Live Tracking
+        </div>
+        <h2 className="text-xl sm:text-2xl text-white leading-tight" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
+          Track your <span className="italic text-[#C29B5D]">order</span>
+        </h2>
+        <p className="mt-1 text-xs sm:text-sm text-[#FAF8F5]/65">
+          Enter your order ID and phone number to view live status.
+        </p>
       </div>
-      {error && <p role="alert" className="mt-4 text-sm text-rose-700">{error}</p>}
+
+      <div className="mt-4 grid @md:grid-cols-2 gap-3">
+        <label className="text-[11px] font-medium text-[#E9D9B8] space-y-1">
+          <span className="block uppercase tracking-wider">Order ID</span>
+          <input
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="KLX-7QH4M2XA"
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            className="w-full h-10 px-3 text-sm bg-[#0D140F] border border-[#C29B5D]/25 focus:border-[#C29B5D] outline-none rounded-lg text-white placeholder:text-white/35 transition-colors"
+          />
+        </label>
+        <label className="text-[11px] font-medium text-[#E9D9B8] space-y-1">
+          <span className="block uppercase tracking-wider">Phone number</span>
+          <input
+            required
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="Number used for order"
+            autoComplete="tel"
+            className="w-full h-10 px-3 text-sm bg-[#0D140F] border border-[#C29B5D]/25 focus:border-[#C29B5D] outline-none rounded-lg text-white placeholder:text-white/35 transition-colors"
+          />
+        </label>
+        <button
+          disabled={busy}
+          className="h-10 px-6 @md:col-span-2 inline-flex items-center justify-center gap-2 rounded-lg bg-[#C29B5D] hover:bg-[#d4ad6f] text-[#0D140F] text-xs uppercase tracking-[0.16em] font-bold transition-colors disabled:opacity-60 cursor-pointer"
+        >
+          {busy && <Loader2 size={15} className="animate-spin" />} Track Order
+        </button>
+      </div>
+      {error && <p role="alert" className="mt-3 text-xs text-rose-300">{error}</p>}
     </form>
   );
 }

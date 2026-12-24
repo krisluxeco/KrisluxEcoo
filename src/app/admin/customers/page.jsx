@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { Ban, MessageCircle, ShoppingCart, Unlock } from "lucide-react";
+import { Ban, MessageCircle, ShoppingCart, Trash2, Unlock } from "lucide-react";
 import { DataTable, FilterBar, PageHead, Pager, api, btn, fmtDay, td, useToast, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
 import { PARTNER_ROLES, ROLE_LABELS } from "@/lib/roles";
 
@@ -34,6 +34,20 @@ export default function CustomersList() {
       await api(`/api/admin/customers/${u._id}`, "PUT", { isBlocked: block });
       setData((d) => ({ ...d, users: d.users.map((x) => (x._id === u._id ? { ...x, isBlocked: block } : x)) }));
       say(block ? "Account blocked" : "Account unblocked");
+    } catch (e) {
+      say(e.message, true);
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const remove = async (u) => {
+    if (!window.confirm(`Delete the account of ${u.firstName} ${u.lastName} (${u.email})? Their KYC documents are deleted too. This cannot be undone. To only stop them signing in, use Block.`)) return;
+    setBusy(u._id);
+    try {
+      await api(`/api/admin/customers/${u._id}`, "DELETE");
+      setData((d) => ({ ...d, users: d.users.filter((x) => x._id !== u._id), pagination: { ...d.pagination, total: d.pagination.total - 1 } }));
+      say("Account deleted");
     } catch (e) {
       say(e.message, true);
     } finally {
@@ -73,6 +87,7 @@ export default function CustomersList() {
                 {PARTNER_ROLES.includes(u.role) && <Link href={`/admin/kyc?q=${encodeURIComponent(u.email)}&state=all`} className={btn.small}>KYC</Link>}
                 {u.mobile && <a href={whatsappUrl(u.mobile, `Hello ${u.firstName}, this is KrisluxECO.`)} target="_blank" rel="noopener noreferrer" className={btn.small} aria-label={`WhatsApp ${u.firstName}`} title="WhatsApp"><MessageCircle size={14} className="text-[#1f7a43]" /></a>}
                 {session?.user?.id !== u._id && <button disabled={busy === u._id} onClick={() => toggle(u)} className={u.isBlocked ? btn.small : btn.danger}>{u.isBlocked ? <><Unlock size={14} /> Unblock</> : <><Ban size={14} /> Block</>}</button>}
+                {session?.user?.id !== u._id && u.role !== "admin" && <button disabled={busy === u._id} onClick={() => remove(u)} className={btn.danger} aria-label={`Delete ${u.firstName}`} title="Delete"><Trash2 size={14} /></button>}
               </div>
             </td>
           </tr>

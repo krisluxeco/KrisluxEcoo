@@ -58,7 +58,9 @@ export async function writeSchedule(order) {
 export const earnedTranches = (order) => {
   if (!order.poAcceptedAt) return [];
   const earned = [1];
-  if (order.qcReview?.status === "APPROVED" && stageIndex(order.currentStage) >= stageIndex("dispatched")) earned.push(2);
+  // Marking an order dispatched is not enough: the carrier must have proved it holds the goods.
+  const pickedUp = order.pickupProofAt || order.buyerVerifiedAt;
+  if (pickedUp && order.qcReview?.status === "APPROVED" && stageIndex(order.currentStage) >= stageIndex("dispatched")) earned.push(2);
   if (order.buyerVerifiedAt) earned.push(3);
   return earned;
 };

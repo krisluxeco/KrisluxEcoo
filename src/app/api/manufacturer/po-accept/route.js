@@ -4,6 +4,7 @@ import Quote from "@/models/quote.model";
 import { requireManufacturerOrAdmin } from "@/lib/manufacturerAuth";
 import { syncEscrow, writeSchedule } from "@/lib/escrowEngine";
 import { fail, handleError } from "@/lib/apiError";
+import { briefPending } from "@/lib/orderRules";
 import { notifyAdmin, vendorView } from "@/lib/supplyChain";
 
 export async function POST(req) {
@@ -19,6 +20,7 @@ export async function POST(req) {
     if (!order) return fail("Work order not found.", 404);
     if (order.poAcceptedAt) return fail("You already accepted this order.", 409);
     if (!(order.vendorOrderValue > 0)) return fail("KrisluxECO has not finalised the payment terms yet.", 409);
+    if (briefPending(order)) return fail("KrisluxECO is still preparing the requirements for this order.", 409);
     if (["dispatched", "delivered"].includes(order.currentStage)) return fail("This order has already been dispatched.", 409);
 
     const now = new Date();

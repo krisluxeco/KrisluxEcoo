@@ -89,6 +89,19 @@ export async function PATCH(req) {
         return NextResponse.json({ message: "Payment recorded", tranches: await getTranches(orderId) });
       }
 
+      case "confirm_pickup": {
+        // For couriers that send no scans: the admin records the receipt instead.
+        const reason = text(body.reason, 300);
+        if (reason.length < 4) return fail("Enter the courier receipt number or who collected the goods.");
+        const updated = await Quote.findOneAndUpdate(
+          { _id: orderId, currentStage: { $in: ["dispatched", "delivered"] }, poAcceptedAt: { $ne: null }, pickupProofAt: null, disputeFrozen: { $ne: true } },
+          { $set: { pickupProofAt: new Date() }, $push: { stageHistory: { ...logEntry(order, "Pickup confirmed by KrisluxECO", reason), transit: true } } },
+          { returnDocument: "after" }
+        );
+        if (!updated) return fail("Pickup is already confirmed, or the order is not dispatched yet.", 409);
+        return NextResponse.json({ message: "Pickup confirmed", tranches: await syncEscrow(updated) });
+      }
+
       case "freeze": {
         const reason = text(body.reason, 500);
         if (!reason) return fail("Write the reason for the dispute.");

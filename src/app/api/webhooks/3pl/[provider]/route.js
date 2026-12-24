@@ -3,7 +3,8 @@ import crypto from "crypto";
 import connectDb from "@/lib/db";
 import Quote from "@/models/quote.model";
 import { fail, handleError } from "@/lib/apiError";
-import { RuleError, recordTransit, text } from "@/lib/supplyChain";
+import { isDeliveryProblem } from "@/lib/couriers";
+import { RuleError, recordDeliveryIssue, recordTransit, text } from "@/lib/supplyChain";
 
 // Set one secret per courier, e.g. WEBHOOK_SECRET_DELHIVERY. Configure the courier
 // to send it as `x-api-key` (Shiprocket's default) or `x-webhook-secret`.
@@ -24,7 +25,9 @@ const same = (a, b) => {
 const normalise = (provider, b) => {
   if (provider === "delhivery" && b.Shipment) {
     const s = b.Shipment;
-    return { awb: s.AWB, status: s.Status?.Status, place: s.Status?.StatusLocation };
+    // Delhivery marks the return journey by type; its status can still read "In Transit".
+    const back = s.Status?.StatusType === "RT" ? "RTO " : "";
+    return { awb: s.AWB, status: `${back}${s.Status?.Status || ""}`, place: s.Status?.StatusLocation };
   }
   if (provider === "shiprocket") {
     const scans = Array.isArray(b.scans) ? b.scans : [];
@@ -54,9 +57,11 @@ export async function POST(req, { params }) {
     if (!order) return fail("No shipment with this tracking number.", 404);
 
     const status = text(String(n.status ?? ""), 80);
-    const returned = /\b(rto|return|undelivered|not delivered|failed)/i.test(status);
-    const delivered = !returned && /^delivered$/i.test(status);
+    const problem = isDeliveryProblem(status);
+    const delivered = !problem && /^delivered$/i.test(status);
     const place = text(String(n.place ?? ""), 80) || PROVIDERS[provider];
+
+    if (problem) return NextResponse.json({ ok: true, issue: await recordDeliveryIssue({ order, status, place, req }) });
 
     // Couriers resend events: ignore a repeat of the last scan.
     const last = order.geoEvents[order.geoEvents.length - 1];

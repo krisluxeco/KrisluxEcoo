@@ -66,7 +66,10 @@ export async function POST(req) {
     const adminEmail = process.env.ADMIN_EMAIL || "infokrisluxeco@gmail.com";
     const adminName = "KrisluxECO Admin";
 
-    // 1. Save to database as "sent"
+    // Listed under Sent only when it really went out.
+    const { sent, error } = await sendMail({ to, subject, html: body });
+    if (!sent) return NextResponse.json({ success: false, error: error || "The email service refused it" }, { status: 502 });
+
     const newEmail = await Email.create({
       senderName: adminName,
       senderEmail: adminEmail,
@@ -75,13 +78,6 @@ export async function POST(req) {
       body,
       folder: "sent",
       isRead: true, // Sent emails are implicitly read by the sender
-    });
-
-    // 2. Send via Resend (if RESEND_API_KEY is configured)
-    await sendMail({
-      to,
-      subject,
-      html: body,
     });
 
     return NextResponse.json({ success: true, data: newEmail });

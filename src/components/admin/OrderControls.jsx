@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { AlertTriangle, CheckCircle2, Circle, Clock, ExternalLink, Loader2, MessageCircle, ShieldAlert } from "lucide-react";
 import InvoicePanel from "@/components/admin/InvoicePanel";
 import DriverLinkForm from "@/components/DriverLinkForm";
+import { briefPending } from "@/lib/orderRules";
 import { stageIndex } from "@/lib/trackingStages";
 
 const inr = (n) => `₹${(n || 0).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(n || 0) ? 0 : 2, maximumFractionDigits: 2 })}`;
@@ -30,6 +31,8 @@ export const adminNextStep = (o) => {
   const legacy = !o.poAcceptedAt && i > 0;
   if (o.disputeOutcome === "VENDOR_FAULT") return "Dispute closed. The remaining manufacturer payments are cancelled.";
   if (o.disputeFrozen) return "Solve the problem. Payments are on hold until you do.";
+  if (o.currentStage === "dispatched" && o.deliveryIssue?.status) return "The courier reported a delivery problem. Call the courier and the buyer.";
+  if (briefPending(o)) return "Check the buyer's notes and remove any name or logo before the manufacturer sees them.";
   if (!o.assignedManufacturer) return "Set the payment terms, then assign a manufacturer.";
   if (!legacy && !(o.vendorOrderValue > 0)) return "Set the payment terms so the manufacturer can accept.";
   if (!legacy && !o.poAcceptedAt) return "Waiting for the manufacturer to accept the purchase order.";
@@ -41,7 +44,36 @@ export const adminNextStep = (o) => {
   return o.buyerVerifiedAt ? "Successful. The buyer verified the delivery. Pay any amount that is due." : "Delivered. Ask the buyer to check the seal and weight.";
 };
 
-export default function OrderControls({ order, carriers, onPatch, onChanged }) {
+const TABS = [["overview", "Overview"], ["quality", "Quality"], ["shipping", "Shipping"], ["payments", "Payments"], ["history", "Documents & history"]];
+
+/** Carrier has not proved the pickup, so the pickup payment is still locked. */
+const pickupUnproved = (o, tranches) =>
+  !!o.poAcceptedAt && !o.disputeFrozen && !o.pickupProofAt && stageIndex(o.currentStage) >= stageIndex("dispatched") &&
+  tranches.some((t) => t.trancheNumber === 2 && t.percentage > 0 && t.releaseStatus === "LOCKED");
+
+/** Tabs where the admin has something to do, most urgent first. */
+const tabsToDo = (o, tranches) => {
+  const i = stageIndex(o.currentStage || "order_received");
+  const legacy = !o.poAcceptedAt && i > 0;
+  const due = tranches ? tranches.some((t) => t.releaseStatus === "ELIGIBLE" && t.amount > 0) : o.payoutDue;
+  return [
+    o.disputeFrozen && o.disputeOutcome !== "VENDOR_FAULT" && "quality",
+    briefPending(o) && "overview",
+    !legacy && !o.poAcceptedAt && !(o.vendorOrderValue > 0) && "payments",
+    !o.assignedManufacturer && i < stageIndex("dispatched") && "overview",
+    o.qcReview?.status === "PENDING" && i < stageIndex("dispatched") && "quality",
+    ((o.currentStage === "packed" && canDispatch(o)) || (o.currentStage === "dispatched" && o.deliveryIssue?.status)) && "shipping",
+    !o.disputeFrozen && (due || pickupUnproved(o, tranches || [])) && "payments",
+    o.poAcceptedAt && !o.invoiceNumber && i >= stageIndex("packed") && "payments",
+    o.poAcceptedAt && o.currentStage === "delivered" && !o.buyerVerifiedAt && !o.disputeFrozen && "overview",
+  ].filter(Boolean);
+};
+
+/** One order, split into tabs. Hidden tabs stay mounted so half-filled forms are kept. */
+export default function OrderControls({ order, carriers, onPatch, onChanged, overview, route, shipping, history }) {
+  // Opens where the work is, then stays where the admin puts it.
+  const [tab, setTab] = useState(() => tabsToDo(order)[0] || "overview");
+  const uid = useId();
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -83,24 +115,78 @@ export default function OrderControls({ order, carriers, onPatch, onChanged }) {
   };
   const escrow = (payload) => act("/api/admin/escrow", payload);
   const frozen = order.disputeFrozen && order.disputeOutcome !== "VENDOR_FAULT";
+  const todo = tabsToDo(order, data?.tranches);
+  const loading = !data && !error && <Loader2 className="animate-spin text-[#4A6741]" size={20} />;
+  const panel = (key, className = "space-y-5") => ({ role: "tabpanel", id: `${uid}-${key}`, "aria-labelledby": `${uid}-tab-${key}`, hidden: tab !== key, className: tab === key ? className : "" });
+  const onKey = (e) => {
+    const at = TABS.findIndex(([k]) => k === tab);
+    const to = { ArrowRight: (at + 1) % TABS.length, ArrowLeft: (at + TABS.length - 1) % TABS.length, Home: 0, End: TABS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    setTab(TABS[to][0]);
+    e.currentTarget.children[to].focus();
+  };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 mt-4">
       {notice && <p role="status" className="text-sm p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800">{notice}</p>}
       {error && <p role="alert" className="text-sm p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">{error}</p>}
-      {data && <OrderResult order={order} tranches={data.tranches} />}
-      {frozen && <Dispute order={order} busy={busy} onResolve={(p) => escrow({ action: "resolve", ...p })} />}
-      {!data ? (
-        !error && <Loader2 className="animate-spin text-[#4A6741]" size={20} />
-      ) : (
-        <>
-          <Evidence key={order.qcReview?.status} order={order} evidence={data.evidence} busy={busy} onDecide={(p) => act("/api/admin/qc", p)} />
-          <Payments key={`${order.totalOrderValue}-${order.gstRatePct}`} order={order} tranches={data.tranches} busy={busy} escrow={escrow} />
-        </>
+      {order.currentStage === "dispatched" && order.deliveryIssue?.status && !order.disputeFrozen && (
+        <section className="p-4 rounded-xl border border-rose-300 bg-rose-50 space-y-3 text-sm">
+          <p className="font-semibold text-rose-900 flex gap-2"><AlertTriangle size={18} className="shrink-0" /> Courier reported: {order.deliveryIssue.status}</p>
+          <p>{order.deliveryIssue.place} · {fmt(order.deliveryIssue.at)}. If the goods are coming back, use “Report a problem and hold payments” at the bottom of this page.</p>
+          <button type="button" onClick={() => onPatch(order._id, { clearDeliveryIssue: true }, "Delivery problem closed")} className={light}>Solved, delivery continues</button>
+        </section>
       )}
-      <InvoicePanel key={order._id} order={order} onChanged={onChanged} />
-      <Logistics order={order} carriers={carriers} onPatch={onPatch} />
-      <Documents order={order} />
+      {frozen && <Dispute order={order} busy={busy} onResolve={(p) => escrow({ action: "resolve", ...p })} />}
+
+      <div role="tablist" aria-label="Order sections" onKeyDown={onKey} className="flex overflow-x-auto border-b border-[#E8DDD0]">
+        {TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`${uid}-tab-${key}`}
+            aria-controls={`${uid}-${key}`}
+            aria-selected={tab === key}
+            tabIndex={tab === key ? 0 : -1}
+            onClick={() => setTab(key)}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-4 min-h-11 text-sm font-semibold whitespace-nowrap border-b-2 ${tab === key ? "border-[#4A6741] text-[#4A6741]" : "border-transparent text-[#6B6560] hover:text-[#1C1C1A]"}`}
+          >
+            {label}
+            {todo.includes(key) && <span className="w-2 h-2 rounded-full bg-[#B4531A]"><span className="sr-only">needs action</span></span>}
+          </button>
+        ))}
+      </div>
+
+      <div {...panel("overview", "grid grid-cols-1 lg:grid-cols-2 gap-5 items-start")}>
+        <div className="space-y-5 min-w-0">{overview}</div>
+        <div className="space-y-5 min-w-0">
+          {loading}
+          {data && <OrderResult order={order} tranches={data.tranches} />}
+          {(order.additionalInfo || order.customizationFileUrl) && stageIndex(order.currentStage || "order_received") < stageIndex("packed") && <Brief key={order.vendorBrief?.reviewedAt || "new"} order={order} onPatch={onPatch} />}
+        </div>
+      </div>
+      <div {...panel("quality")}>
+        {loading}
+        {data && <Evidence key={order.qcReview?.status} order={order} evidence={data.evidence} busy={busy} onDecide={(p) => act("/api/admin/qc", p)} />}
+      </div>
+      <div {...panel("shipping", "grid grid-cols-1 lg:grid-cols-2 gap-5 items-start")}>
+        <div className="space-y-5 min-w-0">{shipping}<Logistics order={order} carriers={carriers} onPatch={onPatch} /></div>
+        <div className="min-w-0">{route}</div>
+      </div>
+      <div {...panel("payments", "grid grid-cols-1 lg:grid-cols-2 gap-5 items-start")}>
+        <div className="min-w-0">
+          {loading}
+          {data && <Payments key={`${order.totalOrderValue}-${order.gstRatePct}`} order={order} tranches={data.tranches} busy={busy} escrow={escrow} />}
+        </div>
+        <div className="min-w-0"><InvoicePanel key={order._id} order={order} onChanged={onChanged} /></div>
+      </div>
+      <div {...panel("history")}>
+        <Documents order={order} />
+        {history}
+      </div>
+
       {!order.disputeFrozen && <Freeze busy={busy} onFreeze={(reason) => escrow({ action: "freeze", reason })} />}
     </div>
   );
@@ -153,7 +239,7 @@ function OrderResult({ order: o, tranches }) {
         o.userId ? (
           <button type="button" onClick={ask} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#1f7a43] text-white text-sm font-semibold"><MessageCircle size={15} /> Ask buyer to verify on WhatsApp</button>
         ) : (
-          <p className="text-sm">This buyer ordered without an account, so they cannot verify online. Call them, then use “Buyer is not verifying?” below after delivery.</p>
+          <p className="text-sm">This buyer ordered without an account, so they cannot verify online. Call them, then use “Buyer is not verifying?” in the Payments tab after delivery.</p>
         )
       )}
     </section>
@@ -174,7 +260,7 @@ function Dispute({ order, busy, onResolve }) {
   return (
     <section className="p-4 rounded-xl border border-rose-300 bg-rose-50 space-y-3 text-sm">
       <p className="font-semibold text-rose-900 flex gap-2"><ShieldAlert size={18} /> {order.disputeReason}</p>
-      <p>Weight at origin <strong>{order.declaredWeightKg ?? "-"} kg</strong>, at delivery <strong>{order.verifiedWeightKg ?? "-"} kg</strong>. Seal issued <strong className="font-mono">{order.sealCode}</strong>. Compare with the evidence below.</p>
+      <p>Weight at origin <strong>{order.declaredWeightKg ?? "-"} kg</strong>, at delivery <strong>{order.verifiedWeightKg ?? "-"} kg</strong>. Seal issued <strong className="font-mono">{order.sealCode}</strong>. Compare with the evidence in the Quality tab.</p>
       {options.map(([v, label, hint]) => (
         <label key={v} className="flex gap-2.5 cursor-pointer">
           <input type="radio" name="outcome" checked={outcome === v} onChange={() => setOutcome(v)} className="mt-1 accent-[#4A6741]" />
@@ -187,11 +273,29 @@ function Dispute({ order, busy, onResolve }) {
   );
 }
 
+/** The admin's copy of the buyer's requirements, without anything that names the buyer. */
+function Brief({ order, onPatch }) {
+  const done = !!order.vendorBrief?.reviewedAt;
+  const [note, setNote] = useState((done ? order.vendorBrief.note : order.additionalInfo) || "");
+  const [fileUrl, setFileUrl] = useState((done ? order.vendorBrief.fileUrl : order.customizationFileUrl) || "");
+  return (
+    <details open={briefPending(order)} className="p-4 bg-[#FAF7F2] border border-[#E8DDD0] rounded-xl text-sm">
+      <summary className="font-semibold cursor-pointer">Requirements the manufacturer sees{done ? " (checked)" : ""}</summary>
+      <form onSubmit={(e) => { e.preventDefault(); onPatch(order._id, { vendorBrief: { note, fileUrl } }, "Requirements saved"); }} className="space-y-3 pt-3">
+        <p className="text-[#6B6560]">Remove the buyer&apos;s name, company, phone, email and address. Open the design file and check it for a name or logo.</p>
+        <label className="block space-y-1"><span>Notes</span><textarea rows={4} maxLength={5000} value={note} onChange={(e) => setNote(e.target.value)} className={field} /></label>
+        <label className="block space-y-1"><span>Design file link (clear it to hide the file)</span><input type="url" maxLength={500} value={fileUrl} onChange={(e) => setFileUrl(e.target.value)} className={field} /></label>
+        <button className={dark}>{done ? "Save changes" : "Checked, share with manufacturer"}</button>
+      </form>
+    </details>
+  );
+}
+
 function Evidence({ order, evidence, busy, onDecide }) {
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState("");
   const pending = order.qcReview?.status === "PENDING" && stageIndex(order.currentStage) < stageIndex("dispatched");
-  if (!evidence.length) return null;
+  if (!evidence.length) return <p className="text-sm text-[#6B6560]">No quality check photos or videos yet. They appear here when the manufacturer records them.</p>;
   return (
     <section className="space-y-3">
       <Title>Quality check photos and videos</Title>
@@ -240,6 +344,8 @@ function Payments({ order, tranches, busy, escrow }) {
   });
   const [refs, setRefs] = useState({});
   const [waive, setWaive] = useState("");
+  const [receipt, setReceipt] = useState("");
+  const needsPickup = pickupUnproved(order, tranches);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const margin = f.totalOrderValue && f.vendorOrderValue ? f.totalOrderValue - f.vendorOrderValue : null;
 
@@ -297,6 +403,14 @@ function Payments({ order, tranches, busy, escrow }) {
       )}
       {tranches.some((t) => t.releaseStatus === "ELIGIBLE") && <p className="text-xs text-[#6B6560]">Pay the manufacturer from your bank first, then record the reference here. This page does not transfer money.</p>}
 
+      {needsPickup && (
+        <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm space-y-2">
+          <p className="text-amber-900">The pickup payment is not due yet because nobody has proved the pickup. A courier scan or handover photo does this automatically. If you have a receipt, record it here.</p>
+          <input value={receipt} onChange={(e) => setReceipt(e.target.value)} placeholder="Courier receipt number, or who collected the goods" aria-label="Pickup proof" className={field} />
+          <button disabled={busy || receipt.trim().length < 4} onClick={() => escrow({ action: "confirm_pickup", reason: receipt })} className={light}>Confirm pickup</button>
+        </div>
+      )}
+
       {locked && order.currentStage === "delivered" && !order.buyerVerifiedAt && !order.disputeFrozen && (
         <details className="text-sm">
           <summary className="font-medium cursor-pointer">Buyer is not verifying?</summary>
@@ -340,7 +454,7 @@ function Documents({ order }) {
     order.dppActivated && ["dpp_label", "Passport QR"],
   ].filter(Boolean);
   return (
-    <details className="rounded-lg border border-[#F0E9DF] px-3 py-2">
+    <details open className="rounded-lg border border-[#F0E9DF] px-3 py-2">
       <summary className="text-sm font-semibold cursor-pointer select-none">Documents to download</summary>
       <div className="flex flex-wrap gap-2 py-3">
         {docs.map(([type, label]) => <a key={type} href={`/api/orders/${order._id}/documents?type=${type}`} target={type === "eway_bill" ? "_blank" : undefined} rel="noopener noreferrer" className={light}>{label}</a>)}

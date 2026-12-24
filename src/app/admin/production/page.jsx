@@ -28,7 +28,9 @@ import {
   Settings2,
   Loader2,
   ExternalLink,
+  Trash2,
 } from "lucide-react";
+import { briefPending, dispatchLate } from "@/lib/orderRules";
 import { STAGE_ORDER, STAGE_INFO, historyTitle, stageIndex } from "@/lib/trackingStages";
 import { COURIERS, findCourier, buildTrackingUrl } from "@/lib/couriers";
 import MasterClockBadge from "@/components/MasterClockBadge";
@@ -42,7 +44,7 @@ import { Chips, FilterBar, Modal, PageHead, periodDates, whatsappUrl } from "@/c
 /* ----------------------------- constants ----------------------------- */
 
 // Lists that need the admin, in the order the work happens.
-const NEEDS = [["disputes", "Problems"], ["overdue", "Late"], ["unassigned", "No manufacturer"], ["terms", "Set payment terms"], ["waiting_accept", "Not accepted yet"], ["qc_review", "Approve quality"], ["invoice_due", "Issue invoice"], ["payout_due", "Pay manufacturer"], ["verify_pending", "Buyer not checked"]];
+const NEEDS = [["disputes", "Problems"], ["delivery_issue", "Delivery failed"], ["overdue", "Late"], ["brief", "Check buyer notes"], ["unassigned", "No manufacturer"], ["terms", "Set payment terms"], ["waiting_accept", "Not accepted yet"], ["qc_review", "Approve quality"], ["invoice_due", "Issue invoice"], ["payout_due", "Pay manufacturer"], ["verify_pending", "Buyer not checked"]];
 const STEPS = [["open", "All running"], ["received", "Approved"], ["in_production", "Being made"], ["ready", "Packed"], ["shipped", "On the way"], ["delivered", "Delivered"], ["success", "Successful"], ["all", "All orders"]];
 const VIEWS = [...NEEDS, ...STEPS].map(([key]) => key).concat("custom_designs");
 const FILTERS = { q: "", maker: "", type: "", period: "", from: "", to: "", sort: "updated" };
@@ -88,9 +90,10 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "nume
 const fmtDateTime = (d) =>
   new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const isOverdue = (o) =>
-  o.targetCompletionDate &&
-  stageIndex(o.currentStage || "order_received") < stageIndex("packed") &&
-  new Date(o.targetCompletionDate).setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0);
+  dispatchLate(o) ||
+  (o.targetCompletionDate &&
+    stageIndex(o.currentStage || "order_received") < stageIndex("packed") &&
+    new Date(o.targetCompletionDate).setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0));
 // Self-registered partners have a company name, invited ones a manufacturer name.
 const vendorName = (m) => m.companyName || m.workshopDetails?.workshopName || `${m.firstName} ${m.lastName}`;
 const isNew = (m) => m.kyc === "approved" && m.approvedAt && Date.now() - new Date(m.approvedAt) < 7 * 86400000;
@@ -194,7 +197,9 @@ function NextAction({ o, manufacturers, open, dispatch, deliver }) {
   const go = (label) => <button onClick={open} className={main}>{label}</button>;
   const wa = (label, phone, text) => <a href={whatsappUrl(phone, text)} target="_blank" rel="noopener noreferrer" className={main}><MessageCircle size={14} /> {label}</a>;
   if (o.disputeFrozen && o.disputeOutcome !== "VENDOR_FAULT") return <button onClick={open} className={`${btnSmall} bg-rose-700 text-white`}>Solve problem</button>;
+  if (stage === "dispatched" && o.deliveryIssue?.status) return <button onClick={open} className={`${btnSmall} bg-rose-700 text-white`}>Delivery problem</button>;
   if (stage === "order_received" && !o.poAcceptedAt) {
+    if (briefPending(o)) return go("Check notes");
     if (!(o.vendorOrderValue > 0)) return go("Set terms");
     if (!o.assignedManufacturer) return go("Assign");
     const m = manufacturers.find((x) => x._id === o.assignedManufacturer._id);
@@ -338,7 +343,7 @@ function ProductionBoard() {
       if (res.ok && data.success) {
         setOrders((prev) => prev.map((o) => (o._id === quoteId ? data.order : o)));
         setPinned((p) => (p?._id === quoteId ? data.order : p));
-        showToast(successMsg + (data.notified ? " · customer emailed" : ""));
+        showToast(successMsg + (data.notified ? " · customer emailed" : "") + (data.emailFailed?.length ? `. The email to ${data.emailFailed.join(" and ")} was not sent, so please tell them directly.` : ""));
         loadData(false); // refresh counts
         return true;
       }
@@ -424,6 +429,25 @@ function ProductionBoard() {
       setBusy("");
     }
   };
+
+  const removeRecord = async (id, url, ask, done) => {
+    if (!window.confirm(ask)) return;
+    setBusy(id);
+    try {
+      const res = await fetch(url, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return showToast(data.message || "Could not delete", "error");
+      showToast(done);
+      if (openId) closeDrawer();
+      else loadData(false);
+    } catch {
+      showToast("Network error", "error");
+    } finally {
+      setBusy("");
+    }
+  };
+  const deleteOrder = (o) => removeRecord(o._id, `/api/admin/orders?id=${o._id}`, `Delete order ${o.trackingCode}? This cannot be undone. The buyer will no longer see it.`, "Order deleted");
+  const deleteManufacturer = (m) => removeRecord(m._id, `/api/admin/customers/${m._id}`, `Delete ${vendorName(m)} (${m.email})? Their KYC documents are deleted too. This cannot be undone.`, "Manufacturer deleted");
 
   const whatsappHref = (r) => {
     const text = `Hello ${r.name}, your KrisluxECO Artisan Manufacturer account is ready. Set your password here (valid 48 hours): ${r.inviteUrl}`;
@@ -692,6 +716,9 @@ function ProductionBoard() {
                                 <Ban size={13} /> Block
                               </button>
                             )}
+                            <button disabled={rowBusy} onClick={() => deleteManufacturer(m)} aria-label={`Delete ${vendorName(m)}`} title="Delete" className={`${btnSmall} border border-rose-200 bg-white text-rose-600 hover:bg-rose-50`}>
+                              <Trash2 size={13} />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -720,6 +747,7 @@ function ProductionBoard() {
           onPatch={patchOrder}
           onDelivered={markDelivered}
           onDispatch={openDispatch}
+          onDelete={deleteOrder}
         />
       )}
 
@@ -963,7 +991,7 @@ function DispatchModal({ order, busy, onClose, onPatch }) {
 
 /* ------------------------- One order, full page ------------------------ */
 
-function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, onPatch, onDelivered, onDispatch }) {
+function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, onPatch, onDelivered, onDispatch, onDelete }) {
   const stage = order.currentStage || "order_received";
   const sIdx = stageIndex(stage);
   const dispatched = sIdx >= stageIndex("dispatched");
@@ -1003,6 +1031,11 @@ function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, o
             <Link href={`/track?code=${encodeURIComponent(order.trackingCode)}`} target="_blank" className={`${btnSmall} border border-[#E8DDD0] bg-white hover:bg-[#FAF7F2]`}>
               <Eye size={14} /> <span className="hidden sm:inline">Customer view</span>
             </Link>
+            {stage === "order_received" && !order.poAcceptedAt && !order.invoiceNumber && (
+              <button disabled={busy} onClick={() => onDelete(order)} className={`${btnSmall} border border-rose-200 bg-white text-rose-700 hover:bg-rose-50`}>
+                <Trash2 size={14} /> Delete
+              </button>
+            )}
           </div>
         </header>
 
@@ -1010,8 +1043,13 @@ function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, o
           <NextStepBanner order={order} />
           <div className="mt-3"><StageBar stage={stage} /></div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4">
-            <div className="space-y-5 min-w-0">
+          <OrderControls
+            order={order}
+            carriers={carriers}
+            onPatch={onPatch}
+            onChanged={onChanged}
+            overview={
+              <>
               <div className="grid sm:grid-cols-2 gap-5">
               <Section title="Customer">
                 <div className="text-sm space-y-0.5">
@@ -1033,10 +1071,11 @@ function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, o
                         <span className="font-medium">{i.productName}</span>
                         <span className="font-semibold shrink-0">{i.quantity} pcs</span>
                       </div>
-                      {(i.category || i.material || i.prepDayRange) && (
+                      {(i.category || i.material || i.dimensions || i.prepDayRange) && (
                         <div className="flex flex-wrap gap-1.5 text-[11px] text-[#6B6560]">
                           {i.category && <span className="bg-[#FAF7F2] px-2 py-0.5 rounded border border-[#E8DDD0]">{i.category}</span>}
                           {i.material && <span className="bg-[#FAF7F2] px-2 py-0.5 rounded border border-[#E8DDD0]">{i.material}</span>}
+                          {i.dimensions && <span className="bg-[#FAF7F2] px-2 py-0.5 rounded border border-[#E8DDD0]">Size: {i.dimensions}</span>}
                           {i.prepDayRange && <span className="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200 font-medium">{i.prepDayRange}</span>}
                         </div>
                       )}
@@ -1080,9 +1119,10 @@ function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, o
                   </label>
                 </div>
               </Section>
-
-              <RegionalTrackingMap geoEvents={order.geoEvents} />
-
+              </>
+            }
+            route={<RegionalTrackingMap geoEvents={order.geoEvents} />}
+            shipping={
               <Section title="Shipping">
                 {c.trackingNumber ? (
                   <div className="rounded-lg border border-[#E8DDD0] p-3 text-sm space-y-1">
@@ -1113,7 +1153,9 @@ function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, o
                   )}
                 </div>
               </Section>
-
+            }
+            history={
+              <>
               <details open className="rounded-lg border border-[#F0E9DF] px-3 py-2">
                 <summary className="text-sm font-semibold cursor-pointer select-none">History ({history.length})</summary>
                 <ol className="mt-3 relative border-l border-[#E8DDD0] ml-1.5 space-y-3">
@@ -1154,13 +1196,9 @@ function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, o
                   )}
                 </div>
               </details>
-            </div>
-
-            <div className="space-y-5">
-              <OrderControls order={order} carriers={carriers} onPatch={onPatch} onChanged={onChanged} />
-
-            </div>
-          </div>
+              </>
+            }
+          />
         </div>
       </section>
     </div>

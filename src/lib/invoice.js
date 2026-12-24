@@ -1,3 +1,4 @@
+import { buyerCompany } from "@/lib/orderRules";
 // Invoice maths and rules, shared by the admin form (live total) and the server (enforcement).
 import { isValidGstin } from "@/lib/kycValidation";
 
@@ -72,7 +73,7 @@ export function invoiceDraft(order, { buyer, seller } = {}) {
   return {
     lines: lines.map(({ description, hsn, quantity, unit, rate, gstRate }) => ({ description, hsn: hsn || "", quantity, unit: unit || "", rate: rate ?? null, gstRate: gstRate ?? null })),
     buyer: {
-      name: saved?.buyer?.name ?? (c.companyName || buyer?.companyName || c.contactPerson || ""),
+      name: saved?.buyer?.name ?? (buyerCompany(c) || buyer?.companyName || c.contactPerson || ""),
       contact: saved?.buyer?.contact ?? [c.contactPerson, c.phone].filter(Boolean).join(", "),
       gstin,
       address: saved?.buyer?.address ?? (c.address || buyer?.kycDocs?.address || ""),

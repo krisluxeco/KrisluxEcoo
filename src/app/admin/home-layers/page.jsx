@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import { api, useToast } from "@/components/admin/ui";
 import { Layers, Plus, Trash2, Edit3, Check, Loader2, Search, X } from "lucide-react";
 
 const EMPTY_FORM = {
@@ -22,6 +23,7 @@ export default function AdminHomeLayersPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [productSearch, setProductSearch] = useState("");
   const [saving, setSaving] = useState(false);
+  const [toast, say] = useToast();
 
   const loadData = async () => {
     try {
@@ -101,7 +103,7 @@ export default function AdminHomeLayersPage() {
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      alert(err.message);
+      say(err.message, true);
     } finally {
       setSaving(false);
     }
@@ -109,17 +111,22 @@ export default function AdminHomeLayersPage() {
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this Home page layer?")) return;
-    await fetch(`/api/admin/home-layers?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    await loadData();
+    try {
+      await api(`/api/admin/home-layers?id=${encodeURIComponent(id)}`, "DELETE");
+      say("Layer deleted");
+      await loadData();
+    } catch (err) {
+      say(err.message, true);
+    }
   };
 
   const toggleActive = async (layer) => {
-    await fetch("/api/admin/home-layers", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ _id: layer._id, active: !layer.active }),
-    });
-    await loadData();
+    try {
+      await api("/api/admin/home-layers", "PUT", { _id: layer._id, active: !layer.active });
+      await loadData();
+    } catch (err) {
+      say(err.message, true);
+    }
   };
 
   const filteredProducts = products.filter((p) => {
@@ -138,6 +145,7 @@ export default function AdminHomeLayersPage() {
 
   return (
     <div className="space-y-3">
+      {toast}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1

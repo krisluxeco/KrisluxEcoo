@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FileText, Link2, Loader2, MessageCircle, RefreshCw } from "lucide-react";
+import { FileText, Link2, Loader2, MessageCircle, RefreshCw, Trash2 } from "lucide-react";
 import { Chips, DataTable, FilterBar, Modal, PageHead, Pager, api, btn, fmtDay, hasText, inPeriod, input, pageOf, td, useToast, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
 import InviteResult from "@/components/admin/InviteResult";
 import { APPLICATION_LABELS, APPLICATION_STATUSES, NEXT_STATUSES, NOTE_REQUIRED, PARTNER_TYPES } from "@/lib/partnerApplication";
@@ -35,6 +35,18 @@ export default function AdminApplications() {
     Promise.resolve().then(load);
   }, [load]);
 
+  const remove = async (a) => {
+    if (!window.confirm(`Delete the application from ${a.organisationName}? Its catalogue file is deleted too. This cannot be undone.`)) return;
+    try {
+      await api(`/api/admin/applications?id=${a._id}`, "DELETE");
+      setOpenId(null);
+      setItems((prev) => prev.filter((x) => x._id !== a._id));
+      say("Application deleted");
+    } catch (e) {
+      say(e.message, true);
+    }
+  };
+
   const all = (items || []).filter((a) => hasText(f.q, a.reference, a.organisationName, a.contactPerson, a.email, a.mobile, a.district, a.state, ...a.fibres) && (!f.type || a.partnerType === f.type) && inPeriod(a.createdAt, f));
   const rows = all.filter((a) => !f.status || a.status === f.status);
   if (f.sort === "oldest") rows.reverse();
@@ -60,7 +72,7 @@ export default function AdminApplications() {
             <td className={td}><p>{a.fibres.join(", ")}</p><p className="text-xs text-[#6B6560]">{a.monthlyCapacity.toLocaleString("en-IN")} units a month</p></td>
             <td className={td}><Badge status={a.status} /></td>
             <td className={`${td} whitespace-nowrap`}>{fmtDay(a.createdAt)}</td>
-            <td className={td}><div className="flex justify-end"><button onClick={() => setOpenId(a._id)} className={["applied", "passed"].includes(a.status) ? btn.act : btn.small}>{a.status === "applied" ? "Review" : a.status === "passed" ? "Send KYC invite" : "Open"}</button></div></td>
+            <td className={td}><div className="flex justify-end gap-1.5"><button onClick={() => setOpenId(a._id)} className={["applied", "passed"].includes(a.status) ? btn.act : btn.small}>{a.status === "applied" ? "Review" : a.status === "passed" ? "Send KYC invite" : "Open"}</button><a href={whatsappUrl(a.mobile, `Hello ${a.contactPerson}, this is KrisluxECO about your application ${a.reference}.`)} target="_blank" rel="noopener noreferrer" className={btn.small} aria-label={`WhatsApp ${a.organisationName}`} title="WhatsApp"><MessageCircle size={14} className="text-[#1f7a43]" /></a>{!["invited", "approved"].includes(a.status) && <button onClick={() => remove(a)} className={btn.danger} aria-label={`Delete ${a.organisationName}`} title="Delete"><Trash2 size={14} /></button>}</div></td>
           </tr>
         ))}
       </DataTable>

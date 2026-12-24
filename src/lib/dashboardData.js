@@ -8,6 +8,7 @@ import CustomDesign from "@/models/customDesign.model";
 import Review from "@/models/review.model";
 import { Catalog } from "@/models/catalog.model";
 import { PRODUCTION_STATUSES, STAGE_ORDER, STAGE_INFO, stageIndex } from "@/lib/trackingStages";
+import { dispatchLate } from "@/lib/orderRules";
 import { LOCATIONS } from "@/content/locations";
 
 void Product;
@@ -381,7 +382,7 @@ export async function getDashboardData(params) {
     status: { $in: PRODUCTION_STATUSES },
     currentStage: { $nin: ["delivered"] },
   })
-    .select("currentStage targetCompletionDate assignedManufacturer")
+    .select("currentStage targetCompletionDate slaDispatchDeadline assignedManufacturer")
     .populate("assignedManufacturer", "workshopDetails companyName firstName lastName")
     .lean();
   const todayStart = istMidnight(new Date());
@@ -391,9 +392,10 @@ export async function getDashboardData(params) {
   }));
   const overdue = openOrders.filter(
     (o) =>
-      o.targetCompletionDate &&
-      stageIndex(o.currentStage || "order_received") < stageIndex("packed") &&
-      new Date(o.targetCompletionDate) < todayStart
+      dispatchLate(o) ||
+      (o.targetCompletionDate &&
+        stageIndex(o.currentStage || "order_received") < stageIndex("packed") &&
+        new Date(o.targetCompletionDate) < todayStart)
   ).length;
 
   // Lead time & on-time rate for orders that finished production in this period

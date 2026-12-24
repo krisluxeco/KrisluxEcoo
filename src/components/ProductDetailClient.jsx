@@ -120,6 +120,7 @@ export default function ProductDetailClient({ product, similarProducts = [], isL
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewSent, setReviewSent] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState("");
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "" });
 
   const handleReviewSubmit = async (e) => {
@@ -129,6 +130,7 @@ export default function ProductDetailClient({ product, similarProducts = [], isL
       return;
     }
     setSubmittingReview(true);
+    setReviewError("");
     try {
       const res = await fetch("/api/reviews", {
         method: "POST",
@@ -146,11 +148,11 @@ export default function ProductDetailClient({ product, similarProducts = [], isL
         setReviewForm({ rating: 5, comment: "" });
       } else {
         const data = await res.json();
-        alert(data.error || "Failed to submit review");
+        setReviewError(data.error || "Your review was not saved. Please try again.");
       }
     } catch (err) {
       console.error(err);
-      alert("Something went wrong");
+      setReviewError("Your review was not saved. Check your connection and try again.");
     } finally {
       setSubmittingReview(false);
     }
@@ -1007,6 +1009,7 @@ _Sent via KrisluxECO B2B Portal_`;
                   />
                 </div>
 
+                {reviewError && <p role="alert" className="mb-4 text-sm text-rose-700">{reviewError}</p>}
                 <button
                   type="submit"
                   disabled={submittingReview}

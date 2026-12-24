@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 
 const customDesignSchema = new mongoose.Schema(
   {
+    // Set only when the request was sent while signed in.
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true },
     phone: { type: String, trim: true, default: "" },

@@ -5,12 +5,7 @@ import Quote from "@/models/quote.model";
 import { auth } from "@/auth";
 import { STAGE_INFO } from "@/lib/trackingStages";
 
-const parseQtyNumber = (qtyStr) => {
-  if (!qtyStr || typeof qtyStr !== "string") return 1;
-  const match = qtyStr.match(/\d+/);
-  return match ? Math.max(1, parseInt(match[0], 10)) : 1;
-};
-
+// POST { quantity }. Buyers pick a range such as "25 – 100 Units", so the admin confirms the exact number.
 export async function POST(req, { params }) {
   try {
     const session = await auth();
@@ -37,14 +32,18 @@ export async function POST(req, { params }) {
       }
     }
 
-    const trackingCode = await Quote.generateUniqueCode();
+    const quantity = Number((await req.json().catch(() => ({}))).quantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000000) {
+      return NextResponse.json({ error: "Enter the exact number of pieces." }, { status: 400 });
+    }
+
     const targetDays = customReq.maxPrepDays || customReq.minPrepDays || 14;
     const targetCompletionDate = new Date(Date.now() + targetDays * 24 * 60 * 60 * 1000);
 
-    const productLabel = customReq.productName || customReq.category || "Bespoke Custom Commission";
+    const productLabel = customReq.productName || customReq.category || "Custom product";
     const quote = await Quote.create({
+      userId: customReq.userId || undefined,
       customerDetails: {
-        companyName: "Bespoke Custom Commission",
         contactPerson: customReq.name,
         email: customReq.email,
         phone: customReq.phone || "Not provided",
@@ -54,8 +53,9 @@ export async function POST(req, { params }) {
           productName: productLabel,
           category: customReq.category || "",
           material: customReq.material || "",
+          dimensions: customReq.dimensions || "",
           prepDayRange: customReq.prepDayRange || "",
-          quantity: parseQtyNumber(customReq.quantity),
+          quantity,
         },
       ],
       additionalInfo: customReq.description,
@@ -63,7 +63,6 @@ export async function POST(req, { params }) {
       status: "Approved",
       source: "custom_design",
       customDesignId: customReq._id,
-      trackingCode,
       targetCompletionDate,
       currentStage: "order_received",
       stageHistory: [

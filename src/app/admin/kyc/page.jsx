@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MessageCircle, RefreshCw, Send, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MessageCircle, RefreshCw, Send, Trash2, X } from "lucide-react";
 import { Chips, DataTable, FilterBar, Modal, PageHead, Pager, api, btn, input, hasText, inPeriod, pageOf, td, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
 import InviteResult from "@/components/admin/InviteResult";
 import { DOC_KINDS } from "@/lib/kycValidation";
@@ -48,6 +48,19 @@ export default function AdminKycPage() {
     Promise.resolve().then(load);
   }, [load]);
 
+  const remove = async (u) => {
+    if (!window.confirm(`Delete the account of ${nameOf(u)} (${u.email})? Their KYC documents are deleted too. This cannot be undone.`)) return;
+    setNotice("");
+    setError("");
+    try {
+      await api(`/api/admin/customers/${u._id}`, "DELETE");
+      setUsers((prev) => prev.filter((x) => x._id !== u._id));
+      setNotice(`${nameOf(u)} deleted.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const found = (users || []).filter(
     (u) => hasText(f.q, nameOf(u), u.firstName, u.lastName, u.email, u.mobile, u.maskedCode, u.kycDocs?.gstin) && (!f.role || u.role === f.role) && inPeriod(u.kycDocs?.submittedAt || u.createdAt, f)
   );
@@ -87,6 +100,7 @@ export default function AdminKycPage() {
                 {u.invited && u.role === "3pl" && <button onClick={() => setInviting(u)} className={btn.small}><Send size={14} /> Send invite again</button>}
                 {u.mobile && !u.invited && <a href={whatsappUrl(u.mobile, u.state === "approved" ? `Hello ${u.firstName}, this is KrisluxECO.` : `Hello ${u.firstName}, please complete your KrisluxECO business KYC here: ${window.location.origin}/onboarding/kyc`)} target="_blank" rel="noopener noreferrer" className={btn.small}><MessageCircle size={14} className="text-[#1f7a43]" /> {["rejected", "not_submitted"].includes(u.state) ? "Remind" : "WhatsApp"}</a>}
                 <button onClick={() => { setOpenId(u._id); setNotice(""); }} className={u.state === "review" ? btn.act : btn.small}>{u.state === "review" ? "Review and approve" : "View"}</button>
+                <button onClick={() => remove(u)} className={btn.danger} aria-label={`Delete ${nameOf(u)}`} title="Delete"><Trash2 size={14} /></button>
               </div>
             </td>
           </tr>

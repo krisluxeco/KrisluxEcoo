@@ -49,7 +49,22 @@ export const filterForView = (view, payoutOrderIds = []) => {
     case "payout_due":
       return { _id: { $in: payoutOrderIds }, disputeFrozen: { $ne: true } };
     case "overdue":
-      return { targetCompletionDate: { $lt: startOfToday() }, currentStage: { $in: beforePacked } };
+      return {
+        $or: [
+          { targetCompletionDate: { $lt: startOfToday() }, currentStage: { $in: beforePacked } },
+          { slaDispatchDeadline: { $lt: new Date() }, currentStage: { $nin: ["dispatched", "delivered"] } },
+        ],
+      };
+    case "delivery_issue":
+      return { "deliveryIssue.status": { $nin: [null, ""] }, currentStage: "dispatched", disputeFrozen: { $ne: true } };
+    // Same rule as briefPending in orderRules.js
+    case "brief":
+      return {
+        currentStage: { $in: NOT_STARTED },
+        poAcceptedAt: null,
+        "vendorBrief.reviewedAt": null,
+        $or: [{ additionalInfo: { $nin: [null, ""] } }, { customizationFileUrl: { $nin: [null, ""] } }],
+      };
     case "open":
       return { currentStage: { $ne: "delivered" } };
     case "custom_designs":
@@ -61,5 +76,5 @@ export const filterForView = (view, payoutOrderIds = []) => {
 
 export const ORDER_VIEWS = [
   "open", "custom_designs", "all", "received", "unassigned", "terms", "waiting_accept", "in_production", "ready", "shipped",
-  "delivered", "overdue", "qc_review", "disputes", "payout_due", "invoice_due", "verify_pending", "success",
+  "delivered", "overdue", "qc_review", "disputes", "payout_due", "invoice_due", "verify_pending", "success", "delivery_issue", "brief",
 ];

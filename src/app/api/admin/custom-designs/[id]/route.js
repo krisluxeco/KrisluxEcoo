@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import connectDb from "@/lib/db";
 import CustomDesign from "@/models/customDesign.model";
+import Quote from "@/models/quote.model";
+import mongoose from "mongoose";
 import { auth } from "@/auth";
+import { requireAdmin } from "@/lib/adminAuth";
+import { fail, handleError } from "@/lib/apiError";
 
 export async function PUT(req, { params }) {
   try {
@@ -38,5 +42,21 @@ export async function PUT(req, { params }) {
       { error: "Failed to update status." },
       { status: 500 }
     );
+  }
+}
+
+export async function DELETE(req, { params }) {
+  try {
+    const denied = await requireAdmin();
+    if (denied) return denied;
+    const { id } = await params;
+    if (!mongoose.isValidObjectId(id)) return fail("Request not found.", 404);
+    await connectDb();
+    if (await Quote.exists({ customDesignId: id })) return fail("This request was moved to orders. Delete that order first.", 409);
+    const gone = await CustomDesign.findByIdAndDelete(id);
+    if (!gone) return fail("Request not found.", 404);
+    return NextResponse.json({ message: "Request deleted" });
+  } catch (error) {
+    return handleError(error, "Custom design delete");
   }
 }

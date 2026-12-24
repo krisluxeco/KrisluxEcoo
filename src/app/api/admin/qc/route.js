@@ -48,9 +48,10 @@ export async function PATCH(req) {
     await syncEscrow(order);
 
     const vendor = order.assignedManufacturer && (await User.findById(order.assignedManufacturer).select("email").lean());
+    let sent = false;
     if (vendor?.email) {
       const title = decision === "APPROVED" ? `QC approved: ${order.manufacturerPoCode}` : `QC needs a new capture: ${order.manufacturerPoCode}`;
-      await sendMail({
+      ({ sent } = await sendMail({
         to: vendor.email,
         subject: title,
         html: simpleEmail({
@@ -59,9 +60,9 @@ export async function PATCH(req) {
           href: `${getSiteUrl(req)}/manufacturer`,
           label: "OPEN PORTAL",
         }),
-      });
+      }));
     }
-    return NextResponse.json({ message: decision === "APPROVED" ? "QC approved" : "Sent back to the manufacturer" });
+    return NextResponse.json({ message: `${decision === "APPROVED" ? "QC approved" : "Sent back to the manufacturer"}${sent ? "" : ". The email was not sent, so please tell the manufacturer directly."}` });
   } catch (error) {
     return handleError(error, "QC review");
   }

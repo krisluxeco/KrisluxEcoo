@@ -12,6 +12,7 @@ const quoteItemSchema = new mongoose.Schema(
     productName: { type: String, required: true },
     category: { type: String, trim: true, default: "" },
     material: { type: String, trim: true, default: "" },
+    dimensions: { type: String, trim: true, default: "" },
     prepDayRange: { type: String, trim: true, default: "" },
     quantity: { type: Number, required: true, min: 1 },
     targetBudget: { type: Number },
@@ -110,6 +111,21 @@ const quoteSchema = new mongoose.Schema(
       reviewedAt: { type: Date, default: null },
     },
     pickedUpAt: { type: Date, default: null },
+    // First proof that a carrier has the goods: a scan, a handover photo or an admin-recorded receipt.
+    pickupProofAt: { type: Date, default: null },
+    // Last return or failed delivery reported by the courier. Empty = none open.
+    deliveryIssue: {
+      status: { type: String, default: "" },
+      place: { type: String, default: "" },
+      at: { type: Date, default: null },
+    },
+    // The buyer's requirements after an admin removed names and logos. The manufacturer sees only this.
+    vendorBrief: {
+      note: { type: String, default: "" },
+      fileUrl: { type: String, default: "" },
+      reviewedAt: { type: Date, default: null },
+    },
+    lateAlertedAt: { type: Date, default: null },
     deliveredAt: { type: Date, default: null },
     buyerVerifiedAt: { type: Date, default: null },
     // Reason given when an admin accepted the delivery instead of the buyer.
@@ -324,7 +340,7 @@ quoteSchema.statics.ensureOrderCodes = async function (orders) {
 };
 
 // In dev, hot reload keeps an old compiled model around — rebuild it if the schema changed.
-if (mongoose.models.Quote && !mongoose.models.Quote.schema.path("invoiceNumber")) {
+if (mongoose.models.Quote && !mongoose.models.Quote.schema.path("items")?.schema?.path("dimensions")) {
   delete mongoose.models.Quote;
 }
 

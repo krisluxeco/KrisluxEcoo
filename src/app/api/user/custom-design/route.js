@@ -14,7 +14,7 @@ export async function GET(req) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const requests = await CustomDesign.find({ email: session.user.email }).sort({ createdAt: -1 }).lean();
+    const requests = await CustomDesign.find({ $or: [{ userId: session.user.id }, { email: session.user.email }] }).sort({ createdAt: -1 }).lean();
     return NextResponse.json({ requests }, { status: 200 });
   } catch (error) {
     console.error("Error fetching user custom designs:", error);
@@ -28,6 +28,7 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     await connectDb();
+    const session = await auth();
     const formData = await req.formData();
     
     const name = formData.get("name");
@@ -55,18 +56,15 @@ export async function POST(req) {
 
     let imageUrl = "";
     if (imageFile && imageFile.size > 0) {
-      console.log("Image file found, uploading to cloudinary...");
       try {
         imageUrl = await uploadOnCloudinary(imageFile);
-        console.log("Cloudinary upload successful, URL:", imageUrl);
       } catch (uploadError) {
         console.error("Cloudinary upload failed:", uploadError);
       }
-    } else {
-      console.log("No image file provided or size is 0");
     }
 
     const newRequest = await CustomDesign.create({
+      userId: session?.user?.id || null,
       name,
       email,
       phone,
@@ -83,7 +81,7 @@ export async function POST(req) {
     });
 
     return NextResponse.json(
-      { message: "Custom design request submitted successfully!", data: newRequest },
+      { message: "Custom design request submitted successfully!", data: newRequest, imageFailed: !!(imageFile?.size > 0 && !imageUrl) },
       { status: 201 }
     );
   } catch (error) {

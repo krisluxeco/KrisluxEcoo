@@ -3,6 +3,7 @@ import User from "@/models/user.model";
 import DriverOtpLink from "@/models/driverOtpLink.model";
 import { STAGE_INFO, historyTitle, stageIndex } from "@/lib/trackingStages";
 import { syncEscrow, freezeOrderEscrow, checkWeightVariance } from "@/lib/escrowEngine";
+import { briefPending, vendorRequirements } from "@/lib/orderRules";
 import { hubByName, hubForCoords, parseCoords, nearPlace } from "@/lib/hubs";
 import { sendMail, getSiteUrl, orderStageEmail, escapeHtml, simpleEmail } from "@/lib/mailer";
 
@@ -92,7 +93,7 @@ export async function recordTransit({ order, action, lat, lng, hubName, note, so
     // The pickup point is the workshop: buyers must never see it.
     internal: action === "pickup",
   };
-  const set = {};
+  const set = order.pickupProofAt ? {} : { pickupProofAt: now };
   let entry;
 
   if (action === "pickup") {
@@ -118,17 +119,48 @@ export async function recordTransit({ order, action, lat, lng, hubName, note, so
 
   const updated = await Quote.findOneAndUpdate(
     { _id: order._id, currentStage: current },
-    { ...(Object.keys(set).length ? { $set: set } : {}), $push: { geoEvents: event, stageHistory: { ...entry, actor: "logistics", updatedAt: now } } },
+    { $set: set, $push: { geoEvents: event, stageHistory: { ...entry, actor: "logistics", updatedAt: now } } },
     { returnDocument: "after" }
   );
   if (!updated) throw new RuleError("This shipment was just updated by someone else. Please refresh.");
 
+  await syncEscrow(updated);
   if (action !== "transit") {
-    await syncEscrow(updated);
     if (action === "mark_delivered") await revokeDriverLinks(updated._id, "Shipment delivered");
     await notifyCustomer(updated, stageOf(updated), req);
   }
   return updated;
+}
+
+/** A handover photo proves the carrier has the goods. */
+export async function recordHandoverProof(orderId) {
+  const updated = await Quote.findOneAndUpdate({ _id: orderId, pickupProofAt: null }, { $set: { pickupProofAt: new Date() } }, { returnDocument: "after" });
+  if (updated) await syncEscrow(updated);
+}
+
+/** A courier reported a return, loss or failed delivery. Returns false when this was already recorded. */
+export async function recordDeliveryIssue({ order, status, place, req }) {
+  const now = new Date();
+  const updated = await Quote.findOneAndUpdate(
+    { _id: order._id, currentStage: "dispatched", "deliveryIssue.status": { $ne: status } },
+    {
+      $set: { deliveryIssue: { status, place, at: now }, ...(order.pickupProofAt ? {} : { pickupProofAt: now }) },
+      $push: {
+        // Hidden from the buyer (internal) and from the workshop (transit).
+        stageHistory: { stage: "dispatched", title: "Delivery problem reported by courier", note: `${status} (${place})`, actor: "logistics", internal: true, transit: true, updatedAt: now },
+      },
+    },
+    { returnDocument: "after" }
+  );
+  if (!updated) return false;
+  await syncEscrow(updated);
+  await notifyAdmin(
+    `Delivery problem: ${updated.trackingCode}`,
+    `The courier reported "${status}" at ${place}. Call the courier and the buyer.`,
+    `/admin/production?view=delivery_issue&order=${updated._id}`,
+    req
+  );
+  return true;
 }
 
 /** Origin QC evidence: records weight and sends the order for admin review. */
@@ -238,9 +270,10 @@ export const vendorView = (o, tranches = []) => ({
   _id: o._id,
   poCode: o.manufacturerPoCode,
   sealCode: o.sealCode,
-  items: (o.items || []).map(({ productName, category, material, quantity }) => ({ productName, category, material, quantity })),
-  additionalInfo: o.additionalInfo || "",
-  customizationFileUrl: o.customizationFileUrl || "",
+  items: (o.items || []).map(({ productName, category, material, dimensions, quantity }) => ({ productName, category, material, dimensions, quantity })),
+  additionalInfo: vendorRequirements(o).note,
+  customizationFileUrl: vendorRequirements(o).fileUrl,
+  requirementsPending: briefPending(o),
   currentStage: stageOf(o),
   stageHistory: vendorHistory(o.stageHistory),
   targetCompletionDate: o.targetCompletionDate,

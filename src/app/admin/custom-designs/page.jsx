@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import { Chips, DataTable, FilterBar, PageHead, Pager, btn, fmtDay, hasText, inPeriod, pageOf, td, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
+import { Chips, DataTable, FilterBar, Modal, PageHead, Pager, api, btn, fmtDay, hasText, inPeriod, input, pageOf, td, useToast, useUrlFilters, whatsappUrl } from "@/components/admin/ui";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect } from "react";
@@ -16,6 +16,8 @@ export default function AdminCustomDesigns() {
   const [error, setError] = useState("");
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [promotingId, setPromotingId] = useState(null);
+  const [moving, setMoving] = useState(null); // the request whose quantity is being confirmed
+  const [toast, say] = useToast();
 
   // Config Modal State
   const [configOpen, setConfigOpen] = useState(false);
@@ -113,7 +115,7 @@ export default function AdminCustomDesigns() {
       setCategoryOverrides(data.config.categoryOverrides || []);
       setConfigSavedMsg("Saved! Only these options will appear on Custom Design.");
     } catch (err) {
-      alert(err.message);
+      say(err.message, true);
     } finally {
       setConfigSaving(false);
     }
@@ -135,15 +137,28 @@ export default function AdminCustomDesigns() {
         setSelectedRequest((prev) => ({ ...prev, status: newStatus }));
       }
     } catch (err) {
-      alert(err.message);
+      say(err.message, true);
     }
   };
 
-  const promoteToSupplyChain = async (id) => {
+  const removeRequest = async (r) => {
+    if (!window.confirm(`Delete the request from ${r.name}? This cannot be undone.`)) return;
+    try {
+      await api(`/api/admin/custom-designs/${r._id}`, "DELETE");
+      setRequests((prev) => prev.filter((x) => x._id !== r._id));
+      say("Request deleted");
+    } catch (err) {
+      say(err.message, true);
+    }
+  };
+
+  const promoteToSupplyChain = async (id, quantity) => {
     setPromotingId(id);
     try {
       const res = await fetch(`/api/admin/custom-designs/${id}/promote`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quantity }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to send to supply chain");
@@ -155,8 +170,10 @@ export default function AdminCustomDesigns() {
       if (selectedRequest && selectedRequest._id === id) {
         setSelectedRequest((prev) => ({ ...prev, ...updatedReq }));
       }
+      setMoving(null);
+      say("Moved to orders. Set the price and choose a manufacturer in the order.");
     } catch (err) {
-      alert(err.message);
+      say(err.message, true);
     } finally {
       setPromotingId(null);
     }
@@ -183,6 +200,17 @@ export default function AdminCustomDesigns() {
 
   return (
     <div className="space-y-3">
+      {toast}
+      {moving && (
+        <Modal title="Move to orders" onClose={() => setMoving(null)}>
+          <form onSubmit={(e) => { e.preventDefault(); promoteToSupplyChain(moving._id, Number(new FormData(e.currentTarget).get("quantity"))); }} className="p-5 space-y-3 text-sm">
+            <p>{moving.productName || "Custom product"} for {moving.name}.{moving.quantity && <> They asked for <strong>{moving.quantity}</strong>.</>}</p>
+            <label className="block font-medium">Exact number of pieces<input autoFocus required name="quantity" type="number" min="1" max="1000000" step="1" className={`${input} w-full mt-1 font-normal`} /></label>
+            <p className="text-[#6B6560]">This number is used on the purchase order, packing list and invoice. Confirm it with the buyer first.</p>
+            <div className="flex justify-end gap-2"><button type="button" onClick={() => setMoving(null)} className={btn.ghost}>Cancel</button><button disabled={!!promotingId} className={btn.primary}>{promotingId && <Loader2 size={15} className="animate-spin" />} Move to orders</button></div>
+          </form>
+        </Modal>
+      )}
       <PageHead title="Custom Designs" text="Requests for special products. Review one, then move it to your orders.">
         <button onClick={openConfigModal} className={btn.ghost}><Settings2 size={15} /> Form settings</button>
         <Link href="/admin/production?type=custom_design" className={btn.primary}><Factory size={15} /> Running custom orders</Link>
@@ -212,10 +240,11 @@ export default function AdminCustomDesigns() {
                 {req.linkedQuoteId ? (
                   <Link href={`/admin/production?view=all&order=${req.linkedQuoteId}`} className={btn.small}><CheckCircle2 size={14} className="text-emerald-700" /> Open order</Link>
                 ) : (
-                  <button onClick={() => promoteToSupplyChain(req._id)} disabled={promotingId === req._id} className={btn.act}>{promotingId === req._id ? <Loader2 size={14} className="animate-spin" /> : <Factory size={14} />} Move to orders</button>
+                  <button onClick={() => setMoving(req)} disabled={promotingId === req._id} className={btn.act}>{promotingId === req._id ? <Loader2 size={14} className="animate-spin" /> : <Factory size={14} />} Move to orders</button>
                 )}
                 {req.phone && <a href={whatsappUrl(req.phone, `Hello ${req.name}, this is KrisluxECO about your custom design request${req.productName ? ` for ${req.productName}` : ""}.`)} target="_blank" rel="noopener noreferrer" className={btn.small} aria-label={`WhatsApp ${req.name}`} title="WhatsApp"><MessageCircle size={14} className="text-[#1f7a43]" /></a>}
                 <button onClick={() => setSelectedRequest(req)} className={btn.small}>View</button>
+                {!req.linkedQuoteId && <button onClick={() => removeRequest(req)} className={btn.danger} aria-label={`Delete the request from ${req.name}`} title="Delete"><Trash2 size={14} /></button>}
               </div>
             </td>
           </tr>
@@ -347,7 +376,7 @@ export default function AdminCustomDesigns() {
                   </Link>
                 ) : (
                   <button
-                    onClick={() => promoteToSupplyChain(selectedRequest._id)}
+                    onClick={() => setMoving(selectedRequest)}
                     disabled={promotingId === selectedRequest._id}
                     className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#4A6741] text-white text-xs font-bold uppercase tracking-wider rounded-lg hover:bg-[#3d5636] transition-colors disabled:opacity-50"
                   >

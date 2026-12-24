@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectDb from "@/lib/db";
 import Quote from "@/models/quote.model";
+import Invoice from "@/models/invoice.model";
+import QcMediaVault from "@/models/qcMediaVault.model";
+import EscrowLedger from "@/models/escrowLedger.model";
+import DriverOtpLink from "@/models/driverOtpLink.model";
+import CustomDesign from "@/models/customDesign.model";
 import "@/models/product.model";
 import "@/models/user.model";
 import { requireAdmin } from "@/lib/adminAuth";
@@ -82,5 +87,38 @@ export async function PATCH(req) {
   } catch (error) {
     console.error("Failed to update quote:", error);
     return NextResponse.json({ message: "Failed to update quote" }, { status: 500 });
+  }
+}
+
+// DELETE ?id=  Only orders no manufacturer has accepted. After that the record is kept for payments, invoices and disputes.
+export async function DELETE(req) {
+  try {
+    const denied = await requireAdmin();
+    if (denied) return denied;
+    const id = new URL(req.url).searchParams.get("id");
+    if (!mongoose.isValidObjectId(id)) return NextResponse.json({ message: "Order not found" }, { status: 404 });
+    await connectDb();
+    const [invoice, evidence, paid] = await Promise.all([
+      Invoice.exists({ orderId: id }),
+      QcMediaVault.exists({ orderId: id }),
+      EscrowLedger.exists({ orderId: id, releaseStatus: "RELEASED" }),
+    ]);
+    if (invoice || evidence || paid) {
+      return NextResponse.json({ message: "This order has an invoice, quality evidence or a payment, so it must be kept. Reject it instead." }, { status: 409 });
+    }
+    // Checked again in the query, in case the manufacturer accepts at the same moment.
+    const gone = await Quote.findOneAndDelete({
+      _id: id, poAcceptedAt: null, currentStage: { $in: ["order_received", null] }, status: { $nin: ["In Production", "Shipped", "Delivered"] }, invoiceNumber: { $in: ["", null] },
+    });
+    if (!gone) return NextResponse.json({ message: "Only an order that no manufacturer has accepted can be deleted." }, { status: 409 });
+    await Promise.all([
+      EscrowLedger.deleteMany({ orderId: id }),
+      DriverOtpLink.deleteMany({ orderId: id }),
+      CustomDesign.updateMany({ linkedQuoteId: id }, { $set: { linkedQuoteId: null } }),
+    ]);
+    return NextResponse.json({ message: "Order deleted" });
+  } catch (error) {
+    console.error("Failed to delete order:", error);
+    return NextResponse.json({ message: "Failed to delete the order" }, { status: 500 });
   }
 }

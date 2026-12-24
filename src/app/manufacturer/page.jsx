@@ -28,6 +28,7 @@ const ADVANCE = { stem_curing: "Start preparing material", weaving: "Material re
 const nextStep = (o) => {
   if (o.disputeFrozen) return { kind: "wait", tone: "bad", title: "On hold", text: "KrisluxECO is reviewing a problem with this order. You do not need to do anything now." };
   if (!o.poAcceptedAt && !o.isLegacy) {
+    if (o.requirementsPending) return { kind: "wait", title: "Waiting for requirements", text: "KrisluxECO is preparing the details of this order. You can accept it after that." };
     return o.termsReady
       ? { kind: "accept", title: "Accept this order", text: `You will be paid ${inr(o.payoutTotal)}. You have ${o.slaDays} days to dispatch after accepting.` }
       : { kind: "wait", title: "Waiting for payment terms", text: "KrisluxECO is finalising the payment. You can accept the order after that." };
@@ -175,7 +176,7 @@ function OrderCard({ order: o, readOnly, onChanged }) {
             <div>
               <h4 className="font-semibold mb-2">What to make</h4>
               <ul className="space-y-1.5">
-                {o.items.map((i, n) => <li key={n} className="flex justify-between gap-3"><span>{i.productName}{i.material && <span className="block text-xs text-[#6B6560]">{i.material}</span>}</span><strong>{i.quantity} pcs</strong></li>)}
+                {o.items.map((i, n) => <li key={n} className="flex justify-between gap-3"><span>{i.productName}{(i.material || i.dimensions) && <span className="block text-xs text-[#6B6560]">{[i.material, i.dimensions].filter(Boolean).join(" · ")}</span>}</span><strong>{i.quantity} pcs</strong></li>)}
               </ul>
               {o.additionalInfo && <p className="mt-3 p-3 bg-[#FAF7F2] rounded-lg whitespace-pre-line">{o.additionalInfo}</p>}
               {o.customizationFileUrl && <a href={o.customizationFileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-3 font-semibold text-[#4A6741] hover:underline"><FileText size={14} /> Design file</a>}

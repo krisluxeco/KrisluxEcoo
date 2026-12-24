@@ -8,6 +8,7 @@ import { requireAdmin } from "@/lib/adminAuth";
 import { EMAIL_RE, NEXT_STATUSES, NOTE_REQUIRED } from "@/lib/partnerApplication";
 import { invitePartner } from "@/lib/manufacturerAuth";
 import { fail, handleError } from "@/lib/apiError";
+import { removePrivateFiles } from "@/lib/mediaStore";
 import { text } from "@/lib/supplyChain";
 import { escapeHtml, getSiteUrl, sendMail, simpleEmail } from "@/lib/mailer";
 
@@ -118,5 +119,22 @@ export async function PATCH(req) {
     return NextResponse.json({ application, emailed });
   } catch (error) {
     return handleError(error, "Application update");
+  }
+}
+
+// DELETE ?id=  An invited or approved partner has an account, which is deleted from KYC Approvals.
+export async function DELETE(req) {
+  try {
+    const denied = await requireAdmin();
+    if (denied) return denied;
+    const id = new URL(req.url).searchParams.get("id");
+    if (!mongoose.isValidObjectId(id)) return fail("Application not found.", 404);
+    await connectDb();
+    const gone = await PartnerApplication.findOneAndDelete({ _id: id, status: { $nin: ["invited", "approved"] } }).lean();
+    if (!gone) return fail("This partner already has an account. Delete the account in KYC Approvals first.", 409);
+    if (gone.catalogueFile) await removePrivateFiles([gone.catalogueFile]);
+    return NextResponse.json({ message: "Application deleted" });
+  } catch (error) {
+    return handleError(error, "Application delete");
   }
 }

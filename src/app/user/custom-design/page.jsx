@@ -160,6 +160,7 @@ export default function CustomDesignPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
+  const [imageFailed, setImageFailed] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
 
   // Prepopulate email and name when session loads
@@ -256,6 +257,7 @@ ${formData.description}`;
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong.");
 
+      setImageFailed(!!data.imageFailed);
       setIsSuccess(true);
     } catch (err) {
       setError(err.message || "Failed to submit request.");
@@ -540,6 +542,7 @@ ${formData.description}`;
                     ]}
                   >
                     <p>Thank you{formData.name && `, ${formData.name}`}. We will reply within 24 to 48 hours.</p>
+                    {imageFailed && <p role="alert" className="mt-2 text-rose-700">Your picture could not be saved. Please send it to us on WhatsApp.</p>}
                   </StatusScreen>
                 ) : (
                   <>

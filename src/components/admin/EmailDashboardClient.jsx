@@ -20,6 +20,7 @@ import {
   ArrowLeft,
   CheckCircle2,
 } from "lucide-react";
+import { api, useToast } from "@/components/admin/ui";
 
 export default function EmailDashboardClient() {
   const [folder, setFolder] = useState("inbox");
@@ -38,6 +39,7 @@ export default function EmailDashboardClient() {
   const [isSending, setIsSending] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [successToast, setSuccessToast] = useState("");
+  const [toast, say] = useToast();
 
   // Centralized fetch function
   const fetchEmails = useCallback(
@@ -117,14 +119,15 @@ export default function EmailDashboardClient() {
   // Delete Email
   const handleDelete = async (e, id) => {
     e.stopPropagation();
+    if (folder === "trash" && !window.confirm("Delete this email for ever? This cannot be undone.")) return;
     try {
-      await fetch(`/api/admin/emails/${id}`, { method: "DELETE" });
+      await api(`/api/admin/emails/${id}`, "DELETE");
       setEmails((prev) => prev.filter((em) => em._id !== id));
       if (selectedEmail?._id === id) setSelectedEmail(null);
-      setSuccessToast("Email deleted");
+      setSuccessToast(folder === "trash" ? "Email deleted" : "Moved to Trash");
       setTimeout(() => setSuccessToast(""), 3000);
     } catch (error) {
-      console.error("Failed to delete email:", error);
+      say(error.message, true);
     }
   };
 
@@ -172,11 +175,11 @@ export default function EmailDashboardClient() {
         setTimeout(() => setSuccessToast(""), 3500);
         if (folder === "sent") fetchEmails("sent", 1);
       } else {
-        alert("Failed to send: " + (json.error || "Unknown error"));
+        say(`Not sent. ${json.error || "Please try again."}`, true);
       }
     } catch (error) {
       console.error("Failed to send email:", error);
-      alert("An error occurred while sending the email.");
+      say("Not sent. Check your connection and try again.", true);
     } finally {
       setIsSending(false);
     }
@@ -208,7 +211,7 @@ export default function EmailDashboardClient() {
         setTimeout(() => setSuccessToast(""), 3500);
         fetchEmails(folder, 1);
       } else {
-        alert("Sync status: " + (json.error || json.message || "Ready"));
+        say(json.error || json.message || "Could not get new emails", true);
       }
     } catch (error) {
       console.error("Sync error:", error);
@@ -233,6 +236,7 @@ export default function EmailDashboardClient() {
 
   return (
     <div className="h-[calc(100vh-125px)] w-full flex flex-col bg-white rounded-2xl shadow-xs border border-[#E8DDD0] overflow-hidden relative">
+      {toast}
       {/* Success Notification Pill */}
       <AnimatePresence>
         {successToast && (

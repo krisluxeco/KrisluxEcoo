@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { getSiteUrl } from "@/lib/mailer";
 import { EXPORT_STATE, amountInWords, computeInvoice, stateLabel } from "@/lib/invoice";
 import { LOGO_JPEG } from "@/lib/logoData";
+import { vendorRequirements, buyerCompany } from "@/lib/orderRules";
 import { historyTitle } from "@/lib/trackingStages";
 
 const IST = { timeZone: "Asia/Kolkata" };
@@ -147,7 +148,8 @@ function pdf(company) {
 
 const buyerRows = (order) => {
   const c = order.customerDetails || {};
-  return [c.companyName || c.contactPerson || "Buyer", c.companyName && c.contactPerson, c.address, c.gstNumber && `GSTIN ${c.gstNumber}`, [c.phone, c.email].filter(Boolean).join("  |  ")];
+  const company = buyerCompany(c);
+  return [company || c.contactPerson || "Buyer", company && c.contactPerson, c.address, c.gstNumber && `GSTIN ${c.gstNumber}`, [c.phone, c.email].filter(Boolean).join("  |  ")];
 };
 const vendorRows = (vendor) => [
   vendor?.companyName || vendor?.workshopDetails?.workshopName || "-", vendor?.maskedCode && `Partner code ${vendor.maskedCode}`, vendor?.kycDocs?.address, vendor?.kycDocs?.gstin && `GSTIN ${vendor.kycDocs.gstin}`,
@@ -156,7 +158,7 @@ const pieces = (order) => (order.items || []).reduce((n, i) => n + (i.quantity |
 const itemTable = (p, order) =>
   p.table(
     [["#", 28], ["Product", 252], ["Material", 145], ["Quantity", 90, "right"]],
-    (order.items || []).map((i, n) => [n + 1, i.productName, i.material || "-", `${i.quantity} pcs`]),
+    (order.items || []).map((i, n) => [n + 1, [i.productName, i.dimensions].filter(Boolean).join(", "), i.material || "-", `${i.quantity} pcs`]),
     { footer: ["", "Total", "", `${pieces(order)} pcs`] }
   );
 
@@ -234,9 +236,10 @@ const builders = {
     p.head("PURCHASE ORDER", [["PO no.", order.manufacturerPoCode], ["Date", fmtDate(order.createdAt)], ["Dispatch by", order.slaDispatchDeadline ? fmtDate(order.slaDispatchDeadline) : `${order.slaDays || 14} days after you accept`], ["Accepted", order.poAcceptedAt ? fmtDate(order.poAcceptedAt) : ""]]);
     p.boxes([["MANUFACTURER", vendorRows(vendor)], ["DELIVER THROUGH", ["KrisluxECO", "KrisluxECO arranges pickup and delivery. Send all questions about this order to KrisluxECO."]]]);
     itemTable(p, order);
-    if (order.additionalInfo) {
+    const { note } = vendorRequirements(order);
+    if (note) {
       p.heading("Requirements");
-      p.line(order.additionalInfo, { size: 9 });
+      p.line(note, { size: 9 });
       p.gap();
     }
     if (order.vendorOrderValue > 0) {

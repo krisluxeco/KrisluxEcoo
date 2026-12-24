@@ -44,6 +44,16 @@ export const storeFile = (buffer, { folder, ext, isPrivate = false }) => {
   });
 };
 
+/** Removes private files. A storage failure is logged and never blocks the caller. */
+export const removePrivateFiles = (files) =>
+  Promise.all(
+    files.filter((f) => f?.publicId).map((f) =>
+      cloudinary.uploader
+        .destroy(f.publicId, { resource_type: f.resourceType || "image", type: "authenticated", invalidate: true })
+        .catch((err) => console.error("Private file could not be removed:", err?.message || err))
+    )
+  );
+
 /** A link to a private file that stops working after a few minutes. */
 export const temporaryUrl = ({ publicId, resourceType, format }) =>
   cloudinary.utils.private_download_url(publicId, resourceType === "raw" ? "" : format, {

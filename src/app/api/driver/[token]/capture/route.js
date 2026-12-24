@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { fail, handleError } from "@/lib/apiError";
 import { resolveDriverLink } from "@/lib/driverLink";
 import { captureBlocker } from "@/lib/captureAccess";
+import { recordHandoverProof } from "@/lib/supplyChain";
 import { openCaptureSession, readCapture, vaultCapture } from "@/lib/capture";
 
 const STAGE = "3PL_HANDOVER";
@@ -20,6 +21,7 @@ export async function POST(req, { params }) {
 
     const capture = await readCapture(await req.formData(), ref);
     const record = await vaultCapture(capture, { order, stage: STAGE, actorRole: "driver", reference: order.manufacturerPoCode });
+    await recordHandoverProof(order._id);
     return NextResponse.json({ message: "Handover photo saved.", sha256: record.sha256Checksum }, { status: 201 });
   } catch (err) {
     return handleError(err, "Driver capture");

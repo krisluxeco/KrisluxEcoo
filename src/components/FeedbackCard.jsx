@@ -120,36 +120,42 @@ export default function FeedbackCard({ compact = false }) {
   }
 
   return (
-    <form onSubmit={submit} aria-label="Give feedback" className="@container w-full h-full bg-white border border-[#E8DDD0] rounded-2xl p-5 sm:p-8 text-[#1C1C1A] text-left">
-      <div className="grid @xl:grid-cols-[1fr_1.4fr] gap-6">
+    <form onSubmit={submit} aria-label="Give feedback" className="@container w-full h-full bg-white border border-[#E0D6C5] border-t-2 border-t-[#C29B5D] rounded-xl shadow-[0_12px_32px_rgba(13,20,15,0.06)] p-5 sm:p-6 text-[#141E17] text-left flex flex-col justify-between">
+      <div className="grid @xl:grid-cols-[1fr_1.45fr] gap-5 items-start">
       <div>
-        <h2 className="flex items-center gap-2.5 text-2xl" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}><MessageSquareHeart size={24} className="text-[#4A6741] shrink-0" aria-hidden="true" /> Your feedback</h2>
-        <p className="mt-2 text-sm text-[#5C5650]">Tell us about your order, our products or this website.</p>
-        <fieldset className="mt-5">
-          <legend className="text-sm font-medium">How was your experience?</legend>
-          <div className="mt-2 flex items-center gap-1">
+        <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.22em] text-[#C29B5D] font-semibold mb-1.5">
+          <MessageSquareHeart size={14} className="text-[#C29B5D] shrink-0" aria-hidden="true" />
+          Share Your Voice
+        </span>
+        <h2 className="text-xl sm:text-2xl text-[#141E17] leading-tight" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
+          Your <span className="italic text-[#C29B5D]">feedback</span>
+        </h2>
+        <p className="mt-1 text-xs sm:text-sm text-[#5C665F]">Tell us about your order, our products or this website.</p>
+        <fieldset className="mt-3.5">
+          <legend className="text-xs font-medium text-[#141E17]">How was your experience?</legend>
+          <div className="mt-1.5 flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
-              <label key={n} className="p-1 cursor-pointer rounded focus-within:ring-2 focus-within:ring-[#4A6741]">
+              <label key={n} className="p-0.5 cursor-pointer rounded focus-within:ring-2 focus-within:ring-[#C29B5D]">
                 <input type="radio" name="rating" value={n} checked={form.rating === n} onChange={() => { setForm({ ...form, rating: n }); setError(""); }} className="sr-only" />
                 <span className="sr-only">{n} star{n > 1 && "s"}, {WORDS[n]}</span>
-                <Star size={30} aria-hidden="true" className={n <= form.rating ? "fill-[#C29B5D] text-[#C29B5D]" : "text-[#B9AE9C]"} />
+                <Star size={24} aria-hidden="true" className={n <= form.rating ? "fill-[#C29B5D] text-[#C29B5D]" : "text-[#CFC6B7] hover:text-[#C29B5D]"} />
               </label>
             ))}
           </div>
-          <p className="h-5 mt-1 text-sm text-[#5C5650]" aria-hidden="true">{WORDS[form.rating]}</p>
+          <p className="h-4 mt-0.5 text-xs text-[#5C665F]" aria-hidden="true">{WORDS[form.rating]}</p>
         </fieldset>
       </div>
-      <div className="space-y-3">
-        <label className="block text-sm font-medium space-y-1.5"><span className="block">Your message</span>
-          <textarea required rows={3} maxLength={2000} value={form.message} onChange={set("message")} className={field} />
+      <div className="space-y-2.5">
+        <label className="block text-[11px] font-medium text-[#141E17] space-y-1"><span className="block uppercase tracking-wider">Your message</span>
+          <textarea required rows={2} maxLength={2000} value={form.message} onChange={set("message")} placeholder="Write your message..." className="w-full px-3 py-2 text-sm bg-[#FAF8F5] border border-[#D8CFBF] focus:border-[#C29B5D] outline-none rounded-lg text-[#141E17] placeholder:text-[#8C8478] transition-colors" />
         </label>
-        <div className="grid sm:grid-cols-2 gap-3">
-          <label className="block text-sm font-medium space-y-1.5"><span className="block">Name (optional)</span><input value={form.name} maxLength={80} onChange={set("name")} autoComplete="name" className={field} /></label>
-          <label className="block text-sm font-medium space-y-1.5"><span className="block">Email (optional)</span><input type="email" value={form.email} maxLength={120} onChange={set("email")} autoComplete="email" className={field} /></label>
+        <div className="grid sm:grid-cols-2 gap-2.5">
+          <label className="block text-[11px] font-medium text-[#141E17] space-y-1"><span className="block uppercase tracking-wider">Name (optional)</span><input value={form.name} maxLength={80} onChange={set("name")} autoComplete="name" className="w-full h-9 px-3 text-sm bg-[#FAF8F5] border border-[#D8CFBF] focus:border-[#C29B5D] outline-none rounded-lg text-[#141E17] placeholder:text-[#8C8478] transition-colors" /></label>
+          <label className="block text-[11px] font-medium text-[#141E17] space-y-1"><span className="block uppercase tracking-wider">Email (optional)</span><input type="email" value={form.email} maxLength={120} onChange={set("email")} autoComplete="email" className="w-full h-9 px-3 text-sm bg-[#FAF8F5] border border-[#D8CFBF] focus:border-[#C29B5D] outline-none rounded-lg text-[#141E17] placeholder:text-[#8C8478] transition-colors" /></label>
         </div>
         <div className="hidden" aria-hidden="true"><input tabIndex={-1} autoComplete="off" name="website_url" value={form.website_url} onChange={set("website_url")} /></div>
-        {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-        <button disabled={busy} className="min-h-11 w-full sm:w-auto px-7 inline-flex items-center justify-center gap-2 rounded-lg bg-[#4A6741] hover:bg-[#3d5636] text-white text-sm font-semibold disabled:opacity-60">{busy && <Loader2 size={15} className="animate-spin" />} Send feedback</button>
+        {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
+        <button disabled={busy} className="h-10 w-full sm:w-auto px-6 inline-flex items-center justify-center gap-2 rounded-lg bg-[#141E17] hover:bg-[#1E2E23] text-[#FAF8F5] text-xs uppercase tracking-[0.14em] font-semibold transition-colors disabled:opacity-60 cursor-pointer">{busy && <Loader2 size={14} className="animate-spin" />} Send Feedback</button>
       </div>
       </div>
     </form>

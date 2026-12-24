@@ -59,23 +59,23 @@ export default async function DigitalProductPassportPage({ params }) {
             Consignment <span className="italic text-[#C29B5D]">{order.trackingCode}</span>
           </h1>
           <p className="text-xs text-[#FAF8F5]/70 mt-2">
-            Traceable natural-fibre craftsmanship from Bihar artisan cooperatives, verified under Zero-Trust QC &amp; Blind-Shipping governance.
+            Handmade natural-fibre products, checked before dispatch and verified by the buyer on delivery.
           </p>
         </div>
 
         <div className="bg-white border border-[#E8DDD0] rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs shadow-sm">
-          <div>
-            <span className="text-[#9E9088] uppercase font-bold block">Artisan Cluster</span>
-            <span className="font-semibold text-[#1C1C1A] mt-1 block">
-              {order.assignedManufacturer?.workshopDetails?.artisanCluster || "Begusarai, Bihar, India"}
-            </span>
-          </div>
-          <div>
-            <span className="text-[#9E9088] uppercase font-bold block">Guild Code</span>
-            <span className="font-mono font-bold text-[#4A6741] mt-1 block">
-              {order.assignedManufacturer?.maskedCode || "KLX-MFR-VERIFIED"}
-            </span>
-          </div>
+          {order.assignedManufacturer?.workshopDetails?.artisanCluster && (
+            <div>
+              <span className="text-[#6B6560] uppercase font-bold block">Made in</span>
+              <span className="font-semibold text-[#1C1C1A] mt-1 block">{order.assignedManufacturer.workshopDetails.artisanCluster}</span>
+            </div>
+          )}
+          {order.assignedManufacturer?.maskedCode && (
+            <div>
+              <span className="text-[#6B6560] uppercase font-bold block">Maker code</span>
+              <span className="font-mono font-bold text-[#4A6741] mt-1 block">{order.assignedManufacturer.maskedCode}</span>
+            </div>
+          )}
           <div>
             <span className="text-[#6B6560] uppercase font-bold block">Scan to share</span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -87,7 +87,7 @@ export default async function DigitalProductPassportPage({ params }) {
           <div className="flex items-center gap-2">
             <Leaf className="text-[#4A6741]" size={18} />
             <h2 className="text-sm font-bold uppercase tracking-wider text-[#1C1C1A]">
-              Certified Line Items &amp; Materials
+              Products and materials
             </h2>
           </div>
           <ul className="divide-y divide-[#F0E9DF] text-xs">
@@ -95,9 +95,9 @@ export default async function DigitalProductPassportPage({ params }) {
               <li key={idx} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-semibold text-[#1C1C1A]">{item.productName}</span>
-                  {(item.category || item.material) && (
+                  {(item.category || item.material || item.dimensions) && (
                     <span className="block text-[11px] text-[#6B6560]">
-                      {[item.category, item.material].filter(Boolean).join(" · ")}
+                      {[item.category, item.material, item.dimensions].filter(Boolean).join(" · ")}
                     </span>
                   )}
                 </div>
@@ -111,7 +111,7 @@ export default async function DigitalProductPassportPage({ params }) {
           <div className="flex items-center gap-2">
             <ShieldCheck className="text-[#C29B5D]" size={18} />
             <h2 className="text-sm font-bold uppercase tracking-wider text-[#1C1C1A]">
-              Cryptographic Proof-of-Truth Log (SHA-256)
+              Quality check records
             </h2>
           </div>
           {qcProofs.length === 0 ? (

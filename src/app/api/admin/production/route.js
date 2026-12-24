@@ -11,6 +11,7 @@ import { getOrderCounts } from "@/lib/adminCounts";
 import EscrowLedger from "@/models/escrowLedger.model";
 import { syncEscrow } from "@/lib/escrowEngine";
 import { RuleError, assertStageMove, notifyCustomer, stageMatch } from "@/lib/supplyChain";
+import { briefUnchecked } from "@/lib/orderRules";
 import { kycState } from "@/lib/kycValidation";
 import { sendMail, getSiteUrl, simpleEmail } from "@/lib/mailer";
 import {
@@ -152,7 +153,7 @@ export async function PATCH(req) {
     await connectDb();
 
     const body = await req.json();
-    const { quoteId, assignedManufacturer, currentStage, carrierDetails, targetCompletionDate, adminNotes, note, logisticsOrgId } =
+    const { quoteId, assignedManufacturer, currentStage, carrierDetails, targetCompletionDate, adminNotes, note, logisticsOrgId, vendorBrief, clearDeliveryIssue } =
       body;
 
     if (!quoteId || !mongoose.isValidObjectId(quoteId)) {
@@ -189,6 +190,15 @@ export async function PATCH(req) {
       set.logisticsOrgId = logisticsOrgId || null;
     }
 
+    if (vendorBrief) {
+      const fileUrl = clean(vendorBrief.fileUrl, 500);
+      if (fileUrl && !/^https?:\/\//i.test(fileUrl)) {
+        return NextResponse.json({ message: "The design file link must start with http:// or https://" }, { status: 400 });
+      }
+      set.vendorBrief = { note: clean(vendorBrief.note, 5000), fileUrl, reviewedAt: new Date() };
+    }
+    if (clearDeliveryIssue) set["deliveryIssue.status"] = "";
+
     let newVendor = null;
     const vendorChanged =
       assignedManufacturer !== undefined && String(assignedManufacturer || "") !== String(order.assignedManufacturer || "");
@@ -206,7 +216,7 @@ export async function PATCH(req) {
         // The new manufacturer starts clean: it must accept the PO and record its own QC.
         Object.assign(set, {
           poAcceptedAt: null, slaDispatchDeadline: null, declaredWeightKg: null, currentStage: "order_received", status: "Approved",
-          "qcReview.status": "NONE", "qcReview.note": "", originQcApproved: false,
+          pickupProofAt: null, lateAlertedAt: null, "qcReview.status": "NONE", "qcReview.note": "", originQcApproved: false,
         });
         await EscrowLedger.updateMany({ orderId: order._id }, { $set: { releaseStatus: "LOCKED", unlockedAt: null } });
       }
@@ -221,6 +231,9 @@ export async function PATCH(req) {
         }
         if (mfr.kycStatus !== "APPROVED") {
           return NextResponse.json({ message: "This manufacturer's KYC is not approved yet. Approve it in KYC Approvals first." }, { status: 409 });
+        }
+        if (!vendorBrief && briefUnchecked(order)) {
+          return NextResponse.json({ message: "Check the buyer's notes first, so no buyer name or logo reaches the manufacturer." }, { status: 409 });
         }
         set.assignedManufacturer = mfr._id;
         newVendor = mfr;
@@ -266,6 +279,7 @@ export async function PATCH(req) {
         if (currentStage === "delivered" && !order.deliveredAt) set.deliveredAt = new Date();
         if (currentStage === "dispatched" && !order.pickedUpAt) set.pickedUpAt = new Date();
         stageChanged = true;
+        set["deliveryIssue.status"] = "";
         set.currentStage = currentStage;
         const derived = statusForStage(currentStage);
         if (derived) set.status = derived;
@@ -293,8 +307,9 @@ export async function PATCH(req) {
 
     if (!updated) throw new RuleError("This order was just updated by someone else. Please refresh.");
     if (stageChanged) await syncEscrow(updated);
+    const emailFailed = [];
     if (newVendor) {
-      await sendMail({
+      const { sent } = await sendMail({
         to: newVendor.email,
         subject: `New purchase order ${updated.manufacturerPoCode}`,
         html: simpleEmail({
@@ -304,13 +319,17 @@ export async function PATCH(req) {
           label: "OPEN MY ORDERS",
         }),
       });
+      if (!sent) emailFailed.push("the manufacturer");
     }
 
     // Customer notification on key milestones (never blocks the response on failure)
     let notified = false;
-    if (stageChanged && NOTIFY_STAGES.includes(currentStage)) notified = await notifyCustomer(updated, currentStage, req);
+    if (stageChanged && NOTIFY_STAGES.includes(currentStage)) {
+      notified = await notifyCustomer(updated, currentStage, req);
+      if (!notified) emailFailed.push("the customer");
+    }
 
-    return NextResponse.json({ success: true, order: updated, notified }, { status: 200 });
+    return NextResponse.json({ success: true, order: updated, notified, emailFailed }, { status: 200 });
   } catch (error) {
     if (error.name === "RuleError") return NextResponse.json({ message: error.message }, { status: error.status });
     console.error("Admin production update error:", error);
