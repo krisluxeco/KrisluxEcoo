@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import FeaturedProducts from "./Featuredproducts";
-import TrackOrderBox from "./TrackOrderBox";
 import FeedbackCard from "./FeedbackCard";
 import ProductCategories from "./ProductCategories";
 import ThreeImageEditorialHero from "./ThreeImageEditorialHero";
@@ -567,11 +566,76 @@ export default function Home({
       {/* ─── 9. LIVE CARBON FOOTPRINT & AUDITED METRICS ────────────────────── */}
       <LiveCarbonFootprint impactStats={impactStats} detailedStats={detailedStats} recentItems={recentItems} />
 
-      {/* ─── 10. TRACK YOUR ORDER AND FEEDBACK, SIDE BY SIDE ───────────────── */}
+      {/* ─── 10. FEEDBACK & QUICK CONNECT ──────────────────────────────────── */}
       <section className="bg-[#EFE8DC] px-4 sm:px-6 lg:px-12 py-12 lg:py-16">
-        <div className="max-w-[1520px] mx-auto grid lg:grid-cols-[2fr_3fr] gap-5">
-          <TrackOrderBox />
-          <FeedbackCard />
+        <div className="max-w-[1520px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          {/* Left Editorial Panel */}
+          <div className="lg:col-span-5 bg-[#141E17] text-[#FAF8F5] rounded-2xl p-6 sm:p-8 flex flex-col justify-between border border-[#C29B5D]/20">
+            <div>
+              <span className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.24em] text-[#C29B5D] font-bold mb-3">
+                <span className="w-5 h-[1.5px] bg-[#C29B5D]" />
+                Share Your Voice
+              </span>
+              <h2
+                className="text-2xl sm:text-3xl font-light leading-snug text-white mb-3"
+                style={{ fontFamily: serif }}
+              >
+                Every review helps us <span className="italic text-[#C29B5D]">weave better</span>.
+              </h2>
+              <p className="text-sm text-[#FAF8F5]/70 font-light leading-relaxed mb-6">
+                Whether you are a homeowner, hotel partner, or wholesale buyer, your feedback goes directly to the KrisluxECO team and helps us improve our craft and service.
+              </p>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <Link
+                  href="/user/bulk-order"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 hover:border-[#C29B5D]/60 text-[#FAF8F5] transition-colors"
+                >
+                  <span>Bulk Orders</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#C29B5D]" />
+                </Link>
+                <Link
+                  href="/user/custom-design"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 hover:border-[#C29B5D]/60 text-[#FAF8F5] transition-colors"
+                >
+                  <span>Custom Design</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#C29B5D]" />
+                </Link>
+                <Link
+                  href="/user/contact-support"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 hover:border-[#C29B5D]/60 text-[#FAF8F5] transition-colors"
+                >
+                  <span>Help &amp; Support</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#C29B5D]" />
+                </Link>
+                <Link
+                  href="/faq"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-white/5 border border-white/10 hover:border-[#C29B5D]/60 text-[#FAF8F5] transition-colors"
+                >
+                  <span>Read FAQs</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#C29B5D]" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-[#FAF8F5]/70">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#C29B5D] shrink-0" />
+                <span>Replies within 24 business hours</span>
+              </div>
+              <a
+                href="mailto:infokrisluxeco@gmail.com"
+                className="text-[#C29B5D] hover:underline font-medium"
+              >
+                infokrisluxeco@gmail.com
+              </a>
+            </div>
+          </div>
+
+          {/* Right Feedback Form */}
+          <div className="lg:col-span-7">
+            <FeedbackCard />
+          </div>
         </div>
       </section>
     </div>

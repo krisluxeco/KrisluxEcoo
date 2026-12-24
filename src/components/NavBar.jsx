@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import { useSession, signOut } from "next-auth/react";
-import { ShoppingCart, Heart, User, Phone, LogIn, LifeBuoy } from "lucide-react";
+import { ShoppingCart, Heart, User, Phone, LogIn } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { homeForRole, profileForRole } from "@/lib/roles";
 import ContactSupportWidget from "@/components/ContactSupportWidget";
@@ -293,12 +293,6 @@ export default function NavBar() {
                       >
                         {siteSettings.contactEmail}
                       </a>
-                      <Link
-                        href="/user/contact-support"
-                        className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-[#C29B5D]/50 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#E4C590] hover:bg-[#C29B5D] hover:text-[#0D140F] transition-colors"
-                      >
-                        <LifeBuoy size={12} aria-hidden="true" /> Contact &amp; Support
-                      </Link>
                     </div>
                   </div>
 

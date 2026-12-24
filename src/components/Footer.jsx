@@ -3,6 +3,7 @@ import Image from "next/image";
 
 import Link from "next/link";
 import { useState } from "react";
+import TrackOrderBox from "@/components/TrackOrderBox";
 
 const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
@@ -230,8 +231,13 @@ export default function Footer() {
           </div>
         </div>
 
+        {/* Track Order bar (full width) */}
+        <div className="mt-12">
+          <TrackOrderBox variant="footer" />
+        </div>
+
         {/* Bottom bar */}
-        <div className="mt-14 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs text-white/40 text-center sm:text-left">
             © {new Date().getFullYear()} Krislux Eco Private Limited. All rights reserved.
           </p>

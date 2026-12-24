@@ -179,7 +179,7 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
     
-    // Password Reset OTP
+    // Password Reset OTP (only a hash of the code is stored)
     resetOtp: {
       type: String,
       default: null,
@@ -188,6 +188,11 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // Limits on reset codes: wrong tries on the current code, and codes sent in the current hour.
+    resetOtpTries: { type: Number, default: 0 },
+    resetOtpSentAt: { type: Date, default: null },
+    resetOtpWindowStart: { type: Date, default: null },
+    resetOtpCount: { type: Number, default: 0 },
 
     // Partner role this account gets when its invite link is accepted. Until then the role does not change.
     inviteRole: {
@@ -221,7 +226,8 @@ if (mongoose.models.User) {
     !mongoose.models.User.schema.paths.savedProducts ||
     !mongoose.models.User.schema.paths.inviteTokenHash ||
     !mongoose.models.User.schema.paths.kycLog ||
-    !mongoose.models.User.schema.paths.inviteRole
+    !mongoose.models.User.schema.paths.inviteRole ||
+    !mongoose.models.User.schema.paths.resetOtpTries
   ) {
     delete mongoose.models.User;
   }

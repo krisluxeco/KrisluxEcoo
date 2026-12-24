@@ -9,7 +9,7 @@ const EMPTY = { rating: 0, message: "", name: "", email: "", website_url: "" };
 const WORDS = ["", "Very poor", "Poor", "Okay", "Good", "Excellent"];
 
 /** Goes to the admin inbox (Emails). */
-export default function FeedbackCard() {
+export default function FeedbackCard({ compact = false }) {
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +33,83 @@ export default function FeedbackCard() {
       setBusy(false);
     }
   };
+
+  if (compact) {
+    if (sent) {
+      return (
+        <div className="bg-white/[0.03] border border-white/10 rounded-lg p-3.5 text-xs text-white/80 flex items-center justify-between gap-3">
+          <span>Thank you for your feedback!</span>
+          <button
+            type="button"
+            onClick={() => setSent(false)}
+            className="text-[#C8A97A] hover:underline font-medium cursor-pointer whitespace-nowrap"
+          >
+            Send again
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <form
+        onSubmit={submit}
+        aria-label="Give feedback"
+        className="bg-white/[0.03] border border-white/10 rounded-lg p-3.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-[#C8A97A]">
+            <MessageSquareHeart size={14} aria-hidden="true" />
+            Your feedback
+          </span>
+          <div className="flex items-center gap-0.5" role="group" aria-label="Star rating">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label key={n} className="p-0.5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="footer-rating"
+                  value={n}
+                  checked={form.rating === n}
+                  onChange={() => {
+                    setForm({ ...form, rating: n });
+                    setError("");
+                  }}
+                  className="sr-only"
+                />
+                <span className="sr-only">{n} star{n > 1 && "s"}, {WORDS[n]}</span>
+                <Star
+                  size={16}
+                  aria-hidden="true"
+                  className={n <= form.rating ? "fill-[#C8A97A] text-[#C8A97A]" : "text-white/30 hover:text-white/60"}
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            required
+            maxLength={2000}
+            value={form.message}
+            onChange={set("message")}
+            placeholder="Share a quick thought or suggestion..."
+            aria-label="Your feedback message"
+            className="flex-1 min-w-0 h-9 px-3 text-xs bg-[#141E17] border border-white/15 focus:border-[#C8A97A] outline-none rounded text-white placeholder:text-white/40 transition-colors"
+          />
+          <div className="hidden" aria-hidden="true">
+            <input tabIndex={-1} autoComplete="off" name="website_url" value={form.website_url} onChange={set("website_url")} />
+          </div>
+          <button
+            disabled={busy}
+            className="h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded bg-[#C8A97A] hover:bg-[#d8bb8f] text-[#1C1C1A] text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
+          >
+            {busy && <Loader2 size={13} className="animate-spin" />}
+            Send
+          </button>
+        </div>
+        {error && <p role="alert" className="mt-2 text-xs text-rose-300">{error}</p>}
+      </form>
+    );
+  }
 
   if (sent) {
     return (

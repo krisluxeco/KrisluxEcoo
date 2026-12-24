@@ -79,6 +79,54 @@ export default function TrackOrderBox({ variant = "default" }) {
     );
   }
 
+  if (variant === "footer") {
+    return (
+      <form
+        onSubmit={submit}
+        aria-label="Track your order"
+        className="w-full bg-white/[0.03] border border-white/10 rounded-lg px-4 py-3.5"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[#C8A97A] whitespace-nowrap lg:pr-2">
+            <PackageSearch size={16} className="text-[#C8A97A] shrink-0" aria-hidden="true" />
+            <span>Track your order</span>
+          </div>
+          <div className="flex-1 flex flex-col sm:flex-row gap-2.5">
+            <input
+              required
+              aria-label="Order ID"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="Order ID (KLX-...)"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              className="flex-1 min-w-0 h-10 px-3.5 text-xs bg-[#141E17] border border-white/15 focus:border-[#C8A97A] outline-none rounded text-white placeholder:text-white/40 transition-colors"
+            />
+            <input
+              required
+              type="tel"
+              aria-label="Phone number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Phone number used for the order"
+              autoComplete="tel"
+              className="flex-1 min-w-0 h-10 px-3.5 text-xs bg-[#141E17] border border-white/15 focus:border-[#C8A97A] outline-none rounded text-white placeholder:text-white/40 transition-colors"
+            />
+            <button
+              disabled={busy}
+              className="h-10 px-6 inline-flex items-center justify-center gap-1.5 rounded bg-[#4A6741] hover:bg-[#58784e] text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            >
+              {busy && <Loader2 size={13} className="animate-spin" />}
+              Track Order
+            </button>
+          </div>
+        </div>
+        {error && <p role="alert" className="mt-2 text-xs text-rose-300">{error}</p>}
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={submit} aria-label="Track your order" className="@container w-full h-full bg-white border border-[#E8DDD0] border-t-4 border-t-[#4A6741] rounded-2xl shadow-[0_12px_32px_rgba(20,30,23,0.08)] p-5 sm:p-8 text-left">
       <h2 className="flex items-center gap-3 text-2xl sm:text-3xl text-[#141E17]" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
