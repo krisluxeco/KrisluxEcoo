@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { fail, handleError } from "@/lib/apiError";
 import { readCapture, vaultCapture } from "@/lib/capture";
 import { captureNeeds, findCaptureOrder } from "@/lib/captureAccess";
-import { recordHandoverProof, submitOriginQc, submitUnboxing } from "@/lib/supplyChain";
+import { recordHandoverProof, recordTransit, submitOriginQc, submitUnboxing } from "@/lib/supplyChain";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -35,6 +35,9 @@ export async function POST(req) {
       message = "Live QC saved and sent to KrisluxECO for approval.";
     } else if (stage === "3PL_HANDOVER") {
       await recordHandoverProof(order._id);
+    } else if (stage === "DELIVERY_PROOF") {
+      await recordTransit({ order, action: "mark_delivered", lat: capture.gps.lat, lng: capture.gps.lng, source: "3pl_portal", proof: { method: "photo", receivedBy: capture.receivedBy }, req });
+      message = "Delivery recorded. Thank you!";
     } else if (stage === "BUYER_UNBOXING") {
       const result = await submitUnboxing({ order, weightKg: capture.weightKg, seal: capture.seal, req });
       redAlert = result.redAlert;

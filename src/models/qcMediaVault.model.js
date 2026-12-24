@@ -20,7 +20,7 @@ const qcMediaVaultSchema = new mongoose.Schema(
     },
     checkpointStage: {
       type: String,
-      enum: ["PRE_DISPATCH_QC", "3PL_HANDOVER", "BUYER_UNBOXING"],
+      enum: ["PRE_DISPATCH_QC", "3PL_HANDOVER", "DELIVERY_PROOF", "BUYER_UNBOXING"],
       required: true,
     },
     mediaType: {

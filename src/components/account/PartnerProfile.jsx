@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Loader2 } from "lucide-react";
 import PortalHeader from "@/components/PortalHeader";
+import BottomNav, { navSpace } from "@/components/BottomNav";
 import { ROLE_LABELS, portalNav } from "@/lib/roles";
 import { stageIndex } from "@/lib/trackingStages";
 import AccountForm from "./AccountForm";
@@ -46,7 +47,7 @@ export default function PartnerProfile({ kind }) {
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#1C1C1A]">
       <PortalHeader title={kyc?.companyName || (vendor ? "Workshop portal" : "Logistics portal")} code={kyc?.maskedCode} home={home} nav={portalNav(home)} />
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-4">
+      <main className={`max-w-5xl mx-auto px-3 sm:px-6 pt-5 space-y-4 ${navSpace}`}>
         {error && <p role="alert" className="text-sm p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">{error}</p>}
         {!data && !error && <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-[#4A6741]" /></div>}
         {data && user.role === "admin" && (
@@ -85,6 +86,7 @@ export default function PartnerProfile({ kind }) {
           </>
         )}
       </main>
+      <BottomNav home={home} active="profile" />
     </div>
   );
 }
@@ -108,7 +110,7 @@ function TransportFigures({ work, trust }) {
   return <Figures items={[["To pick up", n("packed")], ["On the way", n("dispatched")], ["Delivered", n("delivered")], ["Trust score", `${trust ?? 100}/100`]]} />;
 }
 
-function Payments({ orders }) {
+export function Payments({ orders, full }) {
   const rank = { FROZEN_DISPUTE: 0, ELIGIBLE: 1, RELEASED: 2 };
   const rows = orders
     .flatMap((o) => o.payouts.filter((p) => p.percentage > 0 && PAY[p.releaseStatus]).map((p) => ({ ...p, poCode: o.poCode })))
@@ -118,7 +120,7 @@ function Payments({ orders }) {
       {rows.length === 0 ? (
         <p className="text-sm text-[#6B6560]">No payments yet. They appear here after you accept an order.</p>
       ) : (
-        <ul className="divide-y divide-[#F0E9DF] border-y border-[#F0E9DF] max-h-80 overflow-y-auto">
+        <ul className={`divide-y divide-[#F0E9DF] border-y border-[#F0E9DF] ${full ? "" : "max-h-80 overflow-y-auto"}`}>
           {rows.map((p) => (
             <li key={`${p.poCode}-${p.trancheNumber}`} className="py-2.5 flex justify-between gap-4 text-sm">
               <div className="min-w-0">

@@ -113,6 +113,13 @@ const quoteSchema = new mongoose.Schema(
     pickedUpAt: { type: Date, default: null },
     // First proof that a carrier has the goods: a scan, a handover photo or an admin-recorded receipt.
     pickupProofAt: { type: Date, default: null },
+    // Why we believe the customer has the goods. Admin only: it can name the person who received them.
+    deliveryProof: {
+      method: { type: String, enum: ["", "photo", "courier", "tracking", "customer", "receipt"], default: "" },
+      receivedBy: { type: String, trim: true, default: "" },
+      note: { type: String, trim: true, default: "" },
+      at: { type: Date, default: null },
+    },
     // Last return or failed delivery reported by the courier. Empty = none open.
     deliveryIssue: {
       status: { type: String, default: "" },
@@ -340,7 +347,7 @@ quoteSchema.statics.ensureOrderCodes = async function (orders) {
 };
 
 // In dev, hot reload keeps an old compiled model around — rebuild it if the schema changed.
-if (mongoose.models.Quote && !mongoose.models.Quote.schema.path("items")?.schema?.path("dimensions")) {
+if (mongoose.models.Quote && !mongoose.models.Quote.schema.path("deliveryProof.method")) {
   delete mongoose.models.Quote;
 }
 

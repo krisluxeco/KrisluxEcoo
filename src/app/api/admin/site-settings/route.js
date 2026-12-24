@@ -42,7 +42,7 @@ export async function PUT(req) {
     }
 
     if (body.company && typeof body.company === "object") {
-      const max = { legalName: 150, address: 300, gstin: 15, hsn: 8, lut: 40, accountName: 150, bankName: 100, accountNumber: 34, ifsc: 11, upi: 80 };
+      const max = { legalName: 150, address: 300, hubAddress: 300, gstin: 15, hsn: 8, lut: 40, accountName: 150, bankName: 100, accountNumber: 34, ifsc: 11, upi: 80 };
       for (const [key, length] of Object.entries(max)) {
         if (typeof body.company[key] === "string") update[`company.${key}`] = body.company[key].trim().slice(0, length);
       }

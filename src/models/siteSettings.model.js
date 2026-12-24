@@ -14,6 +14,8 @@ const siteSettingsSchema = new mongoose.Schema(
     company: {
       legalName: { type: String, trim: true, default: "" },
       address: { type: String, trim: true, default: "" },
+      // Where drivers sent by a workshop bring the cartons. Shown on the driver's page.
+      hubAddress: { type: String, trim: true, default: "" },
       gstin: { type: String, trim: true, uppercase: true, default: "" },
       hsn: { type: String, trim: true, default: "" },
       lut: { type: String, trim: true, default: "" },

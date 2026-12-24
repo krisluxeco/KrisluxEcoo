@@ -6,6 +6,7 @@ import { BUYER_ROLES, VENDOR_ROLES } from "@/lib/roles";
 const RULES = {
   PRE_DISPATCH_QC: { roles: VENDOR_ROLES, owner: "assignedManufacturer", needs: { weight: true, seal: true } },
   "3PL_HANDOVER": { roles: ["3pl"], owner: "logisticsOrgId", needs: {} },
+  DELIVERY_PROOF: { roles: ["3pl"], owner: "logisticsOrgId", needs: { receiver: true } },
   BUYER_UNBOXING: { roles: BUYER_ROLES, owner: "userId", needs: { weight: true, seal: true, video: true } },
 };
 
@@ -21,6 +22,8 @@ export const captureBlocker = (order, stage) => {
     if (order.qcReview?.status === "APPROVED") return "QC is already approved.";
   } else if (stage === "3PL_HANDOVER") {
     if (!["packed", "dispatched"].includes(s)) return "Handover photos open once the order is packed.";
+  } else if (stage === "DELIVERY_PROOF") {
+    if (s !== "dispatched") return "Confirm the pickup before you record the delivery.";
   } else {
     if (order.buyerVerifiedAt) return "This delivery is already verified.";
     if (!["dispatched", "delivered"].includes(s)) return "Verification opens once your order has been dispatched.";

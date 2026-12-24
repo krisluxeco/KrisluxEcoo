@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { ChevronUp } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 export default function GoToTop() {
   const [isVisible, setIsVisible] = useState(false);
+  // These screens have a bottom bar on phones, which the button would cover.
+  const hasBottomBar = /^\/(manufacturer|logistics|driver)(\/|$)/.test(usePathname());
 
   useEffect(() => {
     const toggleVisibility = () => {
@@ -29,7 +32,7 @@ export default function GoToTop() {
 
   return (
     <AnimatePresence>
-      {isVisible && (
+      {isVisible && !hasBottomBar && (
         <motion.button
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

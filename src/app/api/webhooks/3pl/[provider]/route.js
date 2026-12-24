@@ -69,7 +69,7 @@ export async function POST(req, { params }) {
 
     try {
       await recordTransit({
-        order, action: delivered ? "mark_delivered" : "transit", lat: n.lat, lng: n.lng, hubName: place, note: status, source: `3pl_${provider}`, req,
+        order, action: delivered ? "mark_delivered" : "transit", lat: n.lat, lng: n.lng, hubName: place, note: status, source: `3pl_${provider}`, proof: { method: "courier", note: PROVIDERS[provider] }, req,
       });
     } catch (err) {
       // Out-of-order events are normal. Acknowledge them so the courier stops retrying.

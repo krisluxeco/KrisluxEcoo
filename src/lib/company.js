@@ -9,6 +9,7 @@ export async function getCompany() {
   return {
     name: c.legalName || process.env.COMPANY_LEGAL_NAME || "Krisluxeco Private Limited",
     address: c.address || process.env.COMPANY_ADDRESS || "",
+    hubAddress: c.hubAddress || "",
     gstin,
     stateCode: stateOf(gstin),
     pan: gstin ? gstin.slice(2, 12) : "",

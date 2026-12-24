@@ -314,7 +314,7 @@ const builders = {
     }
     qcMedia.forEach((m, i) => {
       p.room(70);
-      p.line(`${i + 1}. ${{ PRE_DISPATCH_QC: "Quality check at origin", "3PL_HANDOVER": "Handover to transport", BUYER_UNBOXING: "Buyer unboxing" }[m.checkpointStage]}: ${m.mediaType.toLowerCase()} by ${m.actorRole}, ${fmtTime(m.serverTimestamp)}`, { size: 9, bold: true });
+      p.line(`${i + 1}. ${{ PRE_DISPATCH_QC: "Quality check at origin", "3PL_HANDOVER": "Handover to transport", DELIVERY_PROOF: "Delivery to the customer", BUYER_UNBOXING: "Buyer unboxing" }[m.checkpointStage]}: ${m.mediaType.toLowerCase()} by ${m.actorRole}, ${fmtTime(m.serverTimestamp)}`, { size: 9, bold: true });
       p.line(`GPS ${m.gpsLat}, ${m.gpsLng}   Weight ${m.recordedWeightKg ?? "-"} kg   Seal ${m.scannedSealCode || "-"}`, { size: 8.5 });
       p.line(`SHA-256 ${m.sha256Checksum}`, { size: 7.5, color: MUTED });
       p.line(m.storageUrl, { size: 7.5, color: MUTED });

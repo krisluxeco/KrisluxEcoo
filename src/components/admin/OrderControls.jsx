@@ -4,8 +4,8 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { AlertTriangle, CheckCircle2, Circle, Clock, ExternalLink, Loader2, MessageCircle, ShieldAlert } from "lucide-react";
 import InvoicePanel from "@/components/admin/InvoicePanel";
 import DriverLinkForm from "@/components/DriverLinkForm";
-import { briefPending } from "@/lib/orderRules";
-import { stageIndex } from "@/lib/trackingStages";
+import { DELIVERY_PROOF, briefPending, deliveryUnproved } from "@/lib/orderRules";
+import { historyTitle, stageIndex } from "@/lib/trackingStages";
 
 const inr = (n) => `₹${(n || 0).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(n || 0) ? 0 : 2, maximumFractionDigits: 2 })}`;
 const fmt = (d) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
@@ -20,7 +20,7 @@ const STATUS = {
   RELEASED: ["Paid", "text-emerald-800"],
   FROZEN_DISPUTE: ["On hold", "text-rose-700"],
 };
-const CHECKPOINT = { PRE_DISPATCH_QC: "Origin QC", "3PL_HANDOVER": "Handover", BUYER_UNBOXING: "Buyer unboxing" };
+const CHECKPOINT = { PRE_DISPATCH_QC: "Origin QC", "3PL_HANDOVER": "Pickup by driver", DELIVERY_PROOF: "Delivery to customer", BUYER_UNBOXING: "Buyer unboxing" };
 
 /** Orders with an accepted PO need approved QC before dispatch. Older orders do not. */
 export const canDispatch = (o) => (o.poAcceptedAt ? o.currentStage === "packed" && o.qcReview?.status === "APPROVED" && !o.disputeFrozen : stageIndex(o.currentStage || "order_received") > 0);
@@ -41,10 +41,12 @@ export const adminNextStep = (o) => {
   if (o.currentStage === "packed") return "Ready. Dispatch by courier, assign a logistics partner, or send a driver link.";
   if (o.currentStage === "dispatched") return "On the way. After it arrives, the buyer checks the seal and weight.";
   if (legacy) return "Delivered.";
+  if (deliveryUnproved(o)) return "Marked as delivered, but there is no proof. Ask the buyer to check it, or record the proof in the Delivery tab.";
   return o.buyerVerifiedAt ? "Successful. The buyer verified the delivery. Pay any amount that is due." : "Delivered. Ask the buyer to check the seal and weight.";
 };
 
-const TABS = [["overview", "Overview"], ["quality", "Quality"], ["shipping", "Shipping"], ["payments", "Payments"], ["history", "Documents & history"]];
+// In the order the work happens.
+const TABS = [["overview", "Order details"], ["quality", "Making & quality"], ["shipping", "Delivery"], ["payments", "Payments"], ["history", "Documents & history"]];
 
 /** Carrier has not proved the pickup, so the pickup payment is still locked. */
 const pickupUnproved = (o, tranches) =>
@@ -65,12 +67,13 @@ const tabsToDo = (o, tranches) => {
     ((o.currentStage === "packed" && canDispatch(o)) || (o.currentStage === "dispatched" && o.deliveryIssue?.status)) && "shipping",
     !o.disputeFrozen && (due || pickupUnproved(o, tranches || [])) && "payments",
     o.poAcceptedAt && !o.invoiceNumber && i >= stageIndex("packed") && "payments",
+    o.poAcceptedAt && deliveryUnproved(o) && !o.disputeFrozen && "shipping",
     o.poAcceptedAt && o.currentStage === "delivered" && !o.buyerVerifiedAt && !o.disputeFrozen && "overview",
   ].filter(Boolean);
 };
 
 /** One order, split into tabs. Hidden tabs stay mounted so half-filled forms are kept. */
-export default function OrderControls({ order, carriers, onPatch, onChanged, overview, route, shipping, history }) {
+export default function OrderControls({ order, carriers, onPatch, onChanged, onDelivered, overview, route, shipping, history }) {
   // Opens where the work is, then stays where the admin puts it.
   const [tab, setTab] = useState(() => tabsToDo(order)[0] || "overview");
   const uid = useId();
@@ -168,11 +171,18 @@ export default function OrderControls({ order, carriers, onPatch, onChanged, ove
         </div>
       </div>
       <div {...panel("quality")}>
+        <ProgressPhotos history={order.stageHistory} />
         {loading}
-        {data && <Evidence key={order.qcReview?.status} order={order} evidence={data.evidence} busy={busy} onDecide={(p) => act("/api/admin/qc", p)} />}
+        {data && <Evidence key={order.qcReview?.status} order={order} evidence={data.evidence.filter((m) => m.checkpointStage === "PRE_DISPATCH_QC")} busy={busy} onDecide={(p) => act("/api/admin/qc", p)} />}
       </div>
       <div {...panel("shipping", "grid grid-cols-1 lg:grid-cols-2 gap-5 items-start")}>
-        <div className="space-y-5 min-w-0">{shipping}<Logistics order={order} carriers={carriers} onPatch={onPatch} /></div>
+        <div className="space-y-5 min-w-0">
+          {loading}
+          {data && <DeliveryCheck order={order} evidence={data.evidence} onDelivered={onDelivered} />}
+          {stageIndex(order.currentStage || "order_received") < stageIndex("dispatched") && <p className="text-sm text-[#6B6560]">Choose <strong className="text-[#1C1C1A]">one</strong> way to send this order.</p>}
+          {shipping}
+          <Logistics order={order} carriers={carriers} onPatch={onPatch} />
+        </div>
         <div className="min-w-0">{route}</div>
       </div>
       <div {...panel("payments", "grid grid-cols-1 lg:grid-cols-2 gap-5 items-start")}>
@@ -260,7 +270,7 @@ function Dispute({ order, busy, onResolve }) {
   return (
     <section className="p-4 rounded-xl border border-rose-300 bg-rose-50 space-y-3 text-sm">
       <p className="font-semibold text-rose-900 flex gap-2"><ShieldAlert size={18} /> {order.disputeReason}</p>
-      <p>Weight at origin <strong>{order.declaredWeightKg ?? "-"} kg</strong>, at delivery <strong>{order.verifiedWeightKg ?? "-"} kg</strong>. Seal issued <strong className="font-mono">{order.sealCode}</strong>. Compare with the evidence in the Quality tab.</p>
+      <p>Weight at origin <strong>{order.declaredWeightKg ?? "-"} kg</strong>, at delivery <strong>{order.verifiedWeightKg ?? "-"} kg</strong>. Seal issued <strong className="font-mono">{order.sealCode}</strong>. Compare with the photos and videos in the Making &amp; quality and Delivery tabs.</p>
       {options.map(([v, label, hint]) => (
         <label key={v} className="flex gap-2.5 cursor-pointer">
           <input type="radio" name="outcome" checked={outcome === v} onChange={() => setOutcome(v)} className="mt-1 accent-[#4A6741]" />
@@ -428,14 +438,88 @@ function Payments({ order, tranches, busy, escrow }) {
 function Logistics({ order, carriers, onPatch }) {
   if (!["quality_inspection", "packed", "dispatched"].includes(order.currentStage)) return null;
   return (
-    <section className="space-y-3">
-      <Title>Logistics partner or driver</Title>
-      <select value={order.logisticsOrgId?._id || ""} onChange={(e) => onPatch(order._id, { logisticsOrgId: e.target.value || null }, "Logistics partner updated")} aria-label="Logistics partner" className={field}>
-        <option value="">No partner (courier or own driver)</option>
-        {carriers.map((c) => <option key={c._id} value={c._id}>{c.companyName || `${c.firstName} ${c.lastName}`} ({c.maskedCode})</option>)}
-      </select>
+    <section className="p-4 rounded-xl border border-[#E8DDD0] space-y-3 text-sm">
+      <div><Title>Your logistics partner or driver</Title><p className="text-[#6B6560]">They confirm the pickup, share their location and take a photo at the customer.</p></div>
+      <label className="block space-y-1"><span>Logistics partner</span>
+        <select value={order.logisticsOrgId?._id || ""} onChange={(e) => onPatch(order._id, { logisticsOrgId: e.target.value || null }, "Logistics partner updated")} className={field}>
+          <option value="">None</option>
+          {carriers.map((c) => <option key={c._id} value={c._id}>{c.companyName || `${c.firstName} ${c.lastName}`} ({c.maskedCode})</option>)}
+        </select>
+      </label>
       {["packed", "dispatched"].includes(order.currentStage) && (
-        <details className="text-sm"><summary className="font-medium cursor-pointer">Send a link to a driver</summary><div className="pt-3"><DriverLinkForm orderId={order._id} /></div></details>
+        <details><summary className="font-medium cursor-pointer">Or send a link to a driver</summary><div className="pt-3"><DriverLinkForm orderId={order._id} /></div></details>
+      )}
+    </section>
+  );
+}
+
+/** Photos the manufacturer added at each step, oldest first. */
+function ProgressPhotos({ history = [] }) {
+  const photos = history.filter((h) => h.photoUrl);
+  if (!photos.length) return null;
+  return (
+    <section className="space-y-3">
+      <Title>Photos from the manufacturer</Title>
+      <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {photos.map((h, i) => (
+          <li key={i} className="text-sm">
+            <a href={h.photoUrl} target="_blank" rel="noopener noreferrer" className="block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={h.photoUrl} alt={historyTitle(h.title)} loading="lazy" className="w-full h-32 object-cover rounded-lg border border-[#E8DDD0] bg-[#FAF7F2]" />
+            </a>
+            <p className="font-medium mt-1.5">{historyTitle(h.title)}</p>
+            <p className="text-xs text-[#6B6560]">{fmt(h.updatedAt)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Did it really arrive? Every proof we hold, with the photos beside it. */
+function DeliveryCheck({ order: o, evidence, onDelivered }) {
+  if (stageIndex(o.currentStage || "order_received") < stageIndex("packed")) return null;
+  const media = (stage) => evidence.filter((m) => m.checkpointStage === stage);
+  const delivered = o.currentStage === "delivered";
+  const proof = o.deliveryProof?.method ? o.deliveryProof : null;
+  const checked = !!o.buyerVerifiedAt && !o.unboxingWaivedReason;
+  const steps = [
+    ["Picked up", !!o.pickupProofAt, o.pickupProofAt ? fmt(o.pickedUpAt || o.pickupProofAt) : "No proof yet", media("3PL_HANDOVER")],
+    ["Delivered to the customer", delivered && (!!proof || !!o.buyerVerifiedAt),
+      proof ? [DELIVERY_PROOF[proof.method], proof.receivedBy && `received by ${proof.receivedBy}`, proof.note, fmt(proof.at)].filter(Boolean).join(" · ") : delivered && !o.buyerVerifiedAt ? "Marked as delivered, but there is no proof" : delivered ? fmt(o.deliveredAt) : "Not yet",
+      media("DELIVERY_PROOF")],
+    ["Buyer checked the seal and weight", checked, checked ? fmt(o.buyerVerifiedAt) : o.unboxingWaivedReason ? `Accepted by admin: ${o.unboxingWaivedReason}` : "Not yet. This is the strongest proof", media("BUYER_UNBOXING")],
+  ];
+  return (
+    <section className="p-4 rounded-xl border border-[#E8DDD0] bg-[#FAF7F2] space-y-3">
+      <Title>Has it reached the customer?</Title>
+      <ol className="space-y-3 text-sm">
+        {steps.map(([label, done, detail, files]) => (
+          <li key={label} className="flex items-start gap-2">
+            {done ? <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-emerald-700" /> : <Circle size={18} className="shrink-0 mt-0.5 text-[#9E9088]" />}
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{label}{!done && <span className="sr-only"> (not done)</span>}</p>
+              <p className={`break-words ${!done && detail.includes("no proof") ? "text-rose-700" : "text-[#6B6560]"}`}>{detail}</p>
+              {files.length > 0 && (
+                <ul className="flex flex-wrap gap-3 mt-2">
+                  {files.map((m) => (
+                    <li key={m._id} className="text-xs">
+                      <a href={m.storageUrl} target="_blank" rel="noopener noreferrer" className="w-32 h-24 rounded-lg bg-black flex items-center justify-center overflow-hidden text-white">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {m.mediaType === "PHOTO" ? <img src={m.storageUrl} alt={`${CHECKPOINT[m.checkpointStage]} photo`} className="w-full h-full object-cover" /> : <span className="inline-flex items-center gap-1">Play video <ExternalLink size={11} /></span>}
+                      </a>
+                      <span className="block mt-1">{fmt(m.serverTimestamp)}</span>
+                      <a className="text-[#4A6741] font-medium hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${m.gpsLat},${m.gpsLng}`}>See place on map</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {onDelivered && !o.disputeFrozen && (o.currentStage === "dispatched" || deliveryUnproved(o)) && (
+        <button type="button" onClick={() => onDelivered(o)} className={dark}><CheckCircle2 size={15} /> {delivered ? "Record proof of delivery" : "Mark as delivered"}</button>
       )}
     </section>
   );

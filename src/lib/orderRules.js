@@ -23,3 +23,17 @@ export const vendorRequirements = (o) => {
 
 /** The buyer's company. Older custom orders were saved with a placeholder, which must not be printed. */
 export const buyerCompany = (c) => (c?.companyName === "Bespoke Custom Commission" ? "" : c?.companyName || "");
+
+/** How we know that an order reached the customer. */
+export const DELIVERY_PROOF = {
+  photo: "Photo taken at the delivery",
+  courier: "Courier's automatic update",
+  tracking: "Courier website shows Delivered",
+  customer: "Customer confirmed by phone or WhatsApp",
+  receipt: "Signed delivery slip",
+};
+/** The ones an admin may record by hand. */
+export const ADMIN_PROOFS = ["tracking", "customer", "receipt"];
+
+/** Marked as delivered, but nothing shows that the customer has the goods. */
+export const deliveryUnproved = (o) => o.currentStage === "delivered" && !o.deliveryProof?.method && !o.buyerVerifiedAt;

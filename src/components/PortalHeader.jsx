@@ -9,7 +9,7 @@ import InstallApp from "@/components/InstallApp";
 import MasterClockBadge from "@/components/MasterClockBadge";
 
 /** Shared top bar for partner screens. */
-export default function PortalHeader({ title, name, code, showSignOut = true, home = "/", nav = [] }) {
+export default function PortalHeader({ title, name, code, showSignOut = true, home = "/", nav = [], canInstall = true }) {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-30 bg-[#0D140F] text-[#FAF8F5] px-4 sm:px-6 py-3">
@@ -23,11 +23,11 @@ export default function PortalHeader({ title, name, code, showSignOut = true, ho
         </Link>
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {nav.map(([href, label]) => (
-            <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={`px-2.5 sm:px-3 py-2 rounded-lg text-sm font-semibold ${pathname === href ? "bg-white/15" : "text-white/75 hover:bg-white/10"}`}>
+            <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={`hidden md:block px-3 py-2 rounded-lg text-sm font-semibold ${pathname === href ? "bg-white/15" : "text-white/75 hover:bg-white/10"}`}>
               {label}
             </Link>
           ))}
-          <InstallApp className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/15 text-sm font-semibold" />
+          {canInstall && <InstallApp className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border border-[#C29B5D] sm:border-white/15 text-xs sm:text-sm font-semibold whitespace-nowrap" />}
           <span className="hidden md:block"><MasterClockBadge dark /></span>
           {showSignOut && (
             <button onClick={() => signOut({ callbackUrl: "/login" })} className="p-2.5 rounded-lg border border-white/15 hover:bg-white/10" aria-label="Sign out" title="Sign out">
@@ -36,7 +36,6 @@ export default function PortalHeader({ title, name, code, showSignOut = true, ho
           )}
         </div>
       </div>
-      <InstallApp className="sm:hidden mt-2 w-full inline-flex justify-center items-center gap-1.5 px-3 py-2 rounded-lg bg-[#C29B5D] text-[#1C1C1A] text-sm font-semibold" />
     </header>
   );
 }

@@ -11,7 +11,7 @@ import { getOrderCounts } from "@/lib/adminCounts";
 import EscrowLedger from "@/models/escrowLedger.model";
 import { syncEscrow } from "@/lib/escrowEngine";
 import { RuleError, assertStageMove, notifyCustomer, stageMatch } from "@/lib/supplyChain";
-import { briefUnchecked } from "@/lib/orderRules";
+import { ADMIN_PROOFS, briefUnchecked } from "@/lib/orderRules";
 import { kycState } from "@/lib/kycValidation";
 import { sendMail, getSiteUrl, simpleEmail } from "@/lib/mailer";
 import {
@@ -153,7 +153,7 @@ export async function PATCH(req) {
     await connectDb();
 
     const body = await req.json();
-    const { quoteId, assignedManufacturer, currentStage, carrierDetails, targetCompletionDate, adminNotes, note, logisticsOrgId, vendorBrief, clearDeliveryIssue } =
+    const { quoteId, assignedManufacturer, currentStage, carrierDetails, targetCompletionDate, adminNotes, note, logisticsOrgId, vendorBrief, clearDeliveryIssue, deliveryProof } =
       body;
 
     if (!quoteId || !mongoose.isValidObjectId(quoteId)) {
@@ -265,6 +265,17 @@ export async function PATCH(req) {
       set["carrierDetails.estimatedDelivery"] = clean(carrierDetails.estimatedDelivery, 50);
     }
 
+    // "Delivered" needs a reason we can show later, whoever records it.
+    const delivering = currentStage === "delivered" && order.currentStage !== "delivered";
+    if (deliveryProof || delivering) {
+      const proof = { method: deliveryProof?.method, receivedBy: clean(deliveryProof?.receivedBy, 80), note: clean(deliveryProof?.note, 300), at: new Date() };
+      if (!delivering && order.currentStage !== "delivered") throw new RuleError("This order is not delivered yet.");
+      if (!delivering && order.deliveryProof?.method) throw new RuleError("Proof of this delivery is already recorded.");
+      if (!ADMIN_PROOFS.includes(proof.method)) throw new RuleError("Choose how you know that the customer received the order.", 400);
+      if (proof.receivedBy.length < 2) throw new RuleError("Enter the name of the person who received the order.", 400);
+      set.deliveryProof = proof;
+    }
+
     let stageChanged = false;
     if (currentStage !== undefined) {
       if (!isValidStage(currentStage)) {
@@ -279,6 +290,8 @@ export async function PATCH(req) {
         if (currentStage === "delivered" && !order.deliveredAt) set.deliveredAt = new Date();
         if (currentStage === "dispatched" && !order.pickedUpAt) set.pickedUpAt = new Date();
         stageChanged = true;
+        // Moved back by mistake: the next delivery needs its own date and proof.
+        if (order.currentStage === "delivered") Object.assign(set, { deliveredAt: null, deliveryProof: { method: "" } });
         set["deliveryIssue.status"] = "";
         set.currentStage = currentStage;
         const derived = statusForStage(currentStage);

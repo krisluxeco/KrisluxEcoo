@@ -24,6 +24,7 @@ export default function LiveCameraCapture({
   mode = "PHOTO", // or "VIDEO"
   requireWeight = false,
   requireSeal = false,
+  requireReceiver = false,
   sessionUrl = "/api/qc/session",
   uploadUrl = "/api/qc/upload",
   submitLabel = "Submit",
@@ -45,6 +46,7 @@ export default function LiveCameraCapture({
   const [weight, setWeight] = useState("");
   const [seal, setSeal] = useState("");
   const [notes, setNotes] = useState("");
+  const [receivedBy, setReceivedBy] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
@@ -251,6 +253,7 @@ export default function LiveCameraCapture({
       fd.append("recordedWeightKg", weight);
       fd.append("scannedSealCode", seal.trim());
       fd.append("notes", notes);
+      if (requireReceiver) fd.append("receivedBy", receivedBy.trim());
       fd.append("file", captured.blob, "live-capture");
       const res = await fetch(uploadUrl, { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
@@ -345,6 +348,13 @@ export default function LiveCameraCapture({
             </div>
           )}
         </div>
+      )}
+
+      {requireReceiver && (
+        <label className="block text-sm font-medium space-y-1">
+          <span>Received by (name)</span>
+          <input required minLength={2} maxLength={80} value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} autoComplete="off" className={field} />
+        </label>
       )}
 
       <label className="block text-sm font-medium space-y-1">

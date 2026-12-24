@@ -39,7 +39,7 @@ export default function AdminProfilePage() {
 }
 
 const COMPANY = [
-  ["legalName", "Legal company name", "Krisluxeco Private Limited"], ["gstin", "GSTIN", "15 characters"], ["address", "Address with state and PIN code", ""], ["hsn", "Usual HSN code", "Ask your accountant"],
+  ["legalName", "Legal company name", "Krisluxeco Private Limited"], ["gstin", "GSTIN", "15 characters"], ["address", "Address with state and PIN code", ""], ["hubAddress", "Hub address for drivers", "Where workshops send the cartons"], ["hsn", "Usual HSN code", "Ask your accountant"],
   ["accountName", "Bank account name", ""], ["bankName", "Bank and branch", ""], ["accountNumber", "Account number", ""], ["ifsc", "IFSC", "SBIN0001234"], ["upi", "UPI ID (optional)", ""], ["lut", "LUT number (only for exports)", ""],
 ];
 

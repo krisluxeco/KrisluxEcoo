@@ -32,7 +32,7 @@ const readSession = (token, { orderId, stage, actorId }) => {
   return p.n;
 };
 
-/** Reads and validates the capture form. `needs` = { weight, seal, video }. */
+/** Reads and validates the capture form. `needs` = { weight, seal, video, receiver }. */
 export async function readCapture(form, { orderId, stage, actorId, needs = {} }) {
   const nonce = readSession(form.get("captureToken"), { orderId, stage, actorId });
   const file = form.get("file");
@@ -47,6 +47,9 @@ export async function readCapture(form, { orderId, stage, actorId, needs = {} })
   const seal = text(form.get("scannedSealCode"), 60).toUpperCase();
   if (needs.seal && !seal) throw new RuleError("Scan or enter the seal code on the carton.", 400);
 
+  const receivedBy = text(form.get("receivedBy"), 80);
+  if (needs.receiver && receivedBy.length < 2) throw new RuleError("Enter the name of the person who received the cartons.", 400);
+
   const buffer = Buffer.from(await file.arrayBuffer());
   const type = sniffType(buffer);
   const isVideo = !!type?.mime.startsWith("video/");
@@ -54,7 +57,7 @@ export async function readCapture(form, { orderId, stage, actorId, needs = {} })
   if (needs.video && !isVideo) throw new RuleError("A live unboxing video is required.", 400);
 
   return {
-    nonce, buffer, type, isVideo, gps, seal,
+    nonce, buffer, type, isVideo, gps, seal, receivedBy,
     gpsAccuracyM: Number(form.get("gpsAccuracy")) || null,
     weightKg: weightKg > 0 ? weightKg : null,
     notes: text(form.get("notes"), 500),

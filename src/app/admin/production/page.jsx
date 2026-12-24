@@ -30,7 +30,7 @@ import {
   ExternalLink,
   Trash2,
 } from "lucide-react";
-import { briefPending, dispatchLate } from "@/lib/orderRules";
+import { ADMIN_PROOFS, DELIVERY_PROOF, briefPending, deliveryUnproved, dispatchLate } from "@/lib/orderRules";
 import { STAGE_ORDER, STAGE_INFO, historyTitle, stageIndex } from "@/lib/trackingStages";
 import { COURIERS, findCourier, buildTrackingUrl } from "@/lib/couriers";
 import MasterClockBadge from "@/components/MasterClockBadge";
@@ -115,10 +115,36 @@ function StageBar({ stage }) {
   );
 }
 
+/** Named steps with dates, so the admin can see where the order is. */
+function StageSteps({ order }) {
+  const idx = stageIndex(order.currentStage || "order_received");
+  const when = (s) => (order.stageHistory || []).findLast((h) => h.stage === s && historyTitle(h.title) === STAGE_INFO[s].title)?.updatedAt;
+  return (
+    <>
+      <p className="lg:hidden text-sm"><strong>{STAGE_INFO[STAGE_ORDER[idx]].label}</strong> <span className="text-[#6B6560]">Step {idx + 1} of {STAGE_ORDER.length}</span></p>
+      <div className="lg:hidden"><StageBar stage={STAGE_ORDER[idx]} /></div>
+      <ol className="hidden lg:grid grid-cols-7" aria-label="Order steps">
+        {STAGE_ORDER.map((s, i) => {
+          const done = i < idx || s === "delivered" && i === idx;
+          const now = i === idx && !done;
+          return (
+            <li key={s} aria-current={i === idx ? "step" : undefined} className="relative px-1 text-center">
+              {i > 0 && <span className={`absolute top-3 right-1/2 w-full h-0.5 ${i <= idx ? "bg-[#4A6741]" : "bg-[#E8DDD0]"}`} />}
+              <span className={`relative z-10 mx-auto w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border-2 ${done ? "bg-[#4A6741] border-[#4A6741] text-white" : now ? "bg-white border-[#4A6741] text-[#4A6741]" : "bg-white border-[#E8DDD0] text-[#6B6560]"}`}>{done ? <Check size={13} strokeWidth={3} /> : i + 1}</span>
+              <span className={`block mt-1.5 text-xs leading-tight ${i === idx ? "font-bold text-[#1C1C1A]" : "text-[#6B6560]"}`}>{STAGE_INFO[s].label}</span>
+              {i <= idx && when(s) && <span className="block text-xs text-[#6B6560]">{new Date(when(s)).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
 function Section({ title, id, children }) {
   return (
     <section id={id} className="space-y-3 scroll-mt-4">
-      <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#9E9088]">{title}</h4>
+      <h4 className="text-sm font-semibold">{title}</h4>
       {children}
     </section>
   );
@@ -208,6 +234,7 @@ function NextAction({ o, manufacturers, open, dispatch, deliver }) {
   if (o.qcReview?.status === "PENDING" && stageIndex(stage) < stageIndex("dispatched")) return go("Check quality");
   if (stage === "packed" && canDispatch(o)) return <button onClick={dispatch} className={main}><Truck size={14} /> Send</button>;
   if (stage === "dispatched") return <button onClick={deliver} className={main}><CheckCircle2 size={14} /> Delivered</button>;
+  if (o.poAcceptedAt && deliveryUnproved(o)) return <button onClick={deliver} className={main}><CheckCircle2 size={14} /> Add proof</button>;
   if (o.payoutDue) return go("Pay manufacturer");
   if (stage === "delivered" && o.poAcceptedAt && !o.buyerVerifiedAt && o.userId) return wa("Ask buyer", o.customerDetails?.phone, `Hello ${o.customerDetails?.contactPerson || ""}, please check your KrisluxECO delivery ${o.trackingCode} here before opening the carton: ${window.location.origin}/user/orders/${o._id}/verify`);
   if (o.poAcceptedAt && !o.invoiceNumber && stageIndex(stage) >= stageIndex("packed")) return go("Issue invoice");
@@ -356,10 +383,8 @@ function ProductionBoard() {
     return false;
   };
 
-  const markDelivered = (order) => {
-    if (window.confirm(`Mark ${order.trackingCode} as delivered? The customer will be emailed.`))
-      patchOrder(order._id, { currentStage: "delivered" }, "Marked as delivered");
-  };
+  const [deliverFor, setDeliverFor] = useState(null); // the order whose proof of delivery is being entered
+  const markDelivered = (order) => setDeliverFor(order);
 
   const openDrawer = (id) => setParams({ order: id, dispatch: null });
   const closeDrawer = useCallback(() => setParams({ order: null }), [setParams]);
@@ -751,6 +776,8 @@ function ProductionBoard() {
         />
       )}
 
+      {deliverFor && <DeliveredModal order={deliverFor} busy={busy === deliverFor._id} onClose={() => setDeliverFor(null)} onPatch={patchOrder} />}
+
       {dispatchOrder && (
         <DispatchModal
           key={`d-${dispatchOrder._id}`}
@@ -989,6 +1016,42 @@ function DispatchModal({ order, busy, onClose, onPatch }) {
   );
 }
 
+/* ------------------------ Proof of delivery popup ----------------------- */
+
+function DeliveredModal({ order, busy, onClose, onPatch }) {
+  const [v, setV] = useState({ method: "", receivedBy: "", note: "" });
+  const delivered = order.currentStage === "delivered";
+  const c = order.customerDetails || {};
+  const hint = { tracking: "Tracking number or date shown (optional)", customer: "What they said, and when (optional)", receipt: "Slip number (optional)" }[v.method] || "Note (optional)";
+  const submit = async (e) => {
+    e.preventDefault();
+    const ok = await onPatch(order._id, { ...(delivered ? {} : { currentStage: "delivered" }), deliveryProof: v }, delivered ? "Proof of delivery saved" : "Marked as delivered");
+    if (ok) onClose();
+  };
+  return (
+    <Modal title={`${delivered ? "Proof of delivery" : "Mark as delivered"} · ${order.trackingCode}`} onClose={onClose}>
+      <form onSubmit={submit} className={`p-5 space-y-4 text-sm ${busy ? "opacity-60 pointer-events-none" : ""}`}>
+        <fieldset className="space-y-2">
+          <legend className="font-medium mb-2">How do you know the customer received it?</legend>
+          {ADMIN_PROOFS.map((k) => (
+            <label key={k} className={`flex items-center gap-2.5 p-3 rounded-lg border cursor-pointer ${v.method === k ? "border-[#4A6741] bg-[#4A6741]/5" : "border-[#E8DDD0]"}`}>
+              <input required type="radio" name="proof" checked={v.method === k} onChange={() => setV({ ...v, method: k })} className="accent-[#4A6741]" /> {DELIVERY_PROOF[k]}
+            </label>
+          ))}
+        </fieldset>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {order.carrierDetails?.trackingUrl && <a href={order.carrierDetails.trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#4A6741] hover:underline">Open courier tracking <ExternalLink size={13} /></a>}
+          {c.phone && <a href={whatsappUrl(c.phone, `Hello ${c.contactPerson || ""}, has your KrisluxECO order ${order.trackingCode} reached you? Please reply with the name of the person who received it.`)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#4A6741] hover:underline"><MessageCircle size={13} /> Ask the customer</a>}
+        </div>
+        <label className="block space-y-1 font-medium"><span>Who received it?</span><input required minLength={2} maxLength={80} value={v.receivedBy} onChange={(e) => setV({ ...v, receivedBy: e.target.value })} className={`${input} font-normal`} /></label>
+        <label className="block space-y-1 font-medium"><span>{hint}</span><input maxLength={300} value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} className={`${input} font-normal`} /></label>
+        {!delivered && <p className="text-[#6B6560]">The customer gets an email. The final payment to the manufacturer still waits for the buyer&apos;s seal check.</p>}
+        <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className={btnGhost}>Cancel</button><button className={btnPrimary}>{delivered ? "Save proof" : "Mark as delivered"}</button></div>
+      </form>
+    </Modal>
+  );
+}
+
 /* ------------------------- One order, full page ------------------------ */
 
 function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, onPatch, onDelivered, onDispatch, onDelete }) {
@@ -1007,6 +1070,7 @@ function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, o
   const saveStage = async () => {
     if (stageSel === stage) return;
     if (stageSel === "dispatched") return onDispatch(order);
+    if (stageSel === "delivered") return onDelivered(order);
     if (stageIndex(stageSel) < sIdx && !window.confirm(`Move back to “${STAGE_INFO[stageSel].label}”? The customer will see this.`)) return;
     if (await onPatch(order._id, { currentStage: stageSel, note: stageNote }, `Stage set to ${STAGE_INFO[stageSel].label}`)) setStageNote("");
   };
@@ -1040,14 +1104,15 @@ function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, o
         </header>
 
         <div className={`p-4 ${busy ? "opacity-60 pointer-events-none" : ""}`}>
-          <NextStepBanner order={order} />
-          <div className="mt-3"><StageBar stage={stage} /></div>
+          <StageSteps order={order} />
+          <div className="mt-4"><NextStepBanner order={order} /></div>
 
           <OrderControls
             order={order}
             carriers={carriers}
             onPatch={onPatch}
             onChanged={onChanged}
+            onDelivered={onDelivered}
             overview={
               <>
               <div className="grid sm:grid-cols-2 gap-5">
@@ -1123,36 +1188,23 @@ function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, o
             }
             route={<RegionalTrackingMap geoEvents={order.geoEvents} />}
             shipping={
-              <Section title="Shipping">
-                {c.trackingNumber ? (
-                  <div className="rounded-lg border border-[#E8DDD0] p-3 text-sm space-y-1">
-                    <p className="font-medium flex items-center gap-1.5">
-                      <Truck size={14} className="text-[#4A6741]" /> {c.carrierName}
-                    </p>
-                    <p className="font-mono text-[#6B6560]">{c.trackingNumber}</p>
-                    {c.estimatedDelivery && <p className="text-xs text-[#9E9088]">ETA {fmtDate(c.estimatedDelivery)}</p>}
-                    {c.trackingUrl && (
-                      <a href={c.trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#4A6741] hover:underline">
-                        Open courier tracking <ExternalLink size={12} />
-                      </a>
-                    )}
+              (c.trackingNumber || stage !== "delivered") && (
+              <section className="p-4 rounded-xl border border-[#E8DDD0] space-y-3 text-sm">
+                <div><h4 className="font-semibold">Courier company</h4><p className="text-[#6B6560]">DTDC, Blue Dart, Delhivery and others. They deliver, and the customer follows the tracking number.</p></div>
+                {c.trackingNumber && (
+                  <div className="space-y-1">
+                    <p className="font-medium flex items-center gap-1.5"><Truck size={15} className="text-[#4A6741]" /> {c.carrierName} <span className="font-mono font-normal text-[#6B6560] break-all">{c.trackingNumber}</span></p>
+                    {c.estimatedDelivery && <p className="text-[#6B6560]">Expected {fmtDate(c.estimatedDelivery)}</p>}
+                    {c.trackingUrl && <a href={c.trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#4A6741] hover:underline">Open courier tracking <ExternalLink size={13} /></a>}
                   </div>
-                ) : (
-                  <p className="text-sm text-[#9E9088]">Not dispatched yet.</p>
                 )}
-                <div className="flex flex-wrap gap-2">
-                  {stage !== "delivered" && (dispatched || canDispatch(order)) && (
-                    <button onClick={() => onDispatch(order)} className={btnPrimary}>
-                      <Truck size={15} /> {dispatched ? "Edit courier" : "Dispatch order"}
-                    </button>
-                  )}
-                  {stage === "dispatched" && (
-                    <button onClick={() => onDelivered(order)} className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
-                      <CheckCircle2 size={15} /> Mark delivered
-                    </button>
-                  )}
-                </div>
-              </Section>
+                {stage !== "delivered" && (dispatched || canDispatch(order) ? (
+                  <button onClick={() => onDispatch(order)} className={c.trackingNumber ? btnGhost : btnPrimary}><Truck size={15} /> {c.trackingNumber ? "Edit courier" : dispatched ? "Add courier details" : "Send by courier"}</button>
+                ) : (
+                  <p className="text-[#6B6560]">Opens when the order is packed and its quality is approved.</p>
+                ))}
+              </section>
+              )
             }
             history={
               <>

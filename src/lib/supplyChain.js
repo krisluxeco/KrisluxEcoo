@@ -78,7 +78,7 @@ const revokeDriverLinks = (orderId, reason) =>
  * The update is conditional on the stage that was checked, so two simultaneous
  * scans cannot advance an order twice.
  */
-export async function recordTransit({ order, action, lat, lng, hubName, note, source, req }) {
+export async function recordTransit({ order, action, lat, lng, hubName, note, source, proof, req }) {
   const current = stageOf(order);
   const coords = parseCoords(lat, lng);
   const hub = hubForCoords(coords) || (coords ? null : hubByName(hubName));
@@ -111,7 +111,7 @@ export async function recordTransit({ order, action, lat, lng, hubName, note, so
   } else if (action === "mark_delivered") {
     if (current !== "dispatched") throw new RuleError("Only a shipment in transit can be marked delivered.");
     event.status = "DELIVERED";
-    Object.assign(set, { currentStage: "delivered", status: "Delivered", deliveredAt: now });
+    Object.assign(set, { currentStage: "delivered", status: "Delivered", deliveredAt: now, deliveryProof: { receivedBy: "", note: "", ...proof, at: now } });
     entry = { stage: "delivered", title: STAGE_INFO.delivered.title, note: "" };
   } else {
     throw new RuleError("Unknown action.", 400);
@@ -296,7 +296,9 @@ export const vendorView = (o, tranches = []) => ({
   updatedAt: o.updatedAt,
 });
 
-export const shipmentView = (o, { fullAddress }) => ({
+export const HUB_NAME = "KrisluxECO hub";
+
+export const shipmentView = (o, { fullAddress, hubAddress = "" }) => ({
   _id: o._id,
   shipmentCode: fullAddress ? o.trackingCode : o.manufacturerPoCode,
   currentStage: stageOf(o),
@@ -304,7 +306,7 @@ export const shipmentView = (o, { fullAddress }) => ({
   declaredWeightKg: o.declaredWeightKg,
   destination: fullAddress
     ? { address: o.customerDetails?.address || "Ask KrisluxECO for the address", name: o.customerDetails?.contactPerson || "", phone: o.customerDetails?.phone || "" }
-    : { address: "KrisluxECO regional hub. The KrisluxECO team will share the drop address with the driver.", name: "", phone: "" },
+    : { address: hubAddress || "Call KrisluxECO for the hub address before you start.", name: HUB_NAME, phone: "", isHub: true, addressMissing: !hubAddress },
   geoEvents: (o.geoEvents || [])
     .filter((e) => fullAddress || e.internal !== false || e.status === "PICKED_UP")
     .map((e) => ({ hubName: e.hubName, status: e.status, timestamp: e.timestamp, lat: e.lat, lng: e.lng })),

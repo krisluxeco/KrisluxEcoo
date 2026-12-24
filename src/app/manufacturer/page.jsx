@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Camera, CheckCircle2, ChevronDown, Clock, Factory, FileText, Loader2, Printer, RefreshCw, Search, ShieldAlert, Truck } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import PortalHeader from "@/components/PortalHeader";
+import BottomNav, { navSpace, useTab } from "@/components/BottomNav";
+import { Payments } from "@/components/account/PartnerProfile";
 import ApprovedWelcome from "@/components/ApprovedWelcome";
 import LiveCameraCapture from "@/components/LiveCameraCapture";
 import DriverLinkForm from "@/components/DriverLinkForm";
@@ -43,7 +45,7 @@ const nextStep = (o) => {
   }
   if (o.currentStage === "packed") {
     return o.isLegacy || qc === "APPROVED"
-      ? { kind: "handover", title: "Ready for pickup", text: "Hand the cartons to the KrisluxECO courier, or send a link to your own driver." }
+      ? { kind: "handover", title: "Ready for pickup", text: "Hand the cartons to the KrisluxECO courier. If you use your own driver, they take the cartons to the KrisluxECO hub, not to the customer." }
       : { kind: "wait", title: "Waiting for QC approval", text: "KrisluxECO is checking your photo, weight and seal. Do not hand over the cartons yet." };
   }
   return { kind: "wait", tone: "good", title: o.currentStage === "delivered" ? "Delivered" : "Dispatched", text: o.currentStage === "delivered" ? "The order has reached the customer." : "The order is on its way." };
@@ -55,6 +57,7 @@ const TABS = [
   ["waiting", "Waiting", (o) => !needsAction(o) && stageIndex(o.currentStage) <= LAST],
   ["done", "Sent out", (o) => stageIndex(o.currentStage) > LAST],
 ];
+const TAB_KEYS = [...TABS.map((t) => t[0]), "payments"];
 
 const primary = "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#4A6741] hover:bg-[#3d5636] text-white text-sm font-bold disabled:opacity-60";
 const secondary = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-[#E8DDD0] hover:bg-[#FAF7F2] text-sm font-semibold";
@@ -62,7 +65,7 @@ const secondary = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rou
 export default function ManufacturerPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState("todo");
+  const [tab, setTab] = useTab(TAB_KEYS);
   const [q, setQ] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -84,7 +87,8 @@ export default function ManufacturerPage() {
   usePolling(load, 60000);
 
   const orders = data?.orders || [];
-  const filter = TABS.find((t) => t[0] === tab)[2];
+  const paying = tab === "payments";
+  const filter = TABS.find((t) => t[0] === tab)?.[2] || (() => false);
   const text = q.trim().toLowerCase();
   const list = orders.filter((o) => filter(o) && (!text || o.poCode?.toLowerCase().includes(text) || o.items.some((i) => i.productName.toLowerCase().includes(text))));
   const due = orders.flatMap((o) => o.payouts).filter((p) => p.releaseStatus === "ELIGIBLE").reduce((n, p) => n + p.amount, 0);
@@ -92,27 +96,28 @@ export default function ManufacturerPage() {
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#1C1C1A]">
       <PortalHeader title={data?.workshop?.workshopName || "Workshop portal"} name={data?.supervisor} code={data?.code} home="/manufacturer" nav={portalNav("/manufacturer")} />
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+      <main className={`max-w-5xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 space-y-4 sm:space-y-5 ${navSpace}`}>
         {data?.isAdminPreview && <p className="text-sm p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">Admin preview of every workshop&apos;s orders. Read-only.</p>}
         {data && !data.isAdminPreview && <ApprovedWelcome code={data.code}>New orders will appear on this page. We will also email you when one comes in.</ApprovedWelcome>}
 
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-serif font-bold">Your orders</h1>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-serif font-bold">{paying ? "Payments" : <><span className="md:hidden">{TABS.find((t) => t[0] === tab)[1]}</span><span className="hidden md:inline">Your orders</span></>}</h1>
             {data && <p className="text-sm text-[#6B6560] mt-1">Payment due to you: <strong className="text-[#1C1C1A]">{inr(due)}</strong>{!data.isAdminPreview && <> · Trust score: <strong className="text-[#1C1C1A]">{data.trustScore} of 100</strong></>}</p>}
           </div>
-          <button onClick={load} className={secondary}><RefreshCw size={15} /> Refresh</button>
+          <button onClick={load} aria-label="Refresh" className={`${secondary} min-h-11 shrink-0`}><RefreshCw size={15} /> <span className="hidden sm:inline">Refresh</span></button>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <div className="flex gap-2">
+          <div className="hidden md:flex gap-2">
             {TABS.map(([key, label, f]) => (
               <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)} className={`px-4 py-2 rounded-full text-sm font-medium border ${tab === key ? "bg-[#1C1C1A] text-white border-[#1C1C1A]" : "bg-white border-[#E8DDD0]"}`}>
                 {label} {orders.filter(f).length}
               </button>
             ))}
+            <button aria-pressed={paying} onClick={() => setTab("payments")} className={`px-4 py-2 rounded-full text-sm font-medium border ${paying ? "bg-[#1C1C1A] text-white border-[#1C1C1A]" : "bg-white border-[#E8DDD0]"}`}>Payments</button>
           </div>
-          <div className="relative sm:w-64">
+          <div className={`relative sm:w-64 ${paying ? "hidden" : ""}`}>
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B6560]" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search PO or product" aria-label="Search orders" className="w-full pl-9 pr-3 py-2.5 text-base sm:text-sm bg-white border border-[#E8DDD0] rounded-lg" />
           </div>
@@ -121,8 +126,9 @@ export default function ManufacturerPage() {
         {notice && <p role="status" className="text-sm p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800">{notice}</p>}
         {error && <p role="alert" className="text-sm p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">{error}</p>}
         {!data && !error && <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-[#4A6741]" /></div>}
-        {data && list.length === 0 && (
-          <div className="bg-white border border-[#E8DDD0] rounded-2xl p-14 text-center text-sm text-[#6B6560]">
+        {data && paying && <Payments orders={orders} full />}
+        {data && !paying && list.length === 0 && (
+          <div className="bg-white border border-[#E8DDD0] rounded-2xl px-6 py-14 text-center text-sm text-[#6B6560]">
             <Factory size={30} className="mx-auto mb-2 opacity-40" />
             {q ? "No orders match your search." : { todo: "Nothing to do right now. New orders will appear here.", waiting: "No orders are waiting on KrisluxECO.", done: "No orders sent out yet." }[tab]}
           </div>
@@ -131,6 +137,7 @@ export default function ManufacturerPage() {
           <OrderCard key={o._id} order={o} readOnly={data.isAdminPreview} onChanged={(msg) => { setNotice(msg || ""); load(); }} />
         ))}
       </main>
+      <BottomNav home="/manufacturer" active={tab} onSelect={setTab} badges={{ todo: orders.filter(needsAction).length }} />
     </div>
   );
 }
@@ -143,7 +150,7 @@ function OrderCard({ order: o, readOnly, onChanged }) {
   const Icon = step.tone === "bad" ? ShieldAlert : step.tone === "good" ? CheckCircle2 : step.kind === "wait" ? Clock : step.kind === "qc" ? Camera : step.kind === "handover" ? Truck : ArrowRight;
 
   return (
-    <article className="bg-white border border-[#E8DDD0] rounded-2xl p-5 sm:p-6 space-y-5">
+    <article className="bg-white border border-[#E8DDD0] rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-mono font-bold">{o.poCode}</h2>
@@ -152,7 +159,8 @@ function OrderCard({ order: o, readOnly, onChanged }) {
         <SlaCountdown deadline={o.slaDispatchDeadline} completed={idx > LAST} />
       </header>
 
-      <ol className="grid gap-1" style={{ gridTemplateColumns: `repeat(${STAGE_ORDER.length}, 1fr)` }} aria-label={`Progress: ${STAGE_INFO[o.currentStage].label}`}>
+      <p className="sm:hidden !mb-2 text-sm"><strong>{STAGE_INFO[o.currentStage].label}</strong> <span className="text-[#6B6560]">Step {idx + 1} of {STAGE_ORDER.length}</span></p>
+      <ol className="grid gap-1 max-sm:!mt-0" style={{ gridTemplateColumns: `repeat(${STAGE_ORDER.length}, 1fr)` }} aria-label={`Progress: ${STAGE_INFO[o.currentStage].label}`}>
         {STAGE_ORDER.map((s, i) => (
           <li key={s} aria-current={i === idx ? "step" : undefined}>
             <span className={`block h-1.5 rounded-full ${i <= idx ? "bg-[#4A6741]" : "bg-[#E8DDD0]"}`} />
@@ -170,7 +178,7 @@ function OrderCard({ order: o, readOnly, onChanged }) {
       </section>
 
       <details className="group border-t border-[#F0E9DF] pt-4">
-        <summary className="flex items-center gap-1.5 text-sm font-semibold cursor-pointer list-none"><ChevronDown size={16} className="transition-transform group-open:rotate-180" /> Details, payments and history</summary>
+        <summary className="flex items-center gap-1.5 min-h-11 -my-2 text-sm font-semibold cursor-pointer list-none"><ChevronDown size={16} className="transition-transform group-open:rotate-180" /> Details, payments and history</summary>
         <div className="grid md:grid-cols-2 gap-6 pt-4 text-sm">
           <div className="space-y-4">
             <div>
@@ -284,8 +292,8 @@ function StepAction({ order: o, step, doc, onChanged }) {
         )}
         {problem}
         <div className="flex flex-wrap gap-2">
-          <button disabled={busy} onClick={accept} className={primary}>{spin} Accept order</button>
-          <a href={doc("vendor_po")} className={secondary}><FileText size={14} /> Read purchase order</a>
+          <button disabled={busy} onClick={accept} className={`${primary} w-full sm:w-auto`}>{spin} Accept order</button>
+          <a href={doc("vendor_po")} className={`${secondary} w-full sm:w-auto`}><FileText size={14} /> Read purchase order</a>
         </div>
       </div>
     );
@@ -293,7 +301,7 @@ function StepAction({ order: o, step, doc, onChanged }) {
   if (step.kind === "qc") {
     return (
       <div className="space-y-4">
-        <a href={doc("seal_label")} className={secondary}><Printer size={15} /> Print seal label</a>
+        <a href={doc("seal_label")} className={`${secondary} w-full sm:w-auto`}><Printer size={15} /> Print seal label</a>
         <LiveCameraCapture orderId={o._id} checkpointStage="PRE_DISPATCH_QC" requireWeight requireSeal submitLabel="Send for approval" onSuccess={(d) => onChanged(d.message)} />
       </div>
     );
@@ -324,7 +332,7 @@ function StepAction({ order: o, step, doc, onChanged }) {
   }
   if (step.kind === "handover") {
     return (
-      <details><summary className="text-sm font-semibold cursor-pointer">Use my own driver</summary><div className="pt-3"><DriverLinkForm orderId={o._id} /></div></details>
+      <details><summary className="py-3 px-4 rounded-lg bg-white border border-[#E8DDD0] text-sm font-semibold cursor-pointer">Use my own driver</summary><div className="pt-3"><DriverLinkForm orderId={o._id} /></div></details>
     );
   }
   return null;

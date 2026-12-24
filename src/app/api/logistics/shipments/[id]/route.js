@@ -15,6 +15,7 @@ export async function POST(req, { params }) {
     const order = await Quote.findOne({ _id: id, logisticsOrgId: user._id });
     if (!order) return fail("Shipment not found.", 404);
     const { action, lat, lng, hubName, note } = await req.json();
+    if (action === "mark_delivered") return fail("Take the delivery photo to finish the delivery.", 409);
     const updated = await recordTransit({ order, action, lat, lng, hubName, note, source: "3pl_portal", req });
     return NextResponse.json({ message: "Shipment updated.", shipment: shipmentView(updated.toObject(), { fullAddress: true }) });
   } catch (error) {
