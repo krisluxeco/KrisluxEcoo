@@ -2,7 +2,7 @@
 import Image from "next/image";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
@@ -105,6 +105,14 @@ function LeafMark() {
 export default function Footer() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [showCareers, setShowCareers] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/site-settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setShowCareers(d?.showCareers === true))
+      .catch(() => {});
+  }, []);
 
   const handleSubscribe = (e) => {
     e.preventDefault();
@@ -172,7 +180,7 @@ export default function Footer() {
                   {col.title}
                 </h3>
                 <ul className="flex flex-col gap-3">
-                  {col.links.map((link) => (
+                  {(showCareers && col.title === "About" ? [...col.links, { label: "Careers", href: "/careers" }] : col.links).map((link) => (
                     <li key={link.label}>
                       <Link
                         href={link.href}

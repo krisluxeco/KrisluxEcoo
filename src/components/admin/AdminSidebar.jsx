@@ -25,6 +25,8 @@ import {
   ShieldCheck,
   Layers,
   ClipboardList,
+  UserPlus,
+  FileUser,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 
@@ -38,6 +40,7 @@ const NAV = [
   ]],
   ["People", [
     ["Applications", "/admin/applications", ClipboardList, ["applications", "invites_due"]],
+    ["Job Applications", "/admin/job-applications", FileUser, ["job_applications"]],
     ["KYC Approvals", "/admin/kyc", ShieldCheck, ["kyc_review"]],
     ["Customers", "/admin/customers", Users],
     ["B2B Leads", "/admin/leads", Activity, ["leads"]],
@@ -48,6 +51,7 @@ const NAV = [
     ["Home Layers", "/admin/home-layers", Layers],
     ["Home Sections", "/admin/home-sections", LayoutGrid],
     ["Blog", "/admin/blog", FileText],
+    ["Careers", "/admin/careers", UserPlus],
     ["Reviews", "/admin/reviews", Star],
     ["Promos", "/admin/promos", Tags],
   ]],

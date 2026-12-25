@@ -62,6 +62,8 @@ const initialNavLinks = [
   { label: "Contact & Support", href: "/user/contact-support" },
 ];
 
+const careersLink = { label: "Careers", href: "/careers" };
+
 /* Signature mark — using the provided logo image with refined editorial frame. */
 function LeafMark() {
   return (
@@ -90,6 +92,8 @@ export default function NavBar() {
     contactEmail: "info@krisluxeco.com",
   });
   const drawerRef = useRef(null);
+  // Careers comes last, and only while the admin shows that page.
+  const visibleLinks = siteSettings.showCareers ? [...navLinks, careersLink] : navLinks;
 
   useEffect(() => {
     let ignore = false;
@@ -383,10 +387,10 @@ export default function NavBar() {
           style={{ borderColor: navBorder }}
           className="hidden lg:block bg-[#141E17]/95 backdrop-blur-md border-b"
         >
-          <div className="max-w-[1560px] mx-auto px-6 lg:px-8 flex items-center justify-between gap-6">
+          <div className="max-w-[1560px] mx-auto px-6 lg:px-8 flex items-center justify-between gap-3 xl:gap-6">
             {/* Left: Desktop Nav Links */}
-            <ul className="flex items-center gap-3 xl:gap-5 2xl:gap-7">
-              {navLinks.map((link) => {
+            <ul className="flex items-center gap-2 xl:gap-3.5 2xl:gap-7">
+              {visibleLinks.map((link) => {
                 const hasChildren = !!link.children;
                 const active =
                   isActive(link.href) ||
@@ -401,7 +405,7 @@ export default function NavBar() {
                   >
                     <Link
                       href={link.href}
-                      className={`relative inline-flex items-center gap-1.5 text-[10.5px] xl:text-[12px] 2xl:text-[12.5px] tracking-[0.05em] xl:tracking-[0.1em] 2xl:tracking-[0.12em] uppercase outline-none transition-colors duration-300 focus-visible:ring-1 focus-visible:ring-[#C29B5D]/50 rounded-[2px] whitespace-nowrap ${
+                      className={`relative inline-flex items-center gap-1 xl:gap-1.5 text-[10px] xl:text-[12px] 2xl:text-[12.5px] tracking-[0.02em] xl:tracking-[0.05em] 2xl:tracking-[0.12em] uppercase outline-none transition-colors duration-300 focus-visible:ring-1 focus-visible:ring-[#C29B5D]/50 rounded-[2px] whitespace-nowrap ${
                         active ? "text-[#C29B5D] font-semibold" : textToneMuted
                       } hover:text-[#C29B5D]`}
                       style={{ fontFamily: "var(--font-montserrat), sans-serif", fontWeight: active ? 600 : 500 }}
@@ -613,7 +617,7 @@ export default function NavBar() {
               </div>
 
               <ul className="flex flex-col gap-2">
-                {navLinks.map((link, i) => {
+                {visibleLinks.map((link, i) => {
                   const hasChildren = !!link.children;
                   const active =
                     isActive(link.href) ||

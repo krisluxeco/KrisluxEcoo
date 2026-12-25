@@ -11,6 +11,7 @@ export async function GET() {
     return NextResponse.json({
       showContact: settings.showContact !== false,
       showSupport: settings.showSupport !== false,
+      showCareers: settings.showCareers === true,
       contactPhone: settings.contactPhone || "+91 8893460358",
       contactEmail: settings.contactEmail || "info@krisluxeco.com",
     });
@@ -19,6 +20,7 @@ export async function GET() {
     return NextResponse.json({
       showContact: true,
       showSupport: true,
+      showCareers: false,
       contactPhone: "+91 8893460358",
       contactEmail: "info@krisluxeco.com",
     });

@@ -25,7 +25,7 @@ export const getSiteUrl = (req) => {
  * Sends an email via Resend REST API. Never throws — returns { sent: boolean, error? }
  * so a mail outage can't break the business action that triggered it.
  */
-export const sendMail = async ({ to, subject, html, from }) => {
+export const sendMail = async ({ to, subject, html, from, replyTo, attachments }) => {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.warn(`[mailer] RESEND_API_KEY not configured — skipped email "${subject}" to ${to}`);
@@ -44,6 +44,9 @@ export const sendMail = async ({ to, subject, html, from }) => {
         to: Array.isArray(to) ? to : [to],
         subject,
         html,
+        // [{ filename, content }] with content in base64
+        ...(attachments?.length ? { attachments } : {}),
+        ...(replyTo ? { reply_to: replyTo } : {}),
       }),
     });
     const data = await res.json().catch(() => ({}));

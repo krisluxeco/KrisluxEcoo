@@ -1,5 +1,6 @@
 import connectDb from "@/lib/db";
 import Product from "@/models/product.model";
+import SiteSettings from "@/models/siteSettings.model";
 import { getAllPosts } from "@/lib/blogData";
 import { LOCATIONS } from "@/content/locations";
 import { SITE_URL } from "@/lib/seo";
@@ -36,6 +37,8 @@ export default async function sitemap() {
 
   try {
     await connectDb();
+    const settings = await SiteSettings.findOne({ key: "default" }).select("showCareers").lean();
+    if (settings?.showCareers) entries.push({ url: `${SITE_URL}/careers`, lastModified: now, changeFrequency: "weekly", priority: 0.6 });
     const products = await Product.find({ status: { $ne: "draft" } }).select("_id updatedAt images").lean();
     for (const p of products) {
       entries.push({

@@ -34,6 +34,12 @@ export async function PUT(req) {
     const update = {};
     if (typeof body.showContact === "boolean") update.showContact = body.showContact;
     if (typeof body.showSupport === "boolean") update.showSupport = body.showSupport;
+    if (typeof body.showCareers === "boolean") update.showCareers = body.showCareers;
+    if (body.careers && typeof body.careers === "object") {
+      if (typeof body.careers.email === "string") update["careers.email"] = body.careers.email.trim().slice(0, 120);
+      const email = update["careers.email"];
+      if (email && !/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email for applications." }, { status: 400 });
+    }
     if (typeof body.contactPhone === "string" && body.contactPhone.trim()) {
       update.contactPhone = body.contactPhone.trim();
     }

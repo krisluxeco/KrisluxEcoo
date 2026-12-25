@@ -10,6 +10,12 @@ const siteSettingsSchema = new mongoose.Schema(
     showSupport: { type: Boolean, default: true },
     contactPhone: { type: String, trim: true, default: "+91 8893460358" },
     contactEmail: { type: String, trim: true, default: "info@krisluxeco.com" },
+    // The public /careers page. Hidden until the admin turns it on.
+    showCareers: { type: Boolean, default: false },
+    careers: {
+      // Where applications go; empty means contactEmail.
+      email: { type: String, trim: true, default: "" },
+    },
     // Printed on invoices. Admin only: never return this from a public API.
     company: {
       legalName: { type: String, trim: true, default: "" },
