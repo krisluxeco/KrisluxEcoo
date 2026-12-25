@@ -36,10 +36,11 @@ const footerColumns = [
     ],
   },
   {
-    title: "Legal & ESG",
+    title: "Legal & Trade Policies",
     links: [
       { label: "Privacy Policy", href: "/privacy-policy" },
       { label: "Terms & Conditions", href: "/terms-and-conditions" },
+      { label: "Claims, Returns & Cancellation", href: "/claims-returns-cancellation-policy" },
       { label: "Sustainability Report", href: "/user/sustainability" },
     ],
   },

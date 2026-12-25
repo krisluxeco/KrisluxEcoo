@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect, useMemo } from "react";
 import { sendQuote } from "@/lib/sendQuote";
 import OrderSuccessLinks from "@/components/OrderSuccessLinks";
 import StatusScreen from "@/components/StatusScreen";
+import TradePolicyCheckbox from "@/components/TradePolicyCheckbox";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence, useInView } from "framer-motion";
@@ -837,6 +838,8 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
                       className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors resize-none"
                     />
                   </div>
+
+                  <TradePolicyCheckbox />
 
                   {formError && <p role="alert" className="p-3 text-xs bg-rose-50 border border-rose-200 text-rose-800 rounded-[2px]">{formError}</p>}
 

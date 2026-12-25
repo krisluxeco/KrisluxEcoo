@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { sendQuote } from "@/lib/sendQuote";
+import TradePolicyCheckbox from "@/components/TradePolicyCheckbox";
 import OrderSuccessLinks from "@/components/OrderSuccessLinks";
 
 import React, { useState, useEffect } from "react";
@@ -931,6 +932,8 @@ _Sent via KrisluxECO B2B Portal_`;
                       <textarea rows={3} value={quoteForm.additionalInfo} onChange={(e) => setQuoteForm({ ...quoteForm, additionalInfo: e.target.value })} placeholder="Specify engraving, custom branding..." className="w-full rounded-xl border border-[#E8DDD0] bg-[#FAF7F2] px-4 py-2.5 text-xs resize-none focus:outline-none focus:ring-2 focus:ring-[#4A6741]/30 transition" />
                     </div>
                   )}
+
+                  {modalMode === "quote" && <TradePolicyCheckbox />}
 
                   {quoteError && <p role="alert" className="p-3 text-xs bg-rose-50 border border-rose-200 text-rose-800 rounded-lg">{quoteError}</p>}
                   <button

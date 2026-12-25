@@ -22,6 +22,7 @@ const STATIC_PAGES = [
   { path: "/partners", changeFrequency: "monthly", priority: 0.6 },
   { path: "/privacy-policy", changeFrequency: "yearly", priority: 0.2 },
   { path: "/terms-and-conditions", changeFrequency: "yearly", priority: 0.2 },
+  { path: "/claims-returns-cancellation-policy", changeFrequency: "yearly", priority: 0.2 },
 ];
 
 export default async function sitemap() {

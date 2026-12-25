@@ -24,6 +24,7 @@ import {
 import { useSession } from "next-auth/react";
 import imageCompression from "browser-image-compression";
 import StatusScreen from "@/components/StatusScreen";
+import TradePolicyCheckbox from "@/components/TradePolicyCheckbox";
 
 // ─── Shared Typography & Palette Tokens (Identical to Home.jsx) ───────────────
 const serif = "var(--font-playfair), Georgia, serif";
@@ -839,6 +840,8 @@ ${formData.description}`;
                           </label>
                         )}
                       </div>
+
+                      <TradePolicyCheckbox />
 
                       {/* Error Alert */}
                       {error && (

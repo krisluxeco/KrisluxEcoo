@@ -3,6 +3,7 @@ import Image from "next/image";
 import { sendQuote } from "@/lib/sendQuote";
 import OrderSuccessLinks from "@/components/OrderSuccessLinks";
 import StatusScreen from "@/components/StatusScreen";
+import TradePolicyCheckbox from "@/components/TradePolicyCheckbox";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -361,6 +362,8 @@ _Sent via KrisluxECO B2B Portal_`;
                       </p>
                     )}
                   </div>
+
+                  <TradePolicyCheckbox />
 
                   {submitError && <p role="alert" className="mb-3 p-3 text-sm bg-rose-50 border border-rose-200 text-rose-800 rounded-lg">{submitError}</p>}
                   <button
