@@ -6,7 +6,7 @@ import StatusScreen from "@/components/StatusScreen";
 import { CATALOGUE_TYPES, CATEGORIES, DISPATCH_TIMES, ENTITY_TYPES, FIBRES, MAX_CATALOGUE_BYTES, PARTNER_TYPES, STATES, validateApplication } from "@/lib/partnerApplication";
 
 const EMPTY = {
-  partnerType: "manufacturer", organisationName: "", contactPerson: "", mobile: "", email: "", state: "", district: "", entityType: "",
+  partnerType: "manufacturer", organisationName: "", contactPerson: "", mobile: "", email: "", state: "", district: "", entityType: "", otherEntity: "", otherFibre: "", otherCategory: "",
   fibres: [], categories: [], monthlyCapacity: "", moq: "", catalogueLink: "", canSample: "", dispatchTime: "", website: "", company_url: "",
 };
 const STEPS = [
@@ -157,6 +157,11 @@ export default function PartnerApplicationForm() {
   );
   const checks = (key, options) => options.map((o) => <label key={o} className={tile(form[key].includes(o))}><input type="checkbox" checked={form[key].includes(o)} onChange={toggle(key, o)} className="w-5 h-5 accent-[#4A6741]" />{o}</label>);
 
+  const otherBox = (on, key, parent, label) => on && (
+    <input value={form[key]} maxLength={100} aria-label={label} placeholder={label} className={control(errors[parent])}
+      onChange={(e) => { put(key, e.target.value); setErrors((x) => ({ ...x, [parent]: undefined })); }} />
+  );
+
   return (
     <form ref={top} onSubmit={submit} noValidate className="scroll-mt-40 bg-white border border-[#CFC4B4] rounded-2xl p-5 sm:p-8 space-y-6 text-[#1C1C1A]">
       <div>
@@ -180,12 +185,15 @@ export default function PartnerApplicationForm() {
             {text("district", "District", "ज़िला")}
           </div>
           {select("entityType", "Type of organisation", "संगठन का प्रकार", ENTITY_TYPES)}
+          {otherBox(form.entityType === "Other", "otherEntity", "entityType", "Type your organisation type")}
         </>
       )}
       {step === 1 && (
         <>
           <Group label="Materials you work with" hi="आप किन सामग्रियों से काम करते हैं" error={errors.fibres}>{checks("fibres", FIBRES)}</Group>
+          {otherBox(form.fibres.includes("Other"), "otherFibre", "fibres", "Type your other material")}
           <Group label="Products you make" hi="आप कौन से उत्पाद बनाते हैं" error={errors.categories}>{checks("categories", CATEGORIES)}</Group>
+          {otherBox(form.categories.includes("Other"), "otherCategory", "categories", "Type your other product")}
           <div className="grid sm:grid-cols-2 gap-6">
             {text("monthlyCapacity", "Units you can make in a month", "एक महीने में कितने पीस", { inputMode: "numeric" })}
             {text("moq", "Smallest order you accept (units)", "कम से कम कितने पीस का ऑर्डर", { inputMode: "numeric" })}

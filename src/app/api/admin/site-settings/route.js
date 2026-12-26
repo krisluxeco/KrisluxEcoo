@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import connectDb from "@/lib/db";
 import SiteSettings from "@/models/siteSettings.model";
 import { auth } from "@/auth";
@@ -47,6 +48,16 @@ export async function PUT(req) {
       update.contactEmail = body.contactEmail.trim();
     }
 
+    if (typeof body.claimsEmail === "string") {
+      update.claimsEmail = body.claimsEmail.trim().slice(0, 120);
+      if (update.claimsEmail && !/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(update.claimsEmail)) return NextResponse.json({ error: "Enter a valid email for claims." }, { status: 400 });
+    }
+    if (body.artisans !== undefined) {
+      const artisans = Number(body.artisans);
+      if (!Number.isInteger(artisans) || artisans < 1 || artisans > 1000000) return NextResponse.json({ error: "Enter the number of artisans, for example 210." }, { status: 400 });
+      update.artisans = artisans;
+    }
+
     if (body.company && typeof body.company === "object") {
       const max = { legalName: 150, address: 300, hubAddress: 300, gstin: 15, hsn: 8, lut: 40, accountName: 150, bankName: 100, accountNumber: 34, ifsc: 11, upi: 80 };
       for (const [key, length] of Object.entries(max)) {
@@ -64,6 +75,8 @@ export async function PUT(req) {
       { $set: update },
       { returnDocument: "after", upsert: true }
     );
+
+    if (update.artisans || update.contactEmail || "claimsEmail" in update) revalidatePath("/", "layout"); // pages show the new value at once
 
     return NextResponse.json({ settings, message: "Visibility settings updated" });
   } catch (error) {

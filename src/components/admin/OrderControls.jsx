@@ -4,8 +4,10 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { AlertTriangle, CheckCircle2, Circle, Clock, ExternalLink, Loader2, MessageCircle, ShieldAlert } from "lucide-react";
 import InvoicePanel from "@/components/admin/InvoicePanel";
 import DriverLinkForm from "@/components/DriverLinkForm";
-import { DELIVERY_PROOF, briefPending, deliveryUnproved } from "@/lib/orderRules";
+import ProgressPhotos from "@/components/ProgressPhotos";
+import { DELIVERY_PROOF, briefPending, deliveryUnproved, orderDocuments } from "@/lib/orderRules";
 import { historyTitle, stageIndex } from "@/lib/trackingStages";
+import { entryPhotos } from "@/lib/progressPhotos";
 
 const inr = (n) => `₹${(n || 0).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(n || 0) ? 0 : 2, maximumFractionDigits: 2 })}`;
 const fmt = (d) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
@@ -171,7 +173,7 @@ export default function OrderControls({ order, carriers, onPatch, onChanged, onD
         </div>
       </div>
       <div {...panel("quality")}>
-        <ProgressPhotos history={order.stageHistory} />
+        <ManufacturerPhotos history={order.stageHistory} />
         {loading}
         {data && <Evidence key={order.qcReview?.status} order={order} evidence={data.evidence.filter((m) => m.checkpointStage === "PRE_DISPATCH_QC")} busy={busy} onDecide={(p) => act("/api/admin/qc", p)} />}
       </div>
@@ -312,9 +314,9 @@ function Evidence({ order, evidence, busy, onDecide }) {
       <ul className="space-y-2">
         {evidence.map((m) => (
           <li key={m._id} className="flex gap-3 p-2.5 border border-[#E8DDD0] rounded-lg text-sm">
-            <a href={m.storageUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 w-28 h-20 rounded-md bg-black flex items-center justify-center overflow-hidden text-white text-xs">
+            <a href={m.storageUrl || undefined} target="_blank" rel="noopener noreferrer" className="shrink-0 w-28 h-20 rounded-md bg-black flex items-center justify-center overflow-hidden text-white text-xs">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {m.mediaType === "PHOTO" ? <img src={m.storageUrl} alt={`${CHECKPOINT[m.checkpointStage]} photo`} className="w-full h-full object-cover" /> : <span className="inline-flex items-center gap-1">Play video <ExternalLink size={11} /></span>}
+              {!m.storageUrl ? "Archived" : m.mediaType === "PHOTO" ? <img src={m.storageUrl} alt={`${CHECKPOINT[m.checkpointStage]} photo`} className="w-full h-full object-cover" /> : <span className="inline-flex items-center gap-1">Play video <ExternalLink size={11} /></span>}
             </a>
             <div className="min-w-0 space-y-0.5">
               <p className="font-medium">{CHECKPOINT[m.checkpointStage]} · {fmt(m.serverTimestamp)}</p>
@@ -454,21 +456,17 @@ function Logistics({ order, carriers, onPatch }) {
 }
 
 /** Photos the manufacturer added at each step, oldest first. */
-function ProgressPhotos({ history = [] }) {
-  const photos = history.filter((h) => h.photoUrl);
-  if (!photos.length) return null;
+function ManufacturerPhotos({ history = [] }) {
+  const steps = history.filter((h) => entryPhotos(h).length);
+  if (!steps.length) return null;
   return (
     <section className="space-y-3">
       <Title>Photos from the manufacturer</Title>
-      <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {photos.map((h, i) => (
+      <ul className="space-y-3">
+        {steps.map((h, i) => (
           <li key={i} className="text-sm">
-            <a href={h.photoUrl} target="_blank" rel="noopener noreferrer" className="block">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={h.photoUrl} alt={historyTitle(h.title)} loading="lazy" className="w-full h-32 object-cover rounded-lg border border-[#E8DDD0] bg-[#FAF7F2]" />
-            </a>
-            <p className="font-medium mt-1.5">{historyTitle(h.title)}</p>
-            <p className="text-xs text-[#6B6560]">{fmt(h.updatedAt)}</p>
+            <p className="font-medium">{historyTitle(h.title)} <span className="text-xs font-normal text-[#6B6560]">{fmt(h.updatedAt)}</span></p>
+            <ProgressPhotos entry={h} />
           </li>
         ))}
       </ul>
@@ -504,9 +502,9 @@ function DeliveryCheck({ order: o, evidence, onDelivered }) {
                 <ul className="flex flex-wrap gap-3 mt-2">
                   {files.map((m) => (
                     <li key={m._id} className="text-xs">
-                      <a href={m.storageUrl} target="_blank" rel="noopener noreferrer" className="w-32 h-24 rounded-lg bg-black flex items-center justify-center overflow-hidden text-white">
+                      <a href={m.storageUrl || undefined} target="_blank" rel="noopener noreferrer" className="w-32 h-24 rounded-lg bg-black flex items-center justify-center overflow-hidden text-white">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {m.mediaType === "PHOTO" ? <img src={m.storageUrl} alt={`${CHECKPOINT[m.checkpointStage]} photo`} className="w-full h-full object-cover" /> : <span className="inline-flex items-center gap-1">Play video <ExternalLink size={11} /></span>}
+                        {!m.storageUrl ? "Archived" : m.mediaType === "PHOTO" ? <img src={m.storageUrl} alt={`${CHECKPOINT[m.checkpointStage]} photo`} className="w-full h-full object-cover" /> : <span className="inline-flex items-center gap-1">Play video <ExternalLink size={11} /></span>}
                       </a>
                       <span className="block mt-1">{fmt(m.serverTimestamp)}</span>
                       <a className="text-[#4A6741] font-medium hover:underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps?q=${m.gpsLat},${m.gpsLng}`}>See place on map</a>
@@ -526,17 +524,7 @@ function DeliveryCheck({ order: o, evidence, onDelivered }) {
 }
 
 function Documents({ order }) {
-  const priced = order.totalOrderValue > 0;
-  const docs = [
-    ["vendor_po", "Purchase order"],
-    ["seal_label", "Seal label"],
-    order.vendorOrderValue > 0 && ["vendor_invoice", "Manufacturer payments"],
-    priced && ["buyer_invoice", order.invoiceNumber ? "Tax invoice" : "Proforma invoice"],
-    ["packing_list", "Packing list"],
-    priced && ["eway_bill", "E-way bill data"],
-    ["dispute_pdf", "Evidence pack"],
-    order.dppActivated && ["dpp_label", "Passport QR"],
-  ].filter(Boolean);
+  const docs = orderDocuments(order);
   return (
     <details open className="rounded-lg border border-[#F0E9DF] px-3 py-2">
       <summary className="text-sm font-semibold cursor-pointer select-none">Documents to download</summary>

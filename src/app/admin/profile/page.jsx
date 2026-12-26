@@ -31,7 +31,7 @@ export default function AdminProfilePage() {
       {user && (
         <div className="grid xl:grid-cols-2 gap-4 items-start">
           <AccountForm user={user} onSaved={setUser} />
-          <div className="space-y-4"><CompanyDetails /><StoreContact /></div>
+          <div className="space-y-4"><ArtisanCount /><CompanyDetails /><StoreContact /></div>
         </div>
       )}
     </div>
@@ -95,6 +95,54 @@ function CompanyDetails() {
   );
 }
 
+/** One number, shown on every page that mentions our women artisans. */
+function ArtisanCount() {
+  const [value, setValue] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  useEffect(() => {
+    fetch("/api/admin/site-settings", { cache: "no-store" })
+      .then(async (r) => {
+        const d = await r.json();
+        if (!r.ok || !d.settings) throw new Error();
+        setValue(String(d.settings.artisans || 210));
+      })
+      .catch(() => setMessage({ bad: true, text: "Could not load the number. Please refresh." }));
+  }, []);
+
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/site-settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ artisans: Number(value) }) });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Could not save. Please try again.");
+      setMessage({ text: "Saved. Every page now shows this number." });
+    } catch (err) {
+      setMessage({ bad: true, text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card title="Rural women artisans">
+      {value !== null && (
+        <form onSubmit={save} className="space-y-4">
+          <label className="block text-sm font-medium space-y-1.5"><span>Number of women artisans (direct cluster)</span>
+            <input type="number" min="1" max="1000000" step="1" required value={value} onChange={(e) => { setValue(e.target.value); setMessage(null); }} className={field} />
+          </label>
+          <p className="text-sm text-[#6B6560]">Shown on the home, about, sustainability, bulk order, partners, login and sign up pages.</p>
+          <button disabled={busy} className={primary}>{busy && <Loader2 size={15} className="animate-spin" />} Save number</button>
+        </form>
+      )}
+      {message && <p role={message.bad ? "alert" : "status"} className={`text-sm ${message.bad ? "text-rose-700" : "text-emerald-800"}`}>{message.text}</p>}
+    </Card>
+  );
+}
+
 /** Phone and email shown to visitors across the store. */
 function StoreContact() {
   const [form, setForm] = useState(null);
@@ -112,6 +160,7 @@ function StoreContact() {
           showSupport: s.showSupport !== false,
           contactPhone: s.contactPhone || "+91 8893460358",
           contactEmail: s.contactEmail || "info@krisluxeco.com",
+          claimsEmail: s.claimsEmail || "",
         });
       })
       .catch(() => setMessage({ bad: true, text: "Could not load the store contact settings. Please refresh." }));
@@ -152,6 +201,10 @@ function StoreContact() {
           <div className="grid sm:grid-cols-2 gap-4">
             {input("contactPhone", "Phone customers see", "tel")}
             {input("contactEmail", "Email customers see", "email")}
+            <div className="sm:col-span-2">
+              {input("claimsEmail", "Email for damage and return claims", "email")}
+              <p className="mt-1.5 text-sm text-[#6B6560]">Shown in the claims and returns policy. Leave empty to use the email above.</p>
+            </div>
           </div>
           <div className="divide-y divide-[#F0E9DF] border-y border-[#F0E9DF]">
             {toggle("showContact", "Show phone and email", "On the login, sign up and menu screens")}

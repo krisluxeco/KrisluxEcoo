@@ -24,6 +24,21 @@ export const vendorRequirements = (o) => {
 /** The buyer's company. Older custom orders were saved with a placeholder, which must not be printed. */
 export const buyerCompany = (c) => (c?.companyName === "Bespoke Custom Commission" ? "" : c?.companyName || "");
 
+/** Documents an admin can download for an order: [type, label]. */
+export const orderDocuments = (o) => {
+  const priced = o.totalOrderValue > 0;
+  return [
+    ["vendor_po", "Purchase order"],
+    ["seal_label", "Seal label"],
+    o.vendorOrderValue > 0 && ["vendor_invoice", "Manufacturer payments"],
+    priced && ["buyer_invoice", o.invoiceNumber ? "Tax invoice" : "Proforma invoice"],
+    ["packing_list", "Packing list"],
+    priced && ["eway_bill", "E-way bill data"],
+    ["dispute_pdf", "Evidence pack"],
+    o.dppActivated && ["dpp_label", "Passport QR"],
+  ].filter(Boolean);
+};
+
 /** How we know that an order reached the customer. */
 export const DELIVERY_PROOF = {
   photo: "Photo taken at the delivery",

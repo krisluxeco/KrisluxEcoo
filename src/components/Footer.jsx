@@ -9,7 +9,7 @@ const sans = "var(--font-montserrat), sans-serif";
 
 const footerColumns = [
   {
-    title: "Shop",
+    title: "Products",
     links: [
       { label: "All Products", href: "/user/products" },
       { label: "Bulk Order", href: "/user/bulk-order" },

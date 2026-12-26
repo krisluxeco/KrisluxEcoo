@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import FeedbackCard from "@/components/FeedbackCard";
 import StatusScreen from "@/components/StatusScreen";
+import ProgressPhotos from "@/components/ProgressPhotos";
 import { STAGE_ORDER, STAGE_INFO, progressPercent } from "@/lib/trackingStages";
 import {
   Search,
@@ -320,12 +321,7 @@ function TrackingContent() {
                       <p className="text-sm font-semibold text-[#1C1C1A]">{h.title}</p>
                       <p className="text-[11px] font-mono text-[#9E9088] mt-0.5">{fmtDateTime(h.updatedAt)}</p>
                       {h.note && <p className="text-xs text-[#5C5650] mt-1.5 leading-relaxed">{h.note}</p>}
-                      {h.photoUrl && (
-                        <a href={h.photoUrl} target="_blank" rel="noopener noreferrer" className="inline-block mt-2">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={h.photoUrl} alt="Production progress" className="w-40 h-28 object-cover rounded-lg border border-[#EAE3D6]" />
-                        </a>
-                      )}
+                      <ProgressPhotos entry={h} />
                     </li>
                   ))}
                 </ol>

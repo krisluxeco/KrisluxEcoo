@@ -30,6 +30,7 @@ export default function ContactSupportPage() {
     email: "",
     phone: "",
     subject: "General & Order Support",
+    customSubject: "",
     message: "",
   });
   const [submitting, setSubmitting] = useState(false);
@@ -62,7 +63,7 @@ export default function ContactSupportPage() {
       const res = await fetch("/api/support", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, subject: form.subject === "Others" ? form.customSubject : form.subject }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to submit support request.");
@@ -72,6 +73,7 @@ export default function ContactSupportPage() {
         email: "",
         phone: "",
         subject: "General & Order Support",
+    customSubject: "",
         message: "",
       });
     } catch (err) {
@@ -319,7 +321,20 @@ export default function ContactSupportPage() {
                         <option>Shipment Tracking &amp; Delivery</option>
                         <option>Account &amp; KYC Verification</option>
                         <option>Partner &amp; Manufacturer Onboarding</option>
+                        <option value="Others">Others (type your own)</option>
                       </select>
+                      {form.subject === "Others" && (
+                        <input
+                          type="text"
+                          required
+                          maxLength={150}
+                          aria-label="Type your subject"
+                          value={form.customSubject}
+                          onChange={(e) => setForm({ ...form, customSubject: e.target.value })}
+                          placeholder="Type your subject"
+                          className="mt-2 w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 focus:outline-none focus:border-[#C29B5D]"
+                        />
+                      )}
                     </div>
                   </div>
 

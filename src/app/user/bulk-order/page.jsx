@@ -2,6 +2,7 @@
 
 import React, { useRef, useState, useEffect, useMemo } from "react";
 import { sendQuote } from "@/lib/sendQuote";
+import { useArtisans } from "@/context/ArtisansContext";
 import OrderSuccessLinks from "@/components/OrderSuccessLinks";
 import StatusScreen from "@/components/StatusScreen";
 import TradePolicyCheckbox from "@/components/TradePolicyCheckbox";
@@ -140,8 +141,11 @@ const BULK_CATEGORIES = [
   },
 ];
 
+const OTHER = "Others"; // the buyer types the product
+
 // ─── Bulk Order Page ──────────────────────────────────────────────────────────
 export default function BulkOrderPage() {
+  const artisans = useArtisans();
   // RFQ Form State
   const [form, setForm] = useState({
     name: "",
@@ -149,6 +153,7 @@ export default function BulkOrderPage() {
     email: "",
     phone: "",
     category: "Handwoven Storage & Planters",
+    customCategory: "",
     quantity: 100,
     destination: "",
     message: "",
@@ -206,6 +211,9 @@ export default function BulkOrderPage() {
     e.preventDefault();
     if (!form.name || !form.email || !form.phone) return;
 
+    const category = form.category === OTHER ? form.customCategory.trim() : form.category;
+    if (!category) return setFormError("Type the product you need.");
+
     setFormStatus("sending");
     setFormError("");
 
@@ -215,7 +223,7 @@ export default function BulkOrderPage() {
     const waMessage = `🌿 *KRISLUX ECO — B2B DIRECT RFQ* 🌿
 
 📦 *SPECIFICATION REQUIREMENTS*
-▪️ *Product Category:* ${form.category}
+▪️ *Product Category:* ${category}
 ▪️ *Target Volume:* ${form.quantity} units
 ▪️ *Destination Port / City:* ${form.destination || "Pan-India / International"}
 
@@ -235,7 +243,7 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
 
     try {
       const saved = await sendQuote({
-        productName: form.category,
+        productName: category,
         companyName: form.company || "B2B Inquiry",
         contactPerson: form.name,
         email: form.email,
@@ -268,11 +276,11 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
     },
     {
       q: "Do you supply international hospitality chains and overseas importers?",
-      a: "Yes. KrisluxECO products are currently supplied to 12+ countries across North America, Europe, the Middle East, and Southeast Asia. We provide complete export documentation including Certificate of Origin, HS Code classification, Phytosanitary inspection, and fumigation certificates.",
+      a: "Yes, we accept enquiries from hotels and importers outside India. For each confirmed export order we arrange the documents it needs, such as Certificate of Origin, HS Code classification, Phytosanitary inspection, and fumigation certificates.",
     },
     {
       q: "What testing and compliance standards do your natural fibres meet?",
-      a: "All water hyacinth and natural fibre batches are naturally treated with botanical bio-enzymes, oven-dried to <10% moisture content to prevent mould, and certified compliant with ASTM D4236 (Non-Toxic) and EU REACH Regulation (zero harmful phthalates or azo dyes).",
+      a: "All water hyacinth and natural fibre batches are treated with botanical bio-enzymes and dried to under 10% moisture to help prevent mould. If your order needs a specific laboratory test or certificate, tell us in your request and we will confirm what is possible before you order.",
     },
     {
       q: "What are your standard commercial payment terms?",
@@ -283,9 +291,296 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
   return (
     <main className="bg-[#FAF8F5] text-[#141E17]" style={{ fontFamily: sans }}>
       {/* ────────────────────────────────────────────────────────────────────── */}
+      {/* THE B2B RFQ CONCIERGE & FORM SECTION (#rfq-concierge)              */}
+      {/* ────────────────────────────────────────────────────────────────────── */}
+      <section id="rfq-concierge" className="pt-36 sm:pt-44 pb-24 px-6 bg-[#FAF8F5] scroll-mt-24 border-b border-[#EAE3D6]">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            {/* Left Column: Guarantees & Direct Channels */}
+            <FadeUp className="order-2 lg:order-1 lg:col-span-5 space-y-8">
+              <div>
+                <span className="text-[10px] font-mono tracking-[0.24em] uppercase text-[#C29B5D] font-bold block mb-2">
+                  Institutional Procurement Concierge
+                </span>
+                <h1 className="text-[clamp(2.2rem,4vw,3.2rem)] font-light leading-[1.12] text-[#141E17]" style={{ fontFamily: serif }}>
+                  Direct Factory Terms,
+                  <span className="italic font-normal text-[#3E634A] block"> Zero Middlemen</span>
+                </h1>
+                <p className="text-xs sm:text-sm text-[#6B6560] mt-4 leading-relaxed font-light">
+                  Our direct artisan cooperative model provides enterprise clients with wholesale price transparency, custom white-label packaging, and rigorous 3-tier inspection before shipment.
+                </p>
+              </div>
+
+              {/* 4 Architectural Benefits */}
+              <div className="space-y-4 pt-2">
+                {[
+                  {
+                    title: "Bespoke White-Labeling & Branding",
+                    desc: "Custom laser-engraved bamboo plates, debossed cotton tags, and tailored gift packaging inserts with your exact company logo.",
+                  },
+                  {
+                    title: "7-Day Physical Master Sample",
+                    desc: "Zero-risk approvals. We dispatch a complete physical master prototype directly to your office before commencing container weaving.",
+                  },
+                  {
+                    title: "Export Compliance & Documentation",
+                    desc: "Full international customs documentation provided: Phytosanitary, Certificate of Origin, HS Code classification & commercial invoices.",
+                  },
+                  {
+                    title: "Dedicated Single-Contact Procurement Manager",
+                    desc: "One senior point of contact through WhatsApp and email, providing weekly photographic production progress reports.",
+                  },
+                ].map((item, idx) => (
+                  <div key={idx} className="flex items-start gap-3.5 p-3.5 bg-white border border-[#EAE3D6] rounded-[2px] shadow-sm">
+                    <div className="w-5 h-5 rounded-[2px] bg-[#3E634A]/10 text-[#3E634A] flex items-center justify-center shrink-0 mt-0.5">
+                      <CheckCircle2 size={13} />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-semibold text-[#141E17] leading-tight">{item.title}</h4>
+                      <p className="text-[11px] text-[#6B6560] mt-1 leading-relaxed font-light">{item.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Priority Contact Box */}
+              <div className="p-6 bg-[#0D140F] text-[#FAF8F5] rounded-[2px] border border-[#C29B5D]/30 shadow-md">
+                <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#C29B5D] font-bold block mb-1">
+                  Prefer Direct Executive Discussion?
+                </span>
+                <p className="text-xs text-[#FAF8F5]/70 mb-4 font-light">
+                  Our head of procurement is available for live briefing calls:
+                </p>
+
+                <div className="space-y-2.5 text-xs font-mono">
+                  <a
+                    href={`tel:${COMPANY.rawPhone}`}
+                    className="flex items-center gap-3 p-2.5 bg-white/5 hover:bg-white/10 rounded-[2px] border border-white/10 transition-colors text-[#FAF8F5]"
+                  >
+                    <Phone size={14} className="text-[#C29B5D]" />
+                    <span>{COMPANY.phone} (Voice / IST)</span>
+                  </a>
+
+                  <a
+                    href={`mailto:${COMPANY.email}`}
+                    className="flex items-center gap-3 p-2.5 bg-white/5 hover:bg-white/10 rounded-[2px] border border-white/10 transition-colors text-[#FAF8F5]"
+                  >
+                    <Mail size={14} className="text-[#C29B5D]" />
+                    <span className="truncate">{COMPANY.email}</span>
+                  </a>
+                </div>
+              </div>
+            </FadeUp>
+
+            {/* Right Column: The Architectural RFQ Form */}
+            <FadeUp delay={0.1} className="order-1 lg:order-2 lg:col-span-7">
+              <div className="bg-white border border-[#EAE3D6] rounded-[2px] p-8 sm:p-10 shadow-[0_20px_50px_rgba(20,30,23,0.06)]">
+                <div className="flex items-center justify-between border-b border-[#F4EFE6] pb-4 mb-6">
+                  <div>
+                    <h3 className="text-2xl font-normal text-[#141E17]" style={{ fontFamily: serif }}>
+                      Direct B2B Request for Quote
+                    </h3>
+                    <p className="text-xs text-[#7A7369] mt-0.5">
+                      Receive an itemized quote, sample timeline, and freight estimate within 24–48 working hours.
+                    </p>
+                  </div>
+                  <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono text-[#3E634A] bg-[#F4EFE6] px-2.5 py-1 rounded-[2px] font-bold uppercase">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#3E634A] animate-pulse" />
+                    RFQ Active
+                  </span>
+                </div>
+
+                {formStatus === "sent" ? (
+                  <div ref={successRef} role="status" className="py-10 text-center space-y-6">
+                    <StatusScreen plain title="Order request received" steps={[["Request sent", "done"], ["We prepare your price", "now"], ["You confirm the order", "next"], ["Making and delivery", "next"]]} extra={<OrderSuccessLinks trackingCode={trackingCode} whatsappUrl={whatsappUrl} />}>
+                      <p>Thank you, {form.name}. We have saved your request for {form.quantity} pieces and will send your quote within 24 to 48 working hours.</p>
+                    </StatusScreen>
+                    <button type="button" onClick={() => setFormStatus("idle")} className="text-sm font-semibold text-[#4A6741] underline">Place another order</button>
+                  </div>
+                ) : (
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  {/* Name & Company */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                        Your Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        name="name"
+                        required
+                        value={form.name}
+                        onChange={handleFormChange}
+                        placeholder="e.g. Meera Sharma"
+                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                        Organization / Brand Name
+                      </label>
+                      <input
+                        type="text"
+                        name="company"
+                        value={form.company}
+                        onChange={handleFormChange}
+                        placeholder="e.g. Your Hotel or Company"
+                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Email & Phone */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                        Business Email *
+                      </label>
+                      <input
+                        type="email"
+                        name="email"
+                        required
+                        value={form.email}
+                        onChange={handleFormChange}
+                        placeholder="procurement@company.com"
+                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                        WhatsApp / Phone Number *
+                      </label>
+                      <input
+                        type="tel"
+                        name="phone"
+                        required
+                        value={form.phone}
+                        onChange={handleFormChange}
+                        placeholder="+91 98765 43210"
+                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Category & Quantity */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                        Product Category
+                      </label>
+                      <select
+                        name="category"
+                        value={form.category}
+                        onChange={handleFormChange}
+                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] focus:outline-none focus:border-[#C29B5D] transition-colors cursor-pointer"
+                      >
+                        {BULK_CATEGORIES.map((c) => (
+                          <option key={c.id} value={c.title}>
+                            {c.title}
+                          </option>
+                        ))}
+                        <option value={OTHER}>Others (type your own)</option>
+                      </select>
+                      {form.category === OTHER && (
+                        <input
+                          type="text"
+                          name="customCategory"
+                          required
+                          maxLength={150}
+                          aria-label="Type the product you need"
+                          value={form.customCategory}
+                          onChange={handleFormChange}
+                          placeholder="Type the product you need"
+                          className="mt-2 w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                        />
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                        Quantity (pieces)
+                      </label>
+                      <input
+                        type="number"
+                        name="quantity"
+                        min="1"
+                        step="1"
+                        required
+                        value={form.quantity}
+                        onChange={handleFormChange}
+                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Delivery Location / Port */}
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                      Destination City / Country / Port (for freight estimate)
+                    </label>
+                    <input
+                      type="text"
+                      name="destination"
+                      value={form.destination}
+                      onChange={handleFormChange}
+                      placeholder="e.g. Mumbai / Delhi / Dubai / Rotterdam"
+                      className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                    />
+                  </div>
+
+                  {/* Project Specifications */}
+                  <div>
+                    <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
+                      Custom Dimensions, Logo Branding or Special Instructions
+                    </label>
+                    <textarea
+                      name="message"
+                      rows={3}
+                      value={form.message}
+                      onChange={handleFormChange}
+                      placeholder="Specify target dimensions, custom branding requirements, sample urgency, or target delivery date..."
+                      className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors resize-none"
+                    />
+                  </div>
+
+                  <TradePolicyCheckbox />
+
+                  {formError && <p role="alert" className="p-3 text-xs bg-rose-50 border border-rose-200 text-rose-800 rounded-[2px]">{formError}</p>}
+
+                  {/* Submit Button */}
+                  <button
+                    type="submit"
+                    disabled={formStatus === "sending"}
+                    className="w-full py-4 bg-[#141E17] hover:bg-[#C29B5D] text-[#FAF8F5] hover:text-[#0D140F] text-xs font-bold uppercase tracking-[0.2em] rounded-[2px] transition-all duration-300 shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {formStatus === "sending" ? (
+                      <span>Dispatching Specifications...</span>
+                    ) : (
+                      <>
+                        <span>Submit Direct RFQ &amp; Connect on WhatsApp</span>
+                        <ArrowRight size={14} />
+                      </>
+                    )}
+                  </button>
+
+                  <p className="text-[11px] text-[#7A7369] text-center font-mono">
+                    Locked pricing quotation &amp; sample tracking sent within 24–48 working hours.
+                  </p>
+
+                </form>
+                )}
+              </div>
+            </FadeUp>
+          </div>
+        </div>
+      </section>
+
+      {/* ────────────────────────────────────────────────────────────────────── */}
       {/* 1. HERO SECTION — LUXURY DEEP FOREST OBSIDIAN AESTHETIC                 */}
       {/* ────────────────────────────────────────────────────────────────────── */}
-      <section className="relative pt-36 pb-20 sm:pt-44 sm:pb-28 bg-[#0D140F] text-[#FAF8F5] overflow-hidden border-b border-[#C29B5D]/20">
+      <section className="relative py-20 sm:py-28 bg-[#0D140F] text-[#FAF8F5] overflow-hidden border-b border-[#C29B5D]/20">
         {/* Ambient atmospheric glows */}
         <div className="absolute top-0 left-1/4 w-[600px] h-[350px] bg-[#3E634A]/15 rounded-full blur-[140px] pointer-events-none" />
         <div className="absolute bottom-0 right-1/4 w-[500px] h-[300px] bg-[#C29B5D]/10 rounded-full blur-[120px] pointer-events-none" />
@@ -301,7 +596,7 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
             </div>
 
             {/* Master Headline */}
-            <h1
+            <h2
               className="text-[clamp(2.4rem,5.5vw,4.5rem)] font-light leading-[1.08] tracking-tight max-w-4xl mx-auto"
               style={{ fontFamily: serif }}
             >
@@ -309,14 +604,14 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
               <span className="italic font-serif text-[#C29B5D] block sm:inline font-normal">
                 {" "}Bespoke Contract Supply
               </span>
-            </h1>
+            </h2>
 
             {/* Hairline Divider */}
             <div className="h-[1.5px] w-20 bg-gradient-to-r from-transparent via-[#C29B5D] to-transparent mx-auto my-6" />
 
             {/* Executive Subtitle */}
             <p className="text-sm sm:text-base text-[#FAF8F5]/75 max-w-2xl mx-auto font-light leading-relaxed">
-              Traceable water hyacinth, kauna grass, sitalpati, bamboo, cane, hemp, sabai grass, jute, banana fiber, and milkweed — handcrafted by certified co-operatives for luxury resorts, ethical retailers, and ESG-mandated corporate procurement.
+              Traceable water hyacinth, kauna grass, sitalpati, bamboo, cane, hemp, sabai grass, jute, banana fiber, and milkweed — handcrafted by women artisans in Bihar for luxury resorts, ethical retailers, and ESG-mandated corporate procurement.
             </p>
 
             {/* Hero Quick Action Buttons */}
@@ -355,22 +650,22 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
             <FadeUp delay={0.05}>
               <p className="text-3xl sm:text-4xl font-semibold text-[#FAF8F5] font-serif">
-                <Counter value={200} suffix="+" />
+                <Counter value={artisans} />
               </p>
               <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#C29B5D] font-mono mt-1.5">
-                Master Co-op Artisans
+                Rural Women Artisans
               </p>
               <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">Begusarai &amp; North Bihar</p>
             </FadeUp>
 
             <FadeUp delay={0.1}>
               <p className="text-3xl sm:text-4xl font-semibold text-[#FAF8F5] font-serif">
-                <Counter value={12} suffix="+" />
+                <Counter value={10} />
               </p>
               <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#C29B5D] font-mono mt-1.5">
-                Countries Exported
+                Natural Fibres
               </p>
-              <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">FOB / CIF / DDP Delivery</p>
+              <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">Wetland &amp; Upcycled Materials</p>
             </FadeUp>
 
             <FadeUp delay={0.15}>
@@ -388,9 +683,9 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
                 100%
               </p>
               <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#C29B5D] font-mono mt-1.5">
-                Plastic-Free Export
+                Plastic-Free Packaging
               </p>
-              <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">ASTM &amp; REACH Compliant</p>
+              <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">Natural, Biodegradable Materials</p>
             </FadeUp>
           </div>
         </div>
@@ -589,284 +884,11 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
                   </div>
                   <div className="mt-5 pt-4 border-t border-[#F4EFE6] flex items-center gap-1.5 text-[10px] text-[#7A7369] font-mono">
                     <CheckCircle2 size={12} className="text-[#3E634A]" />
-                    Lab Tested · 0% Synthetics
+                    Natural Fibre · 0% Synthetics
                   </div>
                 </div>
               </FadeUp>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ────────────────────────────────────────────────────────────────────── */}
-      {/* 4. THE B2B RFQ CONCIERGE & FORM SECTION (#rfq-concierge)              */}
-      {/* ────────────────────────────────────────────────────────────────────── */}
-      <section id="rfq-concierge" className="py-24 px-6 bg-[#FAF8F5] scroll-mt-24 border-b border-[#EAE3D6]">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            {/* Left Column: Guarantees & Direct Channels */}
-            <FadeUp className="lg:col-span-5 space-y-8">
-              <div>
-                <span className="text-[10px] font-mono tracking-[0.24em] uppercase text-[#C29B5D] font-bold block mb-2">
-                  Institutional Procurement Concierge
-                </span>
-                <h2 className="text-[clamp(2.2rem,4vw,3.2rem)] font-light leading-[1.12] text-[#141E17]" style={{ fontFamily: serif }}>
-                  Direct Factory Terms,
-                  <span className="italic font-normal text-[#3E634A] block"> Zero Middlemen</span>
-                </h2>
-                <p className="text-xs sm:text-sm text-[#6B6560] mt-4 leading-relaxed font-light">
-                  Our direct artisan cooperative model provides enterprise clients with wholesale price transparency, custom white-label packaging, and rigorous 3-tier inspection before shipment.
-                </p>
-              </div>
-
-              {/* 4 Architectural Benefits */}
-              <div className="space-y-4 pt-2">
-                {[
-                  {
-                    title: "Bespoke White-Labeling & Branding",
-                    desc: "Custom laser-engraved bamboo plates, debossed cotton tags, and tailored gift packaging inserts with your exact company logo.",
-                  },
-                  {
-                    title: "7-Day Physical Master Sample",
-                    desc: "Zero-risk approvals. We dispatch a complete physical master prototype directly to your office before commencing container weaving.",
-                  },
-                  {
-                    title: "Export Compliance & Documentation",
-                    desc: "Full international customs documentation provided: Phytosanitary, Certificate of Origin, HS Code classification & commercial invoices.",
-                  },
-                  {
-                    title: "Dedicated Single-Contact Procurement Manager",
-                    desc: "One senior point of contact through WhatsApp and email, providing weekly photographic production progress reports.",
-                  },
-                ].map((item, idx) => (
-                  <div key={idx} className="flex items-start gap-3.5 p-3.5 bg-white border border-[#EAE3D6] rounded-[2px] shadow-sm">
-                    <div className="w-5 h-5 rounded-[2px] bg-[#3E634A]/10 text-[#3E634A] flex items-center justify-center shrink-0 mt-0.5">
-                      <CheckCircle2 size={13} />
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-semibold text-[#141E17] leading-tight">{item.title}</h4>
-                      <p className="text-[11px] text-[#6B6560] mt-1 leading-relaxed font-light">{item.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Priority Contact Box */}
-              <div className="p-6 bg-[#0D140F] text-[#FAF8F5] rounded-[2px] border border-[#C29B5D]/30 shadow-md">
-                <span className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#C29B5D] font-bold block mb-1">
-                  Prefer Direct Executive Discussion?
-                </span>
-                <p className="text-xs text-[#FAF8F5]/70 mb-4 font-light">
-                  Our head of procurement is available for live briefing calls:
-                </p>
-
-                <div className="space-y-2.5 text-xs font-mono">
-                  <a
-                    href={`tel:${COMPANY.rawPhone}`}
-                    className="flex items-center gap-3 p-2.5 bg-white/5 hover:bg-white/10 rounded-[2px] border border-white/10 transition-colors text-[#FAF8F5]"
-                  >
-                    <Phone size={14} className="text-[#C29B5D]" />
-                    <span>{COMPANY.phone} (Voice / IST)</span>
-                  </a>
-
-                  <a
-                    href={`mailto:${COMPANY.email}`}
-                    className="flex items-center gap-3 p-2.5 bg-white/5 hover:bg-white/10 rounded-[2px] border border-white/10 transition-colors text-[#FAF8F5]"
-                  >
-                    <Mail size={14} className="text-[#C29B5D]" />
-                    <span className="truncate">{COMPANY.email}</span>
-                  </a>
-                </div>
-              </div>
-            </FadeUp>
-
-            {/* Right Column: The Architectural RFQ Form */}
-            <FadeUp delay={0.1} className="lg:col-span-7">
-              <div className="bg-white border border-[#EAE3D6] rounded-[2px] p-8 sm:p-10 shadow-[0_20px_50px_rgba(20,30,23,0.06)]">
-                <div className="flex items-center justify-between border-b border-[#F4EFE6] pb-4 mb-6">
-                  <div>
-                    <h3 className="text-2xl font-normal text-[#141E17]" style={{ fontFamily: serif }}>
-                      Direct B2B Request for Quote
-                    </h3>
-                    <p className="text-xs text-[#7A7369] mt-0.5">
-                      Receive an itemized quote, sample timeline, and freight estimate within 24 hours.
-                    </p>
-                  </div>
-                  <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono text-[#3E634A] bg-[#F4EFE6] px-2.5 py-1 rounded-[2px] font-bold uppercase">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#3E634A] animate-pulse" />
-                    RFQ Active
-                  </span>
-                </div>
-
-                {formStatus === "sent" ? (
-                  <div ref={successRef} role="status" className="py-10 text-center space-y-6">
-                    <StatusScreen plain title="Order request received" steps={[["Request sent", "done"], ["We prepare your price", "now"], ["You confirm the order", "next"], ["Making and delivery", "next"]]} extra={<OrderSuccessLinks trackingCode={trackingCode} whatsappUrl={whatsappUrl} />}>
-                      <p>Thank you, {form.name}. We have saved your request for {form.quantity} pieces and will send your quote within 24 to 48 working hours.</p>
-                    </StatusScreen>
-                    <button type="button" onClick={() => setFormStatus("idle")} className="text-sm font-semibold text-[#4A6741] underline">Place another order</button>
-                  </div>
-                ) : (
-                <form onSubmit={handleSubmit} className="space-y-5">
-                  {/* Name & Company */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                        Your Full Name *
-                      </label>
-                      <input
-                        type="text"
-                        name="name"
-                        required
-                        value={form.name}
-                        onChange={handleFormChange}
-                        placeholder="e.g. Meera Sharma"
-                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                        Organization / Brand Name
-                      </label>
-                      <input
-                        type="text"
-                        name="company"
-                        value={form.company}
-                        onChange={handleFormChange}
-                        placeholder="e.g. Oberoi Luxury Resorts"
-                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Email & Phone */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                        Business Email *
-                      </label>
-                      <input
-                        type="email"
-                        name="email"
-                        required
-                        value={form.email}
-                        onChange={handleFormChange}
-                        placeholder="procurement@company.com"
-                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                        WhatsApp / Phone Number *
-                      </label>
-                      <input
-                        type="tel"
-                        name="phone"
-                        required
-                        value={form.phone}
-                        onChange={handleFormChange}
-                        placeholder="+91 98765 43210"
-                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Category & Quantity */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                        Product Category
-                      </label>
-                      <select
-                        name="category"
-                        value={form.category}
-                        onChange={handleFormChange}
-                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] focus:outline-none focus:border-[#C29B5D] transition-colors cursor-pointer"
-                      >
-                        {BULK_CATEGORIES.map((c) => (
-                          <option key={c.id} value={c.title}>
-                            {c.title}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                        Quantity (pieces)
-                      </label>
-                      <input
-                        type="number"
-                        name="quantity"
-                        min="1"
-                        step="1"
-                        required
-                        value={form.quantity}
-                        onChange={handleFormChange}
-                        className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] focus:outline-none focus:border-[#C29B5D] transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Delivery Location / Port */}
-                  <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                      Destination City / Country / Port (for freight estimate)
-                    </label>
-                    <input
-                      type="text"
-                      name="destination"
-                      value={form.destination}
-                      onChange={handleFormChange}
-                      placeholder="e.g. Mumbai / Delhi / Dubai / Rotterdam"
-                      className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
-                    />
-                  </div>
-
-                  {/* Project Specifications */}
-                  <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-[0.16em] text-[#7A7369] font-bold mb-1.5">
-                      Custom Dimensions, Logo Branding or Special Instructions
-                    </label>
-                    <textarea
-                      name="message"
-                      rows={3}
-                      value={form.message}
-                      onChange={handleFormChange}
-                      placeholder="Specify target dimensions, custom branding requirements, sample urgency, or target delivery date..."
-                      className="w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors resize-none"
-                    />
-                  </div>
-
-                  <TradePolicyCheckbox />
-
-                  {formError && <p role="alert" className="p-3 text-xs bg-rose-50 border border-rose-200 text-rose-800 rounded-[2px]">{formError}</p>}
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={formStatus === "sending"}
-                    className="w-full py-4 bg-[#141E17] hover:bg-[#C29B5D] text-[#FAF8F5] hover:text-[#0D140F] text-xs font-bold uppercase tracking-[0.2em] rounded-[2px] transition-all duration-300 shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    {formStatus === "sending" ? (
-                      <span>Dispatching Specifications...</span>
-                    ) : (
-                      <>
-                        <span>Submit Direct RFQ &amp; Connect on WhatsApp</span>
-                        <ArrowRight size={14} />
-                      </>
-                    )}
-                  </button>
-
-                  <p className="text-[11px] text-[#7A7369] text-center font-mono">
-                    Locked pricing quotation &amp; sample tracking sent within 24–48 working hours.
-                  </p>
-
-                </form>
-                )}
-              </div>
-            </FadeUp>
           </div>
         </div>
       </section>
@@ -901,7 +923,7 @@ _Submitted via KrisluxECO Architectural Procurement Concierge_`;
           </div>
 
           <p className="text-center text-[10px] text-[#7A7369] font-mono tracking-widest uppercase mt-8">
-            Meets or Exceeds ASTM D4236 (Non-Toxic) · EU REACH Chemical Safety · Zero-Waste Verified
+            Non-Toxic Natural Finishes · Zero Single-Use Plastic Packaging
           </p>
         </div>
       </section>

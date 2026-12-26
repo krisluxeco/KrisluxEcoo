@@ -31,48 +31,51 @@ export default function AsFeaturedIn() {
       tornTopPolygon: "polygon(0% 4px, 4% 0px, 9% 5px, 14% 1px, 19% 6px, 24% 2px, 29% 5px, 35% 1px, 41% 6px, 47% 2px, 53% 5px, 59% 1px, 65% 6px, 71% 2px, 77% 5px, 83% 1px, 89% 6px, 94% 2px, 100% 4px, 100% calc(100% - 4px), 96% 100%, 91% calc(100% - 6px), 86% calc(100% - 2px), 81% calc(100% - 7px), 76% calc(100% - 1px), 70% calc(100% - 6px), 64% calc(100% - 2px), 58% calc(100% - 7px), 52% calc(100% - 1px), 46% calc(100% - 6px), 40% calc(100% - 2px), 34% calc(100% - 7px), 28% calc(100% - 1px), 22% calc(100% - 6px), 16% calc(100% - 2px), 10% calc(100% - 7px), 5% calc(100% - 1px), 0% calc(100% - 5px))",
     },
     {
-      id: "economic-times",
-      publication: "THE ECONOMIC TIMES",
-      publicationSub: "India's Premier Financial Daily",
-      edition: "Sustainable Enterprise & Circular Luxury",
-      date: "SPECIAL REPORT 2026",
-      headlineHindi: "सस्टेनेबल लग्जरी: वॉटर हायसिंथ उत्पादों का राष्ट्रीय विस्तार",
-      headlineEnglish: "Sustainable Fashion: The Rise of Water Hyacinth Products in Luxury Hospitality",
-      excerpt: "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit. How indigenous wetland regeneration is turning ecological challenges into high-value architectural home decor, luxury hospitality amenities, and export-grade natural fiber collections.",
-      penNote: "Scope 3 Decarbonization Mandate",
-      penColor: "text-[#0F766E]", // Forest Ink
+      id: "patna-press",
+      publication: "PATNA PRESS",
+      publicationSub: "patnapress.com",
+      edition: "Staff Reporter",
+      date: "1 SEPTEMBER 2025",
+      headlineHindi: "",
+      headlineEnglish: "IIT Patna Student Turns Water Hyacinth Into Useful Products, Brings Jobs and Cleaner Rivers",
+      // Our own summary of the article, not a quote from it.
+      excerpt: "Patna Press reports how Krishna Kumar of Teghra, Begusarai, an IIT Patna student, joined a Ministry of Textiles handicraft training programme and brought it to his own district. Rural women completed a 60-day course in making mats, baskets, purses and kitchen accessories from water hyacinth.",
+      penNote: "Useful Products • Cleaner Rivers",
+      penColor: "text-[#0F766E]",
       penCircle: "border-[#0F766E]/70",
-      stampText: "CERTIFIED CASE STUDY",
+      stampText: "ONLINE NEWS",
       stampColor: "border-[#C29B5D] text-[#8C6422]",
       tapeColor: "bg-emerald-200/50 border-emerald-300/40",
       tapeAngle: "rotate-2",
       paperAngle: "rotate-[1deg] hover:rotate-0",
       paperBg: "bg-[#F5F1E6]",
       paperBorder: "border-[#D5CBBA]",
-      url: "https://www.krisluxeco.com/#",
-      tornTopPolygon: "polygon(0% 2px, 5% 6px, 10% 1px, 15% 5px, 20% 0px, 26% 6px, 32% 2px, 38% 5px, 44% 1px, 50% 6px, 56% 2px, 62% 5px, 68% 0px, 74% 6px, 80% 2px, 86% 5px, 92% 1px, 97% 6px, 100% 2px, 100% calc(100% - 2px), 95% calc(100% - 7px), 90% calc(100% - 1px), 84% calc(100% - 6px), 79% calc(100% - 2px), 73% calc(100% - 7px), 67% calc(100% - 1px), 61% calc(100% - 6px), 55% calc(100% - 2px), 49% calc(100% - 7px), 43% calc(100% - 1px), 37% calc(100% - 6px), 31% calc(100% - 2px), 25% calc(100% - 7px), 19% calc(100% - 1px), 13% calc(100% - 6px), 7% calc(100% - 2px), 0% calc(100% - 7px))",
+      url: "https://patnapress.com/bihar-iit-student-water-hyacinth-startup/",
+      tornTopPolygon: "polygon(0% 2px, 5% 6px, 10% 1px, 15% 5px, 20% 0px, 26% 6px, 32% 2px, 38% 5px, 44% 1px, 50% 6px, 56% 2px, 62% 5px, 68% 0px, 74% 6px, 80% 2px, 86% 5px, 92% 1px, 97% 6px, 100% 2px, 100% calc(100% - 2px), 90% calc(100% - 6px), 80% calc(100% - 1px), 70% calc(100% - 6px), 60% calc(100% - 2px), 50% calc(100% - 7px), 40% calc(100% - 1px), 30% calc(100% - 6px), 20% calc(100% - 2px), 10% calc(100% - 6px), 0% calc(100% - 2px))",
     },
     {
-      id: "news18",
-      publication: "NEWS 18 SPECIAL",
-      publicationSub: "न्यूज़ 18 • Exclusive Ground Investigation",
-      edition: "Rural Enterprise & Craft Guilds Bureau",
-      date: "INVESTIGATIVE DISPATCH",
-      headlineHindi: "तालाबों की खरपतवार से अंतरराष्ट्रीय फाइव-स्टार होटलों तक का सफर",
-      headlineEnglish: "From Village Ponds to Premium Global Marketplaces",
-      excerpt: "Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae. How wild wetland weeds from rural Bihar ponds are being transformed by 1,420+ skilled female artisans into export-grade architectural home decor commanding attention across luxury international hotel suites.",
-      penNote: "1,420+ Rural Artisans Employed",
-      penColor: "text-[#B91C1C]", // Red Ink
+      id: "media-darshan",
+      publication: "MEDIA DARSHAN",
+      publicationSub: "मीडिया दर्शन",
+      edition: "Teghra, Begusarai",
+      date: "EVENT: 24 JULY 2025",
+      headlineHindi: "बिहार के गौरव उद्यमियों को मिला सम्मान",
+      headlineEnglish: "Bihar's Pride: Entrepreneurs Honoured",
+      // Our own summary of the printed report, not a quote from it.
+      excerpt: "Media Darshan reports that Krishna Kumar of Teghra received the Udyamita Samman 2025 at an entrepreneurs' conference held by Laghu Udyog Bharati in Patna, attended by Industries Minister Nitish Mishra. He was recognised for a pilot project making products from water hyacinth with Ministry of Textiles support.",
+      penNote: "Udyamita Samman 2025",
+      penColor: "text-[#B91C1C]",
       penCircle: "border-[#DC2626]/70",
-      stampText: "EXCLUSIVE GROUND REPORT",
+      stampText: "PRINT CUTTING",
       stampColor: "border-[#1D4E89] text-[#1D4E89]",
       tapeColor: "bg-fuchsia-200/50 border-fuchsia-300/40",
       tapeAngle: "-rotate-1",
       paperAngle: "-rotate-[0.8deg] hover:rotate-0",
       paperBg: "bg-[#F9F5EC]",
       paperBorder: "border-[#DAD0BC]",
-      url: "https://www.krisluxeco.com/#",
-      tornTopPolygon: "polygon(0% 5px, 6% 1px, 11% 6px, 17% 2px, 22% 5px, 28% 1px, 34% 6px, 40% 2px, 46% 5px, 52% 0px, 58% 6px, 64% 2px, 70% 5px, 76% 1px, 82% 6px, 88% 2px, 94% 5px, 100% 1px, 100% calc(100% - 5px), 94% calc(100% - 1px), 88% calc(100% - 7px), 82% calc(100% - 2px), 76% calc(100% - 6px), 70% calc(100% - 1px), 64% calc(100% - 7px), 58% calc(100% - 2px), 52% calc(100% - 6px), 46% calc(100% - 1px), 40% calc(100% - 7px), 34% calc(100% - 2px), 28% calc(100% - 6px), 22% calc(100% - 1px), 16% calc(100% - 7px), 10% calc(100% - 2px), 5% calc(100% - 6px), 0% calc(100% - 2px))",
+      url: "/achivements/ach-05.jpeg",
+      linkText: "View Newspaper Cutting",
+      tornTopPolygon: "polygon(0% 5px, 6% 1px, 11% 6px, 17% 2px, 22% 5px, 28% 1px, 34% 6px, 40% 2px, 46% 5px, 52% 0px, 58% 6px, 64% 2px, 70% 5px, 76% 1px, 82% 6px, 88% 2px, 94% 5px, 100% 1px, 100% calc(100% - 5px), 90% calc(100% - 1px), 80% calc(100% - 7px), 70% calc(100% - 2px), 60% calc(100% - 6px), 50% calc(100% - 1px), 40% calc(100% - 7px), 30% calc(100% - 2px), 20% calc(100% - 6px), 10% calc(100% - 1px), 0% calc(100% - 5px))",
     },
   ];
 
@@ -115,23 +118,23 @@ export default function AsFeaturedIn() {
             </h2>
 
             <p className="text-xs sm:text-sm text-[#A89E92] mt-3 font-light leading-relaxed">
-              Authentic archival press clippings and investigative features documenting our circular model from leading national publications.
+              Press coverage of our work turning water hyacinth into rural livelihoods.
             </p>
           </div>
 
           {/* Archival Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[2px] bg-white/[0.05] border border-white/10 text-xs font-mono text-[#E4C590] shadow-sm">
             <Bookmark className="w-3.5 h-3.5 text-[#C29B5D]" />
-            <span>Verified Print &amp; Digital Newsstand Archive</span>
+            <span>Press Archive</span>
           </div>
         </div>
 
-        {/* ─── 3 Ripped Newspaper Cutouts Grid ─── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 sm:gap-12 lg:gap-8 items-start">
+        {/* ─── Newspaper Cutouts ─── */}
+        <div className="flex flex-wrap justify-center gap-10 sm:gap-12 lg:gap-8 items-start">
           {articles.map((art) => (
             <div
               key={art.id}
-              className={`relative transition-all duration-500 ease-out transform ${art.paperAngle} hover:scale-[1.015] hover:z-20`}
+              className={`relative w-full max-w-2xl lg:w-[calc((100%-4rem)/3)] transition-all duration-500 ease-out transform ${art.paperAngle} hover:scale-[1.015] hover:z-20`}
               style={{
                 filter: "drop-shadow(0 18px 30px rgba(0,0,0,0.45)) drop-shadow(0 4px 10px rgba(0,0,0,0.3))",
               }}
@@ -235,7 +238,7 @@ export default function AsFeaturedIn() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-[11px] font-mono tracking-widest uppercase font-bold text-[#1C1A17] hover:text-[#8C271E] underline underline-offset-4 transition-colors cursor-pointer group/link"
                   >
-                    <span>Read Full Article</span>
+                    <span>{art.linkText || "Read Full Article"}</span>
                     <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
                   </a>
                 </div>

@@ -33,6 +33,7 @@ import {
 import { ADMIN_PROOFS, DELIVERY_PROOF, briefPending, deliveryUnproved, dispatchLate } from "@/lib/orderRules";
 import { STAGE_ORDER, STAGE_INFO, historyTitle, stageIndex } from "@/lib/trackingStages";
 import { COURIERS, findCourier, buildTrackingUrl } from "@/lib/couriers";
+import ProgressPhotos from "@/components/ProgressPhotos";
 import MasterClockBadge from "@/components/MasterClockBadge";
 import SlaCountdown from "@/components/SlaCountdown";
 import OrderControls, { NextStepBanner, adminNextStep, canDispatch } from "@/components/admin/OrderControls";
@@ -1220,11 +1221,12 @@ function OrderPage({ order, manufacturers, carriers, onChanged, busy, onClose, o
                         {h.actor && h.actor !== "system" ? ` · by ${h.actor === "manufacturer" ? "manufacturer" : "admin"}` : ""}
                       </p>
                       {h.note && <p className="text-sm text-[#6B6560] mt-0.5">{h.note}</p>}
-                      {h.photoUrl && (
-                        <a href={h.photoUrl} target="_blank" rel="noopener noreferrer">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={h.photoUrl} alt="Progress" className="mt-1.5 w-32 h-24 object-cover rounded-lg border border-[#E8DDD0]" />
-                        </a>
+                      <ProgressPhotos entry={h} />
+                      {h.removedPhotos?.length > 0 && (
+                        <details className="mt-1.5 text-xs text-[#6B6560]">
+                          <summary className="cursor-pointer">Replaced by the manufacturer ({h.removedPhotos.length}). Only you can see these.</summary>
+                          <ProgressPhotos entry={{ photos: h.removedPhotos }} />
+                        </details>
                       )}
                     </li>
                   ))}

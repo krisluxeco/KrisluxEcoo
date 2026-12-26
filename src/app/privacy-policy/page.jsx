@@ -70,8 +70,8 @@ export default function PrivacyPolicyPage() {
                 info@krisluxeco.com
               </a>{" "}
               or{" "}
-              <a href="tel:+919798611931" className="text-gray-900 underline">
-                +91 97986 11931
+              <a href="tel:+918893460358" className="text-gray-900 underline">
+                +91 88934 60358
               </a>
               . Scope: This Policy applies when you use the KrisluxECO website or other channels to browse products, submit enquiries, place bulk or custom orders, create an account, or communicate with us regarding our handcrafted sustainable products.
             </p>

@@ -509,7 +509,7 @@ export default function AchievementsGallery() {
                 `Displaying all ${allLightboxImages.length} archived moments & featured film`
               ) : (
                 <>
-                  Showing <span className="lg:hidden">{MOBILE_IDS.length}</span><span className="hidden lg:inline">{4 + INITIAL_GRID_COUNT}</span>{` of ${allLightboxImages.length} moments & featured film`}
+                  {`Highlights from ${allLightboxImages.length} moments & featured film`}
                 </>
               )}
             </span>

@@ -1,4 +1,6 @@
 import LayoutWrapper from "@/components/LayoutWrapper";
+import { ArtisansProvider } from "@/context/ArtisansContext";
+import { getArtisans } from "@/lib/artisans";
 import GoToTop from "@/components/GoToTop";
 import "./globals.css";
 import { Playfair_Display, Montserrat } from "next/font/google";
@@ -62,17 +64,23 @@ export const metadata = {
   other: { "geo.region": "IN-BR", "geo.placename": "Begusarai, Bihar, India" },
 };
 
+// Saving in the admin updates pages at once. This also repairs pages built while the database was unreachable.
+export const revalidate = 300;
+
 export const viewport = { themeColor: "#0D140F" };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const artisans = await getArtisans();
   return (
     <html lang="en-IN" className={`${playfair.variable} ${montserrat.variable}`}>
       <body className="min-h-full flex flex-col font-sans bg-[#FAF7F2] text-[#1C1C1A]">
         <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
-        <LayoutWrapper>
-          {children}
-          <GoToTop />
-        </LayoutWrapper>
+        <ArtisansProvider value={artisans}>
+          <LayoutWrapper>
+            {children}
+            <GoToTop />
+          </LayoutWrapper>
+        </ArtisansProvider>
       </body>
     </html>
   );

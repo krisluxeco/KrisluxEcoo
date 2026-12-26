@@ -32,6 +32,8 @@ import TrustedMarketplaces from "./TrustedMarketplaces";
 import AsFeaturedIn from "./AsFeaturedIn";
 import AchievementsGallery from "./AchievementsGallery";
 import NaturalFibersShowcase from "./NaturalFibersShowcase";
+import { FACTS } from "@/content/facts";
+import { useArtisans } from "@/context/ArtisansContext";
 
 const LiveCarbonFootprint = dynamic(() => import("./LiveCarbonFootprint"), {
   ssr: true,
@@ -45,30 +47,30 @@ const LiveCarbonFootprint = dynamic(() => import("./LiveCarbonFootprint"), {
 const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
 
-const impactMetrics = [
+const getImpactMetrics = (artisans) => [
   {
-    value: "120+",
-    unit: "Tons",
-    title: "Natural Biomass Upcycled",
+    value: String(FACTS.fibers),
+    unit: "Fibers",
+    title: "Natural & Upcycled Fibers",
     desc: "Wetland weeds & agri-fibers turned into craft",
   },
   {
-    value: "200+",
+    value: String(artisans),
     unit: "Artisans",
     title: "Rural Women Employed",
     desc: "Onboarded with official Pehchan artisan IDs",
   },
   {
-    value: "3.2x",
+    value: FACTS.wage,
     unit: "Multiplier",
-    title: "Household Income",
+    title: "Artisan Wages",
     desc: "Above regional agricultural wage baselines",
   },
   {
-    value: "40+",
-    unit: "Partners",
-    title: "Hotel & Corporate Supply",
-    desc: "Bespoke hospitality suites & ESG gifting",
+    value: "4",
+    unit: "Sectors",
+    title: "Buyers We Serve",
+    desc: "Hotels, retail, corporate gifting & interiors",
   },
   {
     value: "0%",
@@ -133,34 +135,34 @@ const sectorArchetypes = [
 ];
 
 // ─── 4-Stage "Source-to-Space" Provenance Protocol ──────────────────────────
-const provenanceStages = [
+const getProvenanceStages = (artisans) => [
   {
     stage: "STAGE 01 • REGENERATION",
     title: "Responsible Multi-Fiber Sourcing",
-    location: "Bihar River Basins & Rural Groves",
+    location: "Balan River, Begusarai & Rural Bihar",
     desc: "Manual harvesting of invasive water hyacinth and kauna grass alongside sustainably gathered bamboo, cane, sabai grass, jute, sitalpati, hemp, banana pseudostems, and milkweed.",
-    metrics: ["10 Natural & Upcycled Fibers", "Harvest: 100% Zero Machinery", "Methane Prevented: 1.2kg/kg"],
+    metrics: ["10 Natural & Upcycled Fibers", "Harvest: 100% Zero Machinery", "Origin: Begusarai, Bihar"],
   },
   {
     stage: "STAGE 02 • DEHYDRATION & TONE",
     title: "Solar Curing & Botanical Pigments",
-    location: "Darbhanga Solar Kilns",
-    desc: "Zero-fossil-fuel natural drying under the sub-tropical sun brings fiber equilibrium moisture to <9%. Subtle earth tones are rendered using madder root, pomegranate rind, and natural indigo baths without toxic mordants.",
-    metrics: ["Moisture Balance: <9%", "Dyes: 100% Food-Safe Botanicals", "Zero Chemical Bleach"],
+    location: "Rural Bihar",
+    desc: "Zero-fossil-fuel natural drying under the sub-tropical sun brings fiber equilibrium moisture to <10%. Subtle earth tones are rendered using madder root, pomegranate rind, and natural indigo baths without toxic mordants.",
+    metrics: ["Moisture Balance: <10%", "Dyes: 100% Food-Safe Botanicals", "Zero Chemical Bleach"],
   },
   {
     stage: "STAGE 03 • HERITAGE GUILD",
     title: "Generational Master Weaving",
-    location: "Mithila Artisan Collective",
-    desc: "Intertwined over bespoke wooden jigs by 200+ accredited women artisans receiving direct living wages. Ancient Mithila wicker, coiling, and herringbone patterns create durable commercial structures.",
-    metrics: ["Fair Living Wage: 3.2x Regional Avg", "Banking: Direct Digital Transfers", "200+ Women Artisans"],
+    location: "Direct Artisan Cluster, Bihar",
+    desc: `Intertwined over bespoke wooden jigs by ${artisans} women artisans receiving direct living wages. Ancient Mithila wicker, coiling, and herringbone patterns create durable commercial structures.`,
+    metrics: ["Fair Living Wage: 3.2x Regional Avg", "Banking: Direct Digital Transfers", `${artisans} Women Artisans`],
   },
   {
     stage: "STAGE 04 • RESORT READINESS",
     title: "Sanitary Botanical Sealants & QC",
-    location: "Export QA Facility, Patna",
-    desc: "Every completed piece is treated with proprietary non-toxic botanical anti-fungal barrier compounds. Complies with international luxury hotel sanitation protocols, humidity cycles up to 90% RH, and ASTM fire standards.",
-    metrics: ["Anti-Mold: 12-Mo Guarantee", "Hardware: Solid Brushed Brass", "Tested to 90% Rel Humidity"],
+    location: "Quality Check, Bihar",
+    desc: "Every completed piece is treated with a non-toxic botanical anti-fungal finish, then checked by hand for weave, size and moisture before dispatch.",
+    metrics: ["Anti-Mold: 12-Mo Guarantee", "Hardware: Solid Brushed Brass", "Moisture Checked Before Dispatch"],
   },
 ];
 
@@ -170,7 +172,7 @@ const artisanReels = [
     id: 1,
     videoSrc: "/videos/reels/reel1.mp4",
     category: "01 / WETLAND HARVEST",
-    location: "Koshi Riverbeds, Bihar",
+    location: "Bihar",
     title: "Handcrafted Storage & Planter Baskets",
     description: "Direct documentation of dense wild hyacinth clusters harvested to restore river flow and oxygenation.",
     instagramUrl: "https://www.instagram.com/reel/DaxAEiUJuEn/",
@@ -179,7 +181,7 @@ const artisanReels = [
     id: 2,
     videoSrc: "/videos/reels/reel2.mp4",
     category: "02 / RIVER REVIVAL",
-    location: "Darbhanga Wetland Basin",
+    location: "Bihar",
     title: "Restoring River Flow & Wetland Health",
     description: "Village elder shares how clearing botanical overgrowth revitalizes clean community water supplies.",
     instagramUrl: "https://www.instagram.com/reel/DbMkSPLoP80/",
@@ -188,7 +190,7 @@ const artisanReels = [
     id: 3,
     videoSrc: "/videos/reels/reel3.mp4",
     category: "03 / MASTER BRAIDING",
-    location: "Madhubani Artisan Guild",
+    location: "Bihar",
     title: "Traditional Hand-Braiding on Wooden Looms",
     description: "Master women artisans transforming harvested stalks into high-tensile structural braids.",
     instagramUrl: "https://www.instagram.com/reel/Da8PEBqJjfW/",
@@ -197,7 +199,7 @@ const artisanReels = [
     id: 4,
     videoSrc: "/videos/reels/reel4.mp4",
     category: "04 / WEAVING EMPOWERMENT",
-    location: "Patna Craft Collective",
+    location: "Bihar",
     title: "Weaving Weeds into Worth, Women into Power",
     description: "Precision circular weaving creating heirloom architectural home accents with dignified rural livelihoods.",
     instagramUrl: "https://www.instagram.com/reel/Da-nAIKJOlk/",
@@ -210,10 +212,11 @@ export default function Home({
   categories = [],
   fibers,
   savedProductIds = [],
-  impactStats = {},
-  detailedStats = {},
-  recentItems = [],
+  impact,
 }) {
+  const artisans = useArtisans();
+  const impactMetrics = getImpactMetrics(artisans);
+  const provenanceStages = getProvenanceStages(artisans);
   const [activeStage, setActiveStage] = useState(0);
   const [customLayers, setCustomLayers] = useState(null); // null while loading
 
@@ -232,10 +235,8 @@ export default function Home({
 
   const [firstLayer, ...otherLayers] = customLayers || [];
 
-  // Calculated ESG figures with resilient fallback
-  const biomassTons = detailedStats?.hyacinthRemovedTons ? Number(detailedStats.hyacinthRemovedTons).toFixed(1) : "18.4";
-  const artisanCount = detailedStats?.ruralWomenEmployed || "200+";
-  const wetlandsCleaned = detailedStats?.waterBodiesCleaned || "38";
+  // Estimate from lib/impact.js
+  const biomassTons = impact.biomassTons.toFixed(1);
 
   return (
     <div className="bg-[#FAF8F5] text-[#141E17] selection:bg-[#EAE3D6] selection:text-[#141E17] antialiased" style={{ fontFamily: sans }}>
@@ -285,18 +286,18 @@ export default function Home({
               </span>
               <span className="text-[#C29B5D] font-mono font-bold">•</span>
               <span className="text-[#5C665F]">
-                Over <strong className="text-[#141E17] font-semibold">{biomassTons} Tons</strong> Botanical Biomass Upcycled
+                Estimated <strong className="text-[#141E17] font-semibold">{biomassTons} Tons</strong> Botanical Biomass Upcycled
               </span>
             </div>
             <div className="flex items-center gap-5 sm:gap-6 font-mono text-[10px] sm:text-[11px] text-[#68736B] tracking-wider uppercase">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C29B5D]" />
-                <strong className="text-[#141E17] font-semibold">{artisanCount}</strong> Master Artisans
+                <strong className="text-[#141E17] font-semibold">{artisans}</strong> Women Artisans
               </span>
               <span className="hidden md:inline text-[#D8CFBF]">•</span>
               <span className="hidden md:inline-flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#3E634A]" />
-                Net-Negative Carbon
+                Plastic-Free Packaging
               </span>
               <span className="text-[#D8CFBF]">•</span>
               <span className="inline-flex items-center gap-1.5">
@@ -356,7 +357,7 @@ export default function Home({
           <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-[11px] font-mono text-[#68736B]">
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#3E634A]" />
-              High-Humidity ASTM Tested (Up to 90% RH)
+              Moisture Checked Before Dispatch
             </span>
             <span className="text-[#D8CFBF] hidden sm:inline">•</span>
             <span className="inline-flex items-center gap-1.5">
@@ -456,7 +457,7 @@ export default function Home({
                   <span>Authentic Craft &amp; Ecology Promise</span>
                 </div>
                 <p className="text-xs text-[#68736B] leading-relaxed mb-3">
-                  Handcrafted across Begusarai and Darbhanga clusters using 100% natural sun-cured stems, food-safe botanical dyes, and dignified living wages paid directly to rural craftswomen.
+                  Handcrafted in rural Bihar using 100% natural sun-cured stems, food-safe botanical dyes, and dignified living wages paid directly to rural craftswomen.
                 </p>
                 <div className="text-[10px] text-[#C29B5D] uppercase tracking-widest font-bold">
                   100% HANDCRAFTED • ZERO PLASTIC
@@ -564,8 +565,8 @@ export default function Home({
       {/* ─── 8.5. AS FEATURED IN (NATIONAL MEDIA & EDITORIAL FEATURES) ──────── */}
       <AsFeaturedIn />
 
-      {/* ─── 9. LIVE CARBON FOOTPRINT & AUDITED METRICS ────────────────────── */}
-      <LiveCarbonFootprint impactStats={impactStats} detailedStats={detailedStats} recentItems={recentItems} />
+      {/* ─── 9. ESTIMATED IMPACT ────────────────────── */}
+      <LiveCarbonFootprint impact={impact} />
 
       {/* ─── 10. TRACK YOUR ORDER & FEEDBACK (COMPACT, THEME-MATCHED) ────── */}
       <section id="track-order" className="bg-[#EFE8DC] border-t border-[#E0D6C5] px-4 sm:px-6 lg:px-12 py-10 lg:py-12 scroll-mt-32">

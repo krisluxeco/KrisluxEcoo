@@ -1,5 +1,6 @@
 "use client";
 
+import { useArtisans } from "@/context/ArtisansContext";
 import React, { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -89,7 +90,7 @@ const PARTNERS_DATA = [
     category: "Hospitality",
     tier: "Nature-Driven Luxury",
     location: "New York, Miami & Hanalei",
-    scope: "GOTS-certified laundry hampers, bio-enzyme treated bathroom amenities, and natural river reed planters.",
+    scope: "Woven laundry hampers, bio-enzyme treated bathroom amenities, and natural river reed planters.",
     metric: "Zero-Waste Certified",
     highlight: "Carbon-Neutral Delivery",
   },
@@ -100,7 +101,7 @@ const PARTNERS_DATA = [
     location: "California, USA",
     scope: "Handwoven natural fiber wastebaskets, bedside water carafes coasters, and spa accessories.",
     metric: "Architectural Specification",
-    highlight: "Non-Toxic ASTM D4236",
+    highlight: "Non-Toxic Natural Finish",
   },
   {
     name: "Soneva Fushi & Jani",
@@ -142,7 +143,7 @@ const PARTNERS_DATA = [
     name: "IndiaMART & ExportersIndia",
     category: "Export",
     tier: "Verified B2B Global Trade",
-    location: "12+ Export Territories",
+    location: "India & Overseas",
     scope: "Bonded international freight, verified commercial trade credentials, and container-load supply chains.",
     metric: "Verified Supplier",
     highlight: "Door-to-Door Logistics",
@@ -150,6 +151,7 @@ const PARTNERS_DATA = [
 ];
 
 export default function PartnersPage() {
+  const artisans = useArtisans();
   const [activeCategory, setActiveCategory] = useState("All");
 
   const categories = ["All", "Hospitality", "Retail", "Corporate", "Institutional", "Export"];
@@ -222,19 +224,19 @@ export default function PartnersPage() {
         <div className="max-w-6xl mx-auto px-6 mt-16 pt-10 border-t border-white/10 relative z-10">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
             <FadeUp delay={0.05}>
-              <p className="text-3xl sm:text-4xl font-semibold text-[#FAF8F5] font-serif">50+</p>
+              <p className="text-3xl sm:text-4xl font-semibold text-[#FAF8F5] font-serif">{artisans}</p>
               <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#C29B5D] font-mono mt-1.5">
-                Hospitality Properties
+                Women Artisans
               </p>
-              <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">Bespoke In-Room Fitouts</p>
+              <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">Direct Artisan Cluster</p>
             </FadeUp>
 
             <FadeUp delay={0.1}>
-              <p className="text-3xl sm:text-4xl font-semibold text-[#FAF8F5] font-serif">12+</p>
+              <p className="text-3xl sm:text-4xl font-semibold text-[#FAF8F5] font-serif">10</p>
               <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#C29B5D] font-mono mt-1.5">
-                Export Destinations
+                Natural Fibers
               </p>
-              <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">FOB / CIF / DDP Delivery</p>
+              <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">Wetland &amp; Upcycled Materials</p>
             </FadeUp>
 
             <FadeUp delay={0.15}>
@@ -246,9 +248,9 @@ export default function PartnersPage() {
             </FadeUp>
 
             <FadeUp delay={0.2}>
-              <p className="text-3xl sm:text-4xl font-semibold text-[#FAF8F5] font-serif">ASTM</p>
+              <p className="text-3xl sm:text-4xl font-semibold text-[#FAF8F5] font-serif">0%</p>
               <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#C29B5D] font-mono mt-1.5">
-                REACH Certified
+                Synthetic Finishes
               </p>
               <p className="text-[11px] text-[#FAF8F5]/50 mt-0.5">Chemical-Free Bio-Enzymes</p>
             </FadeUp>
@@ -265,7 +267,7 @@ export default function PartnersPage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div>
               <span className="text-[10px] font-mono tracking-[0.22em] uppercase text-[#C29B5D] font-bold block mb-2">
-                Verified Global Footprint
+                Our Partners
               </span>
               <h2 className="text-3xl sm:text-4xl font-light text-[#141E17]" style={{ fontFamily: serif }}>
                 Institutions &amp; Retailers Who Trust KrisluxECO
@@ -375,7 +377,7 @@ export default function PartnersPage() {
               {
                 num: "04",
                 title: "Documented ESG Statement",
-                desc: "Receive audited metrics on natural biomass upcycled, methane emissions diverted, plastics replaced, and artisan hours paid for your annual sustainability reports.",
+                desc: "Receive estimated metrics on natural biomass upcycled, methane emissions diverted, plastics replaced, and artisan hours paid for your annual sustainability reports.",
               },
             ].map((p, i) => (
               <FadeUp key={p.num} delay={i * 0.1}>
@@ -402,7 +404,7 @@ export default function PartnersPage() {
               Join Our Global Stockist &amp; Hospitality Network
             </span>
             <h2 className="text-[clamp(1.8rem,4vw,2.8rem)] font-light leading-tight text-white" style={{ fontFamily: serif }}>
-              Ready to Introduce Certified Eco-Luxury to Your Guests?
+              Ready to Introduce Handcrafted Eco-Luxury to Your Guests?
               <span className="italic font-normal text-[#C29B5D] block"> Request Wholesale Terms &amp; Sample Kits.</span>
             </h2>
             <p className="text-xs sm:text-sm text-[#FAF8F5]/70 max-w-xl mx-auto leading-relaxed font-light">

@@ -258,7 +258,7 @@ export const ARTICLES = [
 <p>Water hyacinth spreads fast and covers water surfaces in thick green mats. It blocks sunlight, reduces oxygen for fish, and makes it harder for people to use ponds and channels. Clearing it is slow and costly.</p>
 
 <h2>The idea</h2>
-<p>KrisluxECO began in 2023 when founder <strong>Krishna Singh</strong>, working from IIT Patna, looked at the water hyacinth in Begusarai's wetlands and saw a raw material instead of a waste problem. Its long stems, once dried, can be woven like any premium natural fibre.</p>
+<p>KrisluxECO began in 2023 when founder <strong>Krishna Kumar Singh</strong>, working from IIT Patna, looked at the water hyacinth in Begusarai's wetlands and saw a raw material instead of a waste problem. Its long stems, once dried, can be woven like any premium natural fibre.</p>
 
 <h2>The people</h2>
 <p>The real heart of the work is the <strong>women artisans of rural Bihar</strong>. Many already had generations of weaving and braiding skills. Water hyacinth gives those skills a market — homes, hotels and companies across India that want beautiful, sustainable products.</p>
@@ -277,7 +277,7 @@ export const ARTICLES = [
 `,
     faqs: [
       { q: "Where are KrisluxECO products made?", a: "They are handwoven by women artisans in rural Bihar, with the brand based in Teghra, Begusarai." },
-      { q: "When was KrisluxECO started?", a: "The idea began in 2023 at IIT Patna, when founder Krishna Singh started working on turning water hyacinth from Begusarai's wetlands into handcrafted products." },
+      { q: "When was KrisluxECO started?", a: "The idea began in 2023 at IIT Patna, when founder Krishna Kumar Singh started working on turning water hyacinth from Begusarai's wetlands into handcrafted products." },
     ],
   },
   {

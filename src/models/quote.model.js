@@ -230,7 +230,14 @@ const quoteSchema = new mongoose.Schema(
         stage: { type: String, required: true },
         title: { type: String, required: true },
         note: { type: String, default: "" },
+        // The first photo. Kept for entries saved before several photos were possible.
         photoUrl: { type: String, default: "" },
+        // Up to 4 for each product. `item` is the position in `items`.
+        photos: [{ _id: false, item: Number, name: String, url: String }],
+        // Replaced by the workshop after sending. Admin only: never return this to a buyer or workshop.
+        removedPhotos: [{ _id: false, name: String, url: String, at: Date }],
+        // The photos were deleted from storage after the admin downloaded the order.
+        photosArchived: { type: Boolean, default: false },
         // who made the change — never exposes identity, only the role
         actor: { type: String, enum: ["system", "admin", "manufacturer", "logistics", "buyer"], default: "system" },
         // internal = admin + workshop only. transit = hidden from the workshop (reveals destination).
@@ -239,6 +246,13 @@ const quoteSchema = new mongoose.Schema(
         updatedAt: { type: Date, default: Date.now },
       },
     ],
+    // Completed Orders section: ZIP downloaded, then photos and videos deleted. Admin only.
+    archive: {
+      downloadedAt: { type: Date, default: null },
+      downloadedFiles: { type: Number, default: 0 },
+      deletedAt: { type: Date, default: null },
+      deletedFiles: { type: Number, default: 0 },
+    },
     carrierDetails: {
       carrierName: { type: String, default: "" },
       trackingNumber: { type: String, default: "" },
@@ -347,7 +361,7 @@ quoteSchema.statics.ensureOrderCodes = async function (orders) {
 };
 
 // In dev, hot reload keeps an old compiled model around — rebuild it if the schema changed.
-if (mongoose.models.Quote && !mongoose.models.Quote.schema.path("deliveryProof.method")) {
+if (mongoose.models.Quote && !mongoose.models.Quote.schema.path("archive.downloadedFiles")) {
   delete mongoose.models.Quote;
 }
 

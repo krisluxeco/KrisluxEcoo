@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useArtisans } from "@/context/ArtisansContext";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 const serif = "var(--font-playfair), Georgia, serif";
@@ -34,7 +35,7 @@ const HERO_PANELS = [
     label: "02 — ARTISAN HERITAGE",
     titleLine1: "Artisan",
     titleLine2: "Heritage",
-    description: "Empowering 200+ rural women across ten natural & upcycled fibers.",
+    description: (artisans) => `Empowering ${artisans} rural women across ten natural & upcycled fibers.`,
     image: "/images/sustainability_hero_2.png",
     hoverImage: "/images/artisan_craft_workshop.jpg",
     alt: "Artisan hands weaving natural cane and rattan basket in sunlit workshop",
@@ -51,8 +52,8 @@ const HERO_PANELS = [
   },
   {
     num: "03",
-    label: "03 — INDIA'S 1ST ECO-LUXURY",
-    titleLine1: "India's 1st",
+    label: "03 — HANDMADE ECO-LUXURY",
+    titleLine1: "Handmade",
     titleLine2: "Eco-Luxury",
     description: "Pioneering botanical luxury. Handcrafted with zero synthetics.",
     image: "/images/eco_luxury_totes_hq.jpg",
@@ -80,6 +81,7 @@ const HERO_PANELS = [
  * - Smooth curtain reveal on hover: secondary image slides down from navbar to bottom, slides back up on release.
  */
 export default function ThreeImageEditorialHero() {
+  const artisans = useArtisans();
   const containerRef = useRef(null);
   const [activeMobileIdx, setActiveMobileIdx] = useState(0);
 
@@ -191,7 +193,7 @@ export default function ThreeImageEditorialHero() {
                 <p
                   className={`text-xs sm:text-sm font-normal max-w-[280px] leading-relaxed mb-5 sm:mb-6 drop-shadow-[0_1px_6px_rgba(0,0,0,0.55)] ${panel.descColor}`}
                 >
-                  {panel.description}
+                  {typeof panel.description === "function" ? panel.description(artisans) : panel.description}
                 </p>
 
                 {/* Minimal Circular Arrow Icon */}

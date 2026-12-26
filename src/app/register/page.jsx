@@ -1,5 +1,6 @@
 "use client";
 
+import { useArtisans } from "@/context/ArtisansContext";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -302,6 +303,7 @@ function GoogleButton({ type }) {
 
 // ─── Main Register Page ────────────────────────────────────────────────────────
 export default function RegisterPage() {
+  const artisans = useArtisans();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState("");
@@ -501,7 +503,7 @@ export default function RegisterPage() {
             transition={{ duration: 0.8, delay: 0.8 }}
             className="relative z-10 flex items-center gap-6 flex-wrap"
           >
-            {["200+ Artisan Partners", "ISO Certified", "Zero Plastic"].map(
+            {[`${artisans} Women Artisans`, "10 Natural Fibers", "Zero Plastic"].map(
               (item, i) => (
                 <div key={item} className="flex items-center gap-2">
                   {i !== 0 && (

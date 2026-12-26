@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
+  Archive,
   LayoutDashboard,
   LayoutGrid,
   Package,
@@ -27,6 +28,7 @@ import {
   ClipboardList,
   UserPlus,
   FileUser,
+  Contact,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 
@@ -37,6 +39,7 @@ const NAV = [
     ["Orders & Quotes", "/admin/orders", ShoppingCart, ["pending"]],
     ["Custom Designs", "/admin/custom-designs", MessageSquare, ["designs"]],
     ["Running Orders", "/admin/production", Factory, ["disputes", "unassigned", "qc_review", "payout_due"]],
+    ["Completed Orders", "/admin/archive", Archive],
   ]],
   ["People", [
     ["Applications", "/admin/applications", ClipboardList, ["applications", "invites_due"]],
@@ -50,6 +53,7 @@ const NAV = [
     ["Products", "/admin/products", Package],
     ["Home Layers", "/admin/home-layers", Layers],
     ["Home Sections", "/admin/home-sections", LayoutGrid],
+    ["Team", "/admin/team", Contact],
     ["Blog", "/admin/blog", FileText],
     ["Careers", "/admin/careers", UserPlus],
     ["Reviews", "/admin/reviews", Star],

@@ -2,15 +2,13 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import Quote from "@/models/quote.model";
 import EscrowLedger from "@/models/escrowLedger.model";
-import sharp from "sharp";
-import { storeFile } from "@/lib/mediaStore";
 import { requireManufacturerOrAdmin } from "@/lib/manufacturerAuth";
 import { getTranches } from "@/lib/escrowEngine";
 import { fail, handleError } from "@/lib/apiError";
+import { checkPhotos } from "@/lib/progressPhotos";
+import { ticketValid } from "@/lib/photoTicket";
 import { assertStageMove, notifyCustomer, stageMatch, text, vendorView } from "@/lib/supplyChain";
 import { STAGE_INFO, MANUFACTURER_LAST_STAGE, NOTIFY_STAGES, nextStage, stageIndex, statusForStage } from "@/lib/trackingStages";
-
-const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
 const scopeFor = (user) => (user.role === "admin" ? { assignedManufacturer: { $ne: null } } : { assignedManufacturer: user._id });
 
@@ -41,24 +39,14 @@ export async function GET() {
 }
 
 // PATCH: advance an order exactly one stage forward (up to "packed").
-// Takes multipart/form-data: every step needs a progress photo.
+// Every step needs at least one progress photo, uploaded first through /api/manufacturer/photos.
 export async function PATCH(req) {
   try {
     const { user, error, status, code } = await requireManufacturerOrAdmin();
     if (error) return fail(error, status, { code });
     if (user.role === "admin") return fail("Admin preview is read-only. Use Running Orders.", 403);
 
-    let quoteId, toStage, note, photo;
-    if ((req.headers.get("content-type") || "").includes("multipart/form-data")) {
-      const form = await req.formData();
-      quoteId = form.get("quoteId");
-      toStage = form.get("stage");
-      note = form.get("note");
-      photo = form.get("photo");
-      if (!(photo && typeof photo === "object" && photo.size > 0)) photo = null;
-    } else {
-      ({ quoteId, stage: toStage, note } = await req.json());
-    }
+    const { quoteId, stage: toStage, note, photos: list } = await req.json();
     if (!mongoose.isValidObjectId(quoteId) || typeof toStage !== "string") return fail("Order and target stage are required.");
 
     const order = await Quote.findOne({ _id: quoteId, ...scopeFor(user) });
@@ -75,24 +63,8 @@ export async function PATCH(req) {
     // Legacy orders skip the gates above, but new work always starts with acceptance.
     if (!order.poAcceptedAt && current === "order_received") return fail("Accept the purchase order first.", 409);
 
-    if (!photo) return fail("Add a photo of the work to continue.");
-    let photoUrl = "";
-    if (!photo.type?.startsWith("image/")) return fail("Progress photo must be an image.");
-    if (photo.size > MAX_PHOTO_BYTES) return fail("Photo must be smaller than 4 MB.");
-    let clean;
-    try {
-      // Customers see this photo. Re-encoding removes EXIF data such as the workshop's GPS.
-      clean = await sharp(Buffer.from(await photo.arrayBuffer())).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
-    } catch (err) {
-      console.error("Progress photo could not be processed:", err);
-      return fail("This photo could not be read. Try a JPG or PNG.");
-    }
-    try {
-      photoUrl = (await storeFile(clean, { folder: "progress", ext: "jpg" })).url;
-    } catch (err) {
-      console.error("Progress photo storage failed:", err);
-      return fail("Photo upload failed. Please try again.", 502);
-    }
+    const { error: photoError, photos } = checkPhotos(list, order.items, (p) => ticketValid(order._id, p.url, p.ticket));
+    if (photoError) return fail(photoError);
 
     // Conditional on the stage we validated, so two people cannot advance it twice.
     const updated = await Quote.findOneAndUpdate(
@@ -101,7 +73,7 @@ export async function PATCH(req) {
         $set: { currentStage: toStage, status: statusForStage(toStage) },
         $push: {
           stageHistory: {
-            stage: toStage, title: STAGE_INFO[toStage].title, note: text(note, 500), photoUrl, actor: "manufacturer", updatedAt: new Date(),
+            stage: toStage, title: STAGE_INFO[toStage].title, note: text(note, 500), photoUrl: photos[0].url, photos, actor: "manufacturer", updatedAt: new Date(),
           },
         },
       },

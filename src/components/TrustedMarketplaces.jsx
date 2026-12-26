@@ -29,7 +29,7 @@ export default function TrustedMarketplaces() {
             </h2>
 
             <p className="text-xs sm:text-sm text-[#5C665F] mt-3 font-light leading-relaxed">
-              Trusted national marketplaces and verified digital corridors where institutional buyers, hotel procurement desks, and retail chains can acquire certified KrisluxECO collections.
+              Trusted national marketplaces and verified digital corridors where institutional buyers, hotel procurement desks, and retail chains can acquire KrisluxECO collections.
             </p>
           </div>
 

@@ -14,7 +14,7 @@ import ContactSupportWidget from "@/components/ContactSupportWidget";
 const initialNavLinks = [
   { label: "Home", href: "/" },
   {
-    label: "Product",
+    label: "Products",
     href: "/user/products",
     children: [
       {
@@ -116,7 +116,7 @@ export default function NavBar() {
           const categories = await res.json();
           setNavLinks((prev) => {
             const newLinks = [...prev];
-            const productsLink = newLinks.find((link) => link.label === "Product");
+            const productsLink = newLinks.find((link) => link.label === "Products");
             if (productsLink) {
               productsLink.children = [
                 {

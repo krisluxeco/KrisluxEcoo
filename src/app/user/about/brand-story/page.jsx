@@ -56,7 +56,7 @@ const CHAPTERS = [
     id: "impact",
     eyebrow: "Chapter Two — The Human Cost",
     title: "Exploited and marginalized",
-    line: "Simultaneously, traditional craft was dying due to a lack of market access. Rural artisans—80% of whom are economically vulnerable women—earned below subsistence levels while middlemen captured over 80% of the value they created.",
+    line: "Simultaneously, traditional craft was dying due to a lack of market access. Rural artisans, many of them economically vulnerable women, earned very little while middlemen kept most of the value they created.",
     img: "/walloffame/fame-15.jpeg",
     align: "right",
   },

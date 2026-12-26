@@ -4,6 +4,7 @@ import DriverOtpLink from "@/models/driverOtpLink.model";
 import { STAGE_INFO, historyTitle, stageIndex } from "@/lib/trackingStages";
 import { syncEscrow, freezeOrderEscrow, checkWeightVariance } from "@/lib/escrowEngine";
 import { briefPending, vendorRequirements } from "@/lib/orderRules";
+import { entryPhotos } from "@/lib/progressPhotos";
 import { hubByName, hubForCoords, parseCoords, nearPlace } from "@/lib/hubs";
 import { sendMail, getSiteUrl, orderStageEmail, escapeHtml, simpleEmail } from "@/lib/mailer";
 
@@ -245,7 +246,7 @@ export async function submitUnboxing({ order, weightKg, seal, req }) {
 const LEGACY_INTERNAL = /^(PO .+ Accepted|Live Origin QC|3PL Handover Verified|Buyer Unboxing)/;
 const LEGACY_TRANSIT = /^(Transit Scan|Driver Delivery Handover|[A-Z0-9_]+ Hub Scan)/;
 
-const plainEntry = (h) => ({ stage: h.stage, title: historyTitle(h.title), note: h.note, photoUrl: h.photoUrl, updatedAt: h.updatedAt });
+const plainEntry = (h) => ({ stage: h.stage, title: historyTitle(h.title), note: h.note, photos: entryPhotos(h).map(({ item, name, url }) => ({ item, name, url })), photosArchived: !!h.photosArchived, updatedAt: h.updatedAt });
 
 export const publicHistory = (history = []) =>
   history
@@ -253,7 +254,7 @@ export const publicHistory = (history = []) =>
     .map((h) => ({ ...plainEntry(h), ...(LEGACY_TRANSIT.test(h.title) ? { note: "" } : {}) }));
 
 export const vendorHistory = (history = []) =>
-  history.filter((h) => !h.transit && !LEGACY_TRANSIT.test(h.title)).map(plainEntry);
+  history.filter((h) => !h.transit && !LEGACY_TRANSIT.test(h.title)).map((h) => ({ ...plainEntry(h), id: h._id, own: h.actor === "manufacturer" }));
 
 /** Older events have no `internal` flag and may be the factory, so drop their coordinates. */
 export const publicGeoEvents = (events = []) =>

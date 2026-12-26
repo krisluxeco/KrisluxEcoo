@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getClaimsEmail } from "@/lib/claimsEmail";
 
 export const metadata = {
   title: "B2B Claims, Returns & Cancellation Policy",
@@ -9,7 +10,8 @@ export const metadata = {
 const h2 = "text-xl font-semibold text-gray-900 mb-3";
 const list = "list-disc pl-6 space-y-2";
 
-export default function ClaimsReturnsCancellationPolicyPage() {
+export default async function ClaimsReturnsCancellationPolicyPage() {
+  const claimsEmail = await getClaimsEmail();
   return (
     <div className="bg-white text-gray-900 font-sans min-h-screen pt-40 pb-16 px-6 sm:px-8 lg:px-12">
       <div className="max-w-4xl mx-auto">
@@ -66,7 +68,7 @@ export default function ClaimsReturnsCancellationPolicyPage() {
             <p className="mb-3">Buyers must inspect all shipments immediately upon arrival at the designated delivery point.</p>
             <ul className={list}>
               <li>
-                <strong>Reporting Window:</strong> Any claim regarding transit damage, moisture exposure, short shipments, or manufacturing defects outside approved tolerances must be submitted in writing to <a href="mailto:hello@krisluxeco.com" className="font-semibold text-gray-900 underline">hello@krisluxeco.com</a> within <strong>72 hours (3 business days)</strong> of delivery receipt. Claims submitted after 72 hours will not be eligible for credit or replacement.
+                <strong>Reporting Window:</strong> Any claim regarding transit damage, moisture exposure, short shipments, or manufacturing defects outside approved tolerances must be submitted in writing to <a href={`mailto:${claimsEmail}`} className="font-semibold text-gray-900 underline">{claimsEmail}</a> within <strong>72 hours (3 business days)</strong> of delivery receipt. Claims submitted after 72 hours will not be eligible for credit or replacement.
               </li>
               <li>
                 <strong>Required Evidence:</strong> To process a claim, the Buyer must provide:

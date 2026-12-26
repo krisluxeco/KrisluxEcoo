@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Camera, CheckCircle2, ChevronDown, Clock, Factory, FileText, Loader2, Printer, RefreshCw, Search, ShieldAlert, Truck } from "lucide-react";
-import imageCompression from "browser-image-compression";
+import { ArrowRight, Camera, CheckCircle2, ChevronDown, Clock, Factory, FileText, Loader2, Pencil, Printer, RefreshCw, Search, ShieldAlert, Truck } from "lucide-react";
 import PortalHeader from "@/components/PortalHeader";
 import BottomNav, { navSpace, useTab } from "@/components/BottomNav";
 import { Payments } from "@/components/account/PartnerProfile";
@@ -10,6 +9,8 @@ import ApprovedWelcome from "@/components/ApprovedWelcome";
 import LiveCameraCapture from "@/components/LiveCameraCapture";
 import DriverLinkForm from "@/components/DriverLinkForm";
 import SlaCountdown from "@/components/SlaCountdown";
+import ProgressPhotos from "@/components/ProgressPhotos";
+import ProgressPhotoPicker, { uploadPhotos } from "@/components/ProgressPhotoPicker";
 import { portalNav } from "@/lib/roles";
 import { usePolling } from "@/lib/useServerClock";
 import { MANUFACTURER_LAST_STAGE, STAGE_INFO, STAGE_ORDER, nextStage, stageIndex } from "@/lib/trackingStages";
@@ -41,7 +42,7 @@ const nextStep = (o) => {
   }
   if (stageIndex(o.currentStage) < LAST) {
     const to = nextStage(o.currentStage);
-    return { kind: "advance", to, title: ADVANCE[to], text: `Now: ${STAGE_INFO[o.currentStage].label}. Add a photo of the work to go to the next step.` };
+    return { kind: "advance", to, title: ADVANCE[to], text: `Now: ${STAGE_INFO[o.currentStage].label}. Add photos of the work to go to the next step.` };
   }
   if (o.currentStage === "packed") {
     return o.isLegacy || qc === "APPROVED"
@@ -177,6 +178,8 @@ function OrderCard({ order: o, readOnly, onChanged }) {
         {!readOnly && <StepAction key={`${o.currentStage}-${step.kind}`} order={o} step={step} doc={doc} onChanged={onChanged} />}
       </section>
 
+      <SentPhotos order={o} readOnly={readOnly} onChanged={onChanged} />
+
       <details className="group border-t border-[#F0E9DF] pt-4">
         <summary className="flex items-center gap-1.5 min-h-11 -my-2 text-sm font-semibold cursor-pointer list-none"><ChevronDown size={16} className="transition-transform group-open:rotate-180" /> Details, payments and history</summary>
         <div className="grid md:grid-cols-2 gap-6 pt-4 text-sm">
@@ -215,8 +218,6 @@ function OrderCard({ order: o, readOnly, onChanged }) {
                   <p className="font-medium">{h.title}</p>
                   <p className="text-xs text-[#6B6560]">{fmt(h.updatedAt)}</p>
                   {h.note && <p className="text-[#6B6560]">{h.note}</p>}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {h.photoUrl && <a href={h.photoUrl} target="_blank" rel="noopener noreferrer"><img src={h.photoUrl} alt={`Progress photo: ${h.title}`} className="mt-1 w-28 h-20 object-cover rounded-md" /></a>}
                 </li>
               ))}
             </ol>
@@ -227,31 +228,72 @@ function OrderCard({ order: o, readOnly, onChanged }) {
   );
 }
 
+/** Photos already sent. The workshop can correct them until the order is dispatched. */
+function SentPhotos({ order: o, readOnly, onChanged }) {
+  const sent = o.stageHistory.filter((h) => h.photos.length).reverse();
+  if (!sent.length) return null;
+  const open = !readOnly && !o.disputeFrozen && stageIndex(o.currentStage) <= LAST;
+  return (
+    <section className="space-y-4">
+      <div>
+        <h3 className="text-sm font-semibold">Photos you sent</h3>
+        {open && <p className="text-sm text-[#6B6560]">Added a wrong photo? You can change it until the order is dispatched.</p>}
+      </div>
+      {sent.map((h) => <SentStep key={h.id} order={o} entry={h} open={open && h.own} onChanged={onChanged} />)}
+    </section>
+  );
+}
+
+function SentStep({ order: o, entry, open, onChanged }) {
+  const [photos, setPhotos] = useState(null); // null = not editing
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const save = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const list = await uploadPhotos(o._id, photos);
+      const res = await fetch("/api/manufacturer/photos", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quoteId: o._id, entryId: entry.id, photos: list }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.message || "Could not save. Please try again.");
+      setPhotos(null);
+      onChanged(d.message);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="border border-[#F0E9DF] rounded-xl p-3 sm:p-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-medium">{entry.title}<span className="block text-xs font-normal text-[#6B6560]">{fmt(entry.updatedAt)}</span></p>
+        {open && !photos && <button type="button" onClick={() => { setPhotos(entry.photos); setError(""); }} className={`${secondary} min-h-11 shrink-0`}><Pencil size={14} /> Edit photos</button>}
+      </div>
+      {open && photos ? (
+        <div className="mt-3 space-y-3">
+          <ProgressPhotoPicker items={o.items} photos={photos} onChange={setPhotos} disabled={busy} />
+          {!photos.length && <p className="text-sm text-[#6B6560]">Keep at least one photo.</p>}
+          {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy || !photos.length} onClick={save} className={primary}>{busy && <Loader2 size={15} className="animate-spin" />} Save photos</button>
+            <button type="button" disabled={busy} onClick={() => setPhotos(null)} className={secondary}>Cancel</button>
+          </div>
+        </div>
+      ) : (
+        <ProgressPhotos entry={entry} />
+      )}
+    </div>
+  );
+}
+
 function StepAction({ order: o, step, doc, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
-  const [photo, setPhoto] = useState(null);
-  const [preview, setPreview] = useState("");
-  const [reading, setReading] = useState(false);
-
-  const pickPhoto = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setError("");
-    setReading(true);
-    try {
-      // Phone photos are often larger than the 4 MB limit, so shrink them first.
-      const small = await imageCompression(file, { maxSizeMB: 1.5, maxWidthOrHeight: 1920, useWebWorker: false, fileType: "image/jpeg" });
-      setPhoto(small);
-      setPreview(URL.createObjectURL(small));
-    } catch {
-      setError("This photo could not be opened. Try a JPG or PNG.");
-    } finally {
-      setReading(false);
-    }
-  };
+  const [photos, setPhotos] = useState([]);
 
   const send = async (url, options) => {
     setBusy(true);
@@ -271,13 +313,17 @@ function StepAction({ order: o, step, doc, onChanged }) {
     if (window.confirm(`Accept ${o.poCode} for ${inr(o.payoutTotal)}? You must dispatch within ${o.slaDays} days.`))
       send("/api/manufacturer/po-accept", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: o._id }) });
   };
-  const advance = () => {
-    const fd = new FormData();
-    fd.append("quoteId", o._id);
-    fd.append("stage", step.to);
-    fd.append("note", note);
-    fd.append("photo", photo, "photo.jpg");
-    send("/api/manufacturer/orders", { method: "PATCH", body: fd });
+  const advance = async () => {
+    setBusy(true);
+    setError("");
+    let list;
+    try {
+      list = await uploadPhotos(o._id, photos);
+    } catch (err) {
+      setError(err.message);
+      return setBusy(false);
+    }
+    await send("/api/manufacturer/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quoteId: o._id, stage: step.to, note, photos: list }) });
   };
   const problem = error && <p role="alert" className="text-sm text-rose-700">{error}</p>;
   const spin = busy && <Loader2 size={15} className="animate-spin" />;
@@ -309,24 +355,13 @@ function StepAction({ order: o, step, doc, onChanged }) {
   if (step.kind === "advance") {
     return (
       <div className="space-y-3">
-        <label className={`flex items-center gap-4 p-3 rounded-lg border-2 border-dashed bg-white cursor-pointer focus-within:ring-2 focus-within:ring-[#4A6741]/30 ${photo ? "border-[#4A6741]" : "border-[#C29B5D]"}`}>
-          {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="Selected progress photo" className="w-24 h-20 object-cover rounded-md" />
-          ) : (
-            <span className="w-24 h-20 rounded-md bg-[#FAF7F2] flex items-center justify-center text-[#C29B5D]">{reading ? <Loader2 size={22} className="animate-spin" /> : <Camera size={24} />}</span>
-          )}
-          <span className="text-sm">
-            <strong className="block">{photo ? "Photo added" : "Add a photo of the work"}</strong>
-            <span className="text-[#6B6560]">{photo ? "Tap to change it" : "Required. The customer will see it."}</span>
-          </span>
-          <input type="file" accept="image/*" className="sr-only" disabled={busy || reading} onChange={pickPhoto} />
-        </label>
+        <p className="text-sm text-[#6B6560]">Add up to 4 photos of each product. At least one photo is required. The customer will see them.</p>
+        <ProgressPhotoPicker items={o.items} photos={photos} onChange={setPhotos} disabled={busy} />
         <label className="block text-sm font-medium space-y-1.5"><span>Note for the customer (optional)</span>
           <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className="w-full text-base sm:text-sm px-3 py-2.5 bg-white border border-[#E8DDD0] rounded-lg font-normal" />
         </label>
         {problem}
-        <button disabled={busy || reading || !photo} onClick={advance} className={`${primary} w-full sm:w-auto`}>{spin} {step.title} <ArrowRight size={15} /></button>
+        <button disabled={busy || !photos.length} onClick={advance} className={`${primary} w-full sm:w-auto`}>{spin} {step.title} <ArrowRight size={15} /></button>
       </div>
     );
   }

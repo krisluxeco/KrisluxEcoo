@@ -81,12 +81,14 @@ export default function CustomDesignPage() {
     email: "",
     phone: "",
     category: "",
+    customCategory: "",
     productName: "__custom__",
     customProductName: "",
     dimensions: "",
     material: "",
     customMaterial: "",
     quantity: "",
+    customQuantity: "",
     description: "",
   });
 
@@ -145,7 +147,7 @@ export default function CustomDesignPage() {
       : materialTypes;
   const activeMaterialTypes = filteredMaterials.length > 0 ? filteredMaterials : materialTypes;
 
-  const selectedTier =
+  const selectedTier = formData.quantity === "__custom_quantity__" ? null :
     activeQuantityTiers.find((q) => q.label === formData.quantity) || activeQuantityTiers[0] || null;
   const prepDayRange = selectedTier
     ? `${selectedTier.minDays} – ${selectedTier.maxDays} Days`
@@ -207,15 +209,20 @@ export default function CustomDesignPage() {
           ? formData.customMaterial.trim()
           : formData.material;
 
+      const resolvedCategory =
+        formData.category === "__custom_category__" ? formData.customCategory.trim() : formData.category;
+      const resolvedQuantity =
+        formData.quantity === "__custom_quantity__" ? formData.customQuantity.trim() : formData.quantity;
+
       const dataToSend = new FormData();
       dataToSend.append("name", formData.name);
       dataToSend.append("email", formData.email);
       dataToSend.append("phone", formData.phone);
-      dataToSend.append("category", formData.category);
+      dataToSend.append("category", resolvedCategory);
       dataToSend.append("productName", resolvedProductName);
       dataToSend.append("material", resolvedMaterial);
       dataToSend.append("dimensions", formData.dimensions);
-      dataToSend.append("quantity", formData.quantity);
+      dataToSend.append("quantity", resolvedQuantity);
       dataToSend.append("prepDayRange", prepDayRange);
       if (selectedTier) {
         dataToSend.append("minPrepDays", String(selectedTier.minDays));
@@ -224,11 +231,11 @@ export default function CustomDesignPage() {
 
       // Package full architectural brief into description for the model
       const fullDescription = `[BESPOKE ARCHITECTURAL COMMISSION]
-Classification: ${formData.category}
+Classification: ${resolvedCategory}
 Product Name / Variant: ${resolvedProductName || "New Bespoke Piece"}
 Target Dimensions: ${formData.dimensions || "To be discussed"}
 Material Type: ${resolvedMaterial || "To be discussed"}
-Target Quantity: ${formData.quantity}
+Target Quantity: ${resolvedQuantity}
 Estimated Preparation Time: ${prepDayRange || "To be confirmed"}
 
 Client Design Brief:
@@ -635,10 +642,10 @@ ${formData.description}`;
                                 ...prev,
                                 category: nextCat,
                                 productName: "__custom__",
-                                quantity: nextTiers.some((q) => q.label === prev.quantity)
+                                quantity: prev.quantity === "__custom_quantity__" || nextTiers.some((q) => q.label === prev.quantity)
                                   ? prev.quantity
                                   : nextTiers[0]?.label || prev.quantity,
-                                material: nextMats.some((m) => m.name === prev.material)
+                                material: prev.material === "__custom_material__" || nextMats.some((m) => m.name === prev.material)
                                   ? prev.material
                                   : nextMats[0]?.name || prev.material,
                               }));
@@ -650,7 +657,21 @@ ${formData.description}`;
                                 {cat}
                               </option>
                             ))}
+                            <option value="__custom_category__">Others (type your own)</option>
                           </select>
+                          {formData.category === "__custom_category__" && (
+                            <input
+                              type="text"
+                              name="customCategory"
+                              required
+                              maxLength={150}
+                              aria-label="Type your category"
+                              value={formData.customCategory}
+                              onChange={handleChange}
+                              placeholder="Type your category"
+                              className="mt-2 w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                            />
+                          )}
                         </div>
 
                         <div>
@@ -755,7 +776,21 @@ ${formData.description}`;
                                 {tier.label}
                               </option>
                             ))}
+                            <option value="__custom_quantity__">Others (type your own)</option>
                           </select>
+                          {formData.quantity === "__custom_quantity__" && (
+                            <input
+                              type="text"
+                              name="customQuantity"
+                              required
+                              maxLength={100}
+                              aria-label="Type the quantity"
+                              value={formData.customQuantity}
+                              onChange={handleChange}
+                              placeholder="e.g. 35 pieces"
+                              className="mt-2 w-full text-xs bg-[#FAF8F5] border border-[#EAE3D6] rounded-[2px] px-3.5 py-3 text-[#141E17] placeholder:text-[#A39E93] focus:outline-none focus:border-[#C29B5D] transition-colors"
+                            />
+                          )}
                         </div>
                       </div>
 
@@ -981,7 +1016,7 @@ ${formData.description}`;
           </div>
 
           <p className="text-center text-[10px] text-[#7A7369] font-mono tracking-widest uppercase mt-8">
-            Meets or Exceeds ASTM D4236 (Non-Toxic) · EU REACH Chemical Safety · Zero-Waste Verified
+            Non-Toxic Natural Finishes · Zero Single-Use Plastic Packaging
           </p>
         </div>
       </section>

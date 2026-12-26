@@ -31,7 +31,7 @@ export const PARTNER_TYPES = [
   ["exporter", "Exporter", "Vendor supplying for export"],
   ["trader", "Trader", "Vendor supplying finished goods"],
 ];
-export const ENTITY_TYPES = ["SHG", "Cooperative", "MSME", "Factory", "Trading or export company"];
+export const ENTITY_TYPES = ["SHG", "Cooperative", "MSME", "Factory", "Trading or export company", "Other"];
 export const FIBRES = ["Water Hyacinth", "Kauna Grass", "Sitalpati", "Bamboo", "Cane", "Hemp", "Jute", "Sabai Grass", "Banana Fibre", "Milkweed", "Other"];
 export const CATEGORIES = ["Home Décor", "Kitchen", "Hospitality", "Packaging", "Other"];
 export const DISPATCH_TIMES = ["Within 1 week", "1 to 2 weeks", "2 to 4 weeks", "More than 4 weeks"];
@@ -83,6 +83,8 @@ export const validateApplication = (body, hasFile) => {
     dispatchTime: body.canSample === "yes" ? s(body.dispatchTime) : "",
     website: asLink(s(body.website, 300)),
   };
+  // "Other" is saved together with what the applicant typed.
+  const other = { fibres: s(body.otherFibre, 100), categories: s(body.otherCategory, 100), entityType: s(body.otherEntity, 100) };
   const errors = {};
   if (!PARTNER_TYPES.some(([k]) => k === values.partnerType)) errors.partnerType = "Choose one.";
   if (values.organisationName.length < 2) errors.organisationName = "Enter your workshop or company name.";
@@ -94,6 +96,15 @@ export const validateApplication = (body, hasFile) => {
   if (!ENTITY_TYPES.includes(values.entityType)) errors.entityType = "Choose one.";
   if (!values.fibres.length) errors.fibres = "Choose at least one material.";
   if (!values.categories.length) errors.categories = "Choose at least one product type.";
+  for (const key of ["fibres", "categories"]) {
+    if (!values[key].includes("Other")) continue;
+    if (other[key]) values[key] = values[key].map((v) => (v === "Other" ? `Other: ${other[key]}` : v));
+    else errors[key] = "Type what Other means.";
+  }
+  if (values.entityType === "Other") {
+    if (other.entityType) values.entityType = `Other: ${other.entityType}`;
+    else errors.entityType = "Type your organisation type.";
+  }
   if (!values.monthlyCapacity) errors.monthlyCapacity = "Enter how many units you can make in a month.";
   if (!values.moq) errors.moq = "Enter your minimum order in units.";
   if (values.catalogueLink && !isLink(values.catalogueLink)) errors.catalogueLink = "Paste the full link to your catalogue.";

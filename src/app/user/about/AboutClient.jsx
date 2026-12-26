@@ -6,6 +6,8 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import TeamSection from "@/components/TeamSection";
 import NaturalFibersShowcase from "@/components/NaturalFibersShowcase";
+import { FACTS } from "@/content/facts";
+import { useArtisans } from "@/context/ArtisansContext";
 
 const serif = "var(--font-playfair), Georgia, serif";
 const sans = "var(--font-montserrat), sans-serif";
@@ -41,7 +43,7 @@ const archetypes = [
       "Solid reclaimed teak, seasoned bamboo, and cane (rattan) frames hand-wrapped in natural cordage. Ideal for five-star eco-resorts and luxury residences.",
     image: "/images/hero/hero_hover_quality.jpg",
     objectPosition: "object-center",
-    specs: ["Bamboo, cane, rattan & natural cordage", "Commercial durability rating", "ASTM non-toxic finish"],
+    specs: ["Bamboo, cane, rattan & natural cordage", "Commercial durability rating", "Non-toxic natural finish"],
     link: "/user/custom-design",
   },
   {
@@ -52,35 +54,35 @@ const archetypes = [
       "Sustainable desk organizers, sitalpati wraps, bamboo tableware, and festive hampers customized with discreet debossed logos for global ESG alignment.",
     image: "/images/hero/hero_quality.jpg",
     objectPosition: "object-center",
-    specs: ["Sitalpati, bamboo, jute & milkweed fills", "Verified ESG impact certificate", "Zero single-use packaging"],
+    specs: ["Sitalpati, bamboo, jute & milkweed fills", "Estimated impact summary", "Zero single-use packaging"],
     link: "/user/bulk-order",
   },
 ];
 
-const milestones = [
+const getMilestones = (artisans) => [
   {
-    year: "2023",
-    title: "The Genesis at IIT Patna",
-    desc: "Founder Krishna Singh identified water hyacinth choking Begusarai wetlands and initiated pilot fiber-extraction trials in university laboratories.",
+    year: "April 2025",
+    title: "Pilot Training & River Sourcing (GHC)",
+    desc: `Gramin Hyacinth Craft (GHC), an MSME venture founded by Krishna Kumar Singh (IIT Patna), launched a pilot training program with ${artisans} rural women artisans (Direct Artisan Cluster). Sourcing began directly from the Balan River in Begusarai, Bihar, establishing the foundation for handcrafted water hyacinth product manufacturing.`,
   },
   {
-    year: "2024",
-    title: "Grassroots Artisan Collaboration",
-    desc: "Partnered directly with local women weavers in rural Bihar to develop our first handcrafted, zero-plastic homeware prototypes.",
+    year: "September 2025",
+    title: "State-Level Recognition, Launch & Institutional Alignment",
+    desc: "Awarded State-Level Recognition—functioning as a state-level launch milestone—by then Industries Minister of Bihar, Nitish Mishra, honoring the founder of Gramin Hyacinth Craft. Executed with Ministry of Textiles and Export Council alignment, this phase strengthened artisan-led manufacturing and export readiness.",
   },
   {
-    year: "2025",
-    title: "Multi-Fiber Product Launch",
-    desc: "Commercial debut expanding beyond water hyacinth into bamboo, cane, kauna grass, sitalpati, hemp, sabai, jute, banana fiber, and milkweed.",
+    year: "Jan – July 2026",
+    title: "R&D, Tech Transfer & DC Kunj Product Launch",
+    desc: "Focused R&D for KrisluxECO alongside technology transfer from GHC to build B2B e-commerce channels, supply chain systems, and traceability. In July 2026, KrisluxECO products were officially launched by the Union Minister of Textiles at DC Kunj (India's first premium handicraft mall).",
   },
   {
-    year: "2026",
-    title: "Growth & Expanding Horizons",
-    desc: "Scaling multi-fiber artisan clusters, refining zero-chemical curing, and building verified traceable supply corridors.",
+    year: "2026–2027",
+    title: "Pan-India & Tier-1 Expansion",
+    desc: `Expanding beyond our ${artisans}-artisan direct cluster, with a goal of reaching 1,500–2,000+ empowered women artisans across partner-led manufacturing channels, export agencies, and collaborative brands. We have expanded our material library to 10 sustainable natural & biodegradable fibers, formed art and institutional collaborations, and launched across Noida, Delhi, Udaipur, Lucknow, Bengaluru, and key Tier-1 cities & markets.`,
   },
 ];
 
-const pillars = [
+const getPillars = (artisans) => [
   {
     number: "01",
     title: "Ecological Regeneration & Circular Fibers",
@@ -90,8 +92,8 @@ const pillars = [
   {
     number: "02",
     title: "Artisan Sovereignty",
-    desc: "We disintermediate traditional middlemen, ensuring our female craftswomen receive 3x standard regional wages, official Pehchan identity cards, and safe cooperative workspaces.",
-    metric: "80% Women-Led Cooperative",
+    desc: "We disintermediate traditional middlemen, ensuring our female craftswomen receive 3.2x standard regional wages, official Pehchan identity cards, and safe cooperative workspaces.",
+    metric: `${artisans} Women Artisans`,
   },
   {
     number: "03",
@@ -101,8 +103,11 @@ const pillars = [
   },
 ];
 
-export default function AboutPage() {
+export default function AboutPage({ team }) {
   const [activeTab, setActiveTab] = useState(0);
+  const artisans = useArtisans();
+  const milestones = getMilestones(artisans);
+  const pillars = getPillars(artisans);
 
   return (
     <main className="min-h-screen bg-[#FAF8F5] text-[#0D140F] selection:bg-[#C29B5D]/20 selection:text-[#0D140F]">
@@ -132,7 +137,7 @@ export default function AboutPage() {
               <span
                 className="text-[11px] font-mono tracking-[0.2em] text-[#C29B5D] uppercase"
               >
-                FOUNDED AT IIT PATNA · ACCREDITED ARTISAN ENTERPRISE
+                FOUNDED AT IIT PATNA · RURAL ARTISAN ENTERPRISE
               </span>
             </div>
 
@@ -173,17 +178,17 @@ export default function AboutPage() {
         {/* 4-Stat Metric Ribbon */}
         <div className="max-w-7xl mx-auto mt-20 pt-12 border-t border-white/10 grid grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
-            <div className="text-3xl lg:text-4xl font-serif text-[#C29B5D] mb-1">200+</div>
-            <div className="text-xs uppercase tracking-wider text-white/80 font-medium">Master Artisans</div>
-            <div className="text-[11px] text-white/50 mt-1">Begusarai, Madhubani &amp; Gaya clusters</div>
+            <div className="text-3xl lg:text-4xl font-serif text-[#C29B5D] mb-1">{artisans}</div>
+            <div className="text-xs uppercase tracking-wider text-white/80 font-medium">Rural Women Artisans</div>
+            <div className="text-[11px] text-white/50 mt-1">Direct artisan cluster, Bihar</div>
           </div>
           <div>
-            <div className="text-3xl lg:text-4xl font-serif text-[#C29B5D] mb-1">80%</div>
-            <div className="text-xs uppercase tracking-wider text-white/80 font-medium">Women Leadership</div>
-            <div className="text-[11px] text-white/50 mt-1">Economic sovereignty &amp; Pehchan IDs</div>
+            <div className="text-3xl lg:text-4xl font-serif text-[#C29B5D] mb-1">{FACTS.fibers}</div>
+            <div className="text-xs uppercase tracking-wider text-white/80 font-medium">Natural Fibers</div>
+            <div className="text-[11px] text-white/50 mt-1">From water hyacinth to milkweed</div>
           </div>
           <div>
-            <div className="text-3xl lg:text-4xl font-serif text-[#C29B5D] mb-1">3.2x</div>
+            <div className="text-3xl lg:text-4xl font-serif text-[#C29B5D] mb-1">{FACTS.wage}</div>
             <div className="text-xs uppercase tracking-wider text-white/80 font-medium">Wage Multiplier</div>
             <div className="text-[11px] text-white/50 mt-1">Above regional agricultural benchmarks</div>
           </div>
@@ -220,7 +225,7 @@ export default function AboutPage() {
                 In the floodplains of Bihar, water hyacinth (<em>Eichhornia crassipes</em>) has long been regarded as an environmental scourge. Over 2.5 lakh hectares of wetlands choked under dense green canopies, blocking sunlight, decimating freshwater fisheries, and releasing methane as rotting vegetation sank to lakebeds.
               </p>
               <p>
-                During his engineering tenure at <strong className="text-[#0D140F] font-semibold">IIT Patna</strong>, founder <strong className="text-[#0D140F] font-semibold">Krishna Singh</strong>, born and raised in Begusarai, recognized that the fibrous stalk of this plant possessed extraordinary tensile strength, natural moisture resilience, and an organic tactile warmth akin to natural wicker.
+                During his engineering tenure at <strong className="text-[#0D140F] font-semibold">IIT Patna</strong>, founder <strong className="text-[#0D140F] font-semibold">{FACTS.founder}</strong>, born and raised in Begusarai, recognized that the fibrous stalk of this plant possessed extraordinary tensile strength, natural moisture resilience, and an organic tactile warmth akin to natural wicker.
               </p>
               <p>
                 What was missing was institutional design, rigorous quality control, and direct market pipelines. By uniting engineering innovation from IIT Patna with the indigenous weaving traditions of local artisans, KrisluxECO was born—an enterprise where every artifact produced clears freshwater and generates dignity.
@@ -233,7 +238,7 @@ export default function AboutPage() {
                 &ldquo;True luxury is never built on depletion. When you purchase a KrisluxECO creation, you are directly investing in Bihar&apos;s wetland rejuvenation and the financial autonomy of rural women.&rdquo;
               </p>
               <div className="text-xs uppercase tracking-widest text-[#C29B5D] font-semibold">
-                — Krishna Singh, Founder &amp; CEO (IIT Patna)
+                — {FACTS.founder}, Founder &amp; CEO (IIT Patna)
               </div>
             </div>
           </div>
@@ -452,12 +457,15 @@ export default function AboutPage() {
               className="text-3xl sm:text-5xl font-light text-white mb-6 leading-tight"
               style={{ fontFamily: serif }}
             >
-              Building Bihar&apos;s First <br />
-              <span className="text-[#C29B5D] italic">Global Sustainable Luxury House</span>
+              From Wetland Restoration to <br />
+              <span className="text-[#C29B5D] italic">Pan-India Eco-Luxury</span>
             </h2>
+            <p className="text-sm sm:text-base text-white/65 font-light leading-relaxed">
+              The idea began at IIT Patna in 2023. In April 2025 it became a working pilot on the Balan River.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {milestones.map((m, idx) => (
               <div
                 key={idx}
@@ -468,7 +476,7 @@ export default function AboutPage() {
                   <h4 className="text-base font-medium text-white mb-3" style={{ fontFamily: serif }}>
                     {m.title}
                   </h4>
-                  <p className="text-xs text-white/65 font-light leading-relaxed">
+                  <p className="text-sm text-white/70 font-light leading-relaxed">
                     {m.desc}
                   </p>
                 </div>
@@ -482,7 +490,7 @@ export default function AboutPage() {
       </section>
 
       {/* 6. LEADERSHIP & TEAM SECTION */}
-      <TeamSection />
+      <TeamSection team={team} />
 
       {/* 7. EDITORIAL CALL TO ACTION */}
       <section className="py-24 lg:py-32 px-6 lg:px-16 bg-[#FAF8F5] border-t border-[#EAE3D6] text-center">
